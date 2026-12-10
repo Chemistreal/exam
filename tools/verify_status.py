@@ -5,10 +5,19 @@
 ---------------
 `answers/*.json` 의 문항마다 `verificationStatus` 가 붙어 있다. 네 단계다.
 
-    verified_long_form            사람이 풀이를 끝까지 읽고 확인했다
+    verified_long_form            풀이가 끝까지 있다(아래 ⚠)
     key_verified                  정답만 대조했다
     explained_from_problem_pdf    문제지 PDF 의 해설을 옮겨 적었다
     answer_key_and_concept_only   정답과 개념 한 줄만 있다
+    authored_from_problem_image   답지 PDF 없이 문제 그림을 보고 해설을 지었다(usnco 60)
+
+⚠ 2026-12-10 점검 — verified_long_form 은 «사람이 끝까지 읽었다» 가 아니다.
+  해설지가 있는 회차는 tools/build_wrongbook_assets.py 가 들일 때 **자동으로** 이 표시를
+  붙인다(단원별 여덟 회차 480문항이 그렇게 «다 읽음» 이 됐다). 사람이 실제로 열어 본
+  자리는 tools/review_queue.json 의 «본 것» 이고, 남은 줄은 docs/검수대장.md 다.
+  이 자는 여전히 **뒤로 가는 것만** 막는 자다 — 표시가 내려가면 빨간불.
+  authored_from_problem_image 는 예전에 안 세었다(THIN 에 없었다). 답지 없이 지은
+  해설이라 «덜 읽음» 으로 센다.
 
 2026-08-11 에 처음 재어 보니 2,310문항 가운데 **1,620 · 240 · 223 · 127** 이었다.
 그런데 이 숫자가 **아무 데도 안 적혀 있었고, 아무도 안 세고 있었다.**
@@ -54,15 +63,17 @@ SEAL = os.path.join(ROOT, 'tools', 'verify_seal.json')
 # 위에서 아래로 갈수록 덜 본 것이다.
 TIERS = ['verified_long_form', 'key_verified',
          'explained_from_problem_pdf', 'answer_key_and_concept_only',
-         'no_status']
+         'authored_from_problem_image', 'no_status']
 # 이들이 "아직 사람이 풀이를 안 읽은" 자리다.
-THIN = {'explained_from_problem_pdf', 'answer_key_and_concept_only', 'no_status'}
+THIN = {'explained_from_problem_pdf', 'answer_key_and_concept_only',
+        'authored_from_problem_image', 'no_status'}
 
 LABEL = {
-    'verified_long_form': '풀이까지 확인',
+    'verified_long_form': '풀이가 끝까지 있다(자동 표시 포함)',
     'key_verified': '정답만 대조',
     'explained_from_problem_pdf': '문제지 해설을 옮김',
     'answer_key_and_concept_only': '정답·개념 한 줄',
+    'authored_from_problem_image': '문제 그림을 보고 지은 해설',
     'no_status': '상태 표시가 아예 없다',
 }
 

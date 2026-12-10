@@ -12,6 +12,10 @@
   ② 해설이 그 난이도에 비해 짧다   ①과 곱해서 본다
   ③ 오개념 한 줄이 얇거나 없다     오답 카드에서 학생이 실제로 읽는 줄이다
   ④ 같은 개념이 여러 회차에 나온다  한 번 고치면 여러 자리가 함께 낫는다
+  ⑤ 오답 선지 쏠림               기준 기록(cohort/baseline.json, 30명 이상)에서 한 오답
+                             선지를 35% 넘게 골랐고 정답보다 많다 — 키가 틀렸거나,
+                             그 선지의 «왜 틀렸나» 글을 가장 많이 읽는 자리다
+                             (2026-12-10 점검: 33문항, 그중 jmchc-13 #28 은 선생님 확인 필요)
 
 ⚠ 이 점수는 **틀렸다는 뜻이 아니다.** "먼저 눈으로 볼 값어치가 크다" 는
   뜻뿐이다. 짧아서 좋은 해설이 실제로 있다 —
@@ -26,6 +30,13 @@
     python3 tools/review_queue.py --stats        # 얼마나 남았나 · 며칠 걸리나
     python3 tools/review_queue.py --write        # docs/검수대장.md 로 낸다
     python3 tools/review_queue.py --done hwol-2024 12
+    python3 tools/review_queue.py --check        # 대장이 «줄이 비었다» 고 거짓말하면 빨간불
+
+⚠ 대장(docs/검수대장.md)은 --write 로만 바뀐다. 2026-08-09 판(«0개 · 줄이 비었다»)이
+  석 달 넘게 그대로였는데 실제 줄은 160개였다(8월 23일 단원별 여덟 회차가 들어오면서).
+  --check 는 그 거짓말 — 줄이 있는데 대장이 비었다고 하거나, «이미 본 것» 수가
+  review_queue.json 과 다른 것 — 만 잡는다. 줄 길이는 기준 기록이 매일 바뀌면 함께
+  움직이므로(⑤) 그 수가 다른 것은 알리기만 한다.
 """
 import argparse
 import collections
@@ -57,6 +68,35 @@ def load_items(eid):
     return [it for it in items if isinstance(it, dict)]
 
 
+def load_baseline():
+    try:
+        return (json.load(open(os.path.join(ROOT, 'cohort', 'baseline.json'), encoding='utf-8'))
+                .get('exams') or {})
+    except (OSError, ValueError):
+        return {}
+
+
+def skew_of(exam, base, i):
+    """⑤ 오답 선지 쏠림 — (오답 번호, 그 몫 %, 정답 몫 %, n) 또는 None."""
+    b = base.get(exam.get('id'))
+    if not b or (b.get('n') or 0) < 30:
+        return None
+    if str(i) in (exam.get('multi') or {}) or i in (exam.get('voided') or []):
+        return None
+    try:
+        row = b['q'][i - 1]
+        key = int((exam.get('key') or [])[i - 1])
+    except (IndexError, KeyError, TypeError, ValueError):
+        return None
+    if not 1 <= key <= 4:
+        return None
+    n = float(b['n'])
+    wrong = max((c for c in range(1, 5) if c != key), key=lambda c: row[c - 1])
+    if row[wrong - 1] / n >= 0.35 and row[wrong - 1] > row[key - 1]:
+        return wrong, round(100 * row[wrong - 1] / n), round(100 * row[key - 1] / n), int(n)
+    return None
+
+
 def rate_of(exam, i):
     r = exam.get('rate')
     if not r:
@@ -70,6 +110,7 @@ def rate_of(exam, i):
 
 def build():
     exams = load_exams()
+    base = load_baseline()
     # ④ 같은 개념이 몇 회차에 걸쳐 나오는가
     spread = collections.defaultdict(set)
     rows = []
@@ -115,6 +156,10 @@ def build():
         if n >= 4 and score > 0:
             score += 1.0
             why.append('%d회차에 걸친 개념' % n)
+        sk = skew_of(e, base, i)
+        if sk:
+            score += 1.5
+            why.append('오답 선지 쏠림 %s %d%% > 정답 %d%% (n=%d)' % ('①②③④'[sk[0] - 1], sk[1], sk[2], sk[3]))
         if it.get('verificationStatus') in (None, '', 'unverified'):
             score += 1.0
             why.append('검수 표시 없음')
@@ -141,6 +186,7 @@ def main():
     ap.add_argument('--stats', action='store_true')
     ap.add_argument('--write', action='store_true')
     ap.add_argument('--done', nargs=2, metavar=('시험id', '번호'))
+    ap.add_argument('--check', action='store_true')
     a = ap.parse_args()
 
     seen = seen_load()
@@ -153,6 +199,30 @@ def main():
         return 0
 
     q = [r for r in build() if '%s#%d' % (r['exam'], r['q']) not in set(seen['본 것'])]
+
+    if a.check:
+        p = os.path.join(ROOT, 'docs', '검수대장.md')
+        doc = open(p, encoding='utf-8').read() if os.path.exists(p) else ''
+        m1 = re.search(r'\| 줄 세운 문항 \| (\d+)개 \|', doc)
+        m2 = re.search(r'\| 이미 본 것 \| (\d+)개 \|', doc)
+        said_q = int(m1.group(1)) if m1 else -1
+        said_seen = int(m2.group(1)) if m2 else -1
+        print('줄 세운 문항 %d개 (대장은 %d개) · 본 것 %d개 (대장은 %d개)'
+              % (len(q), said_q, len(seen['본 것']), said_seen))
+        bad = []
+        if q and ('줄이 비었다' in doc or said_q == 0):
+            bad.append('줄이 %d개인데 대장은 «줄이 비었다» 고 적는다' % len(q))
+        if said_seen != len(seen['본 것']):
+            bad.append('«이미 본 것» 수가 tools/review_queue.json 과 다르다')
+        if bad:
+            for b in bad:
+                print('  ✗ ' + b)
+            print('\nFAIL 검수 대장이 낡았다 — python3 tools/review_queue.py --write')
+            return 1
+        if said_q != len(q):
+            print('  (줄 길이가 대장과 다르다 — 기준 기록이 바뀌면 함께 움직이는 수다. --write 로 맞추면 된다)')
+        print('\nPASS 검수 대장이 지금 줄과 같은 말을 한다')
+        return 0
 
     if a.stats:
         print('줄 세운 문항 %d개 · 본 것 %d개' % (len(q), len(seen['본 것'])))
