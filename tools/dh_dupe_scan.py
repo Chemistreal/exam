@@ -154,12 +154,20 @@ def scan_cross(threshold: float, baseline: Path | None = None, write: bool = Fal
         return 0
 
     if write:
+        # 쌍마다 **왜 넘어갔는지**(why)를 적어 둔다. 다시 적을 때 지우지 않는다 —
+        # 판정한 까닭이 사라지면 다음 사람이 같은 21쌍을 처음부터 다시 읽는다.
+        old_why = {}
+        if baseline.exists():
+            old_why = json.loads(baseline.read_text(encoding="utf-8")).get("why", {})
+        pairs = sorted(label(a, b) for _, a, b in hits)
         payload = {
             "threshold": threshold,
             "note": "사람이 읽고 '서로 다른 문항'으로 판정한 쌍. 지문 상투구 때문에 "
                     "유사도만 높게 나온 것들이다. 새 쌍이 생기면 읽어 보고 여기에 "
-                    "추가하거나 문항을 고친다.",
-            "pairs": sorted(label(a, b) for _, a, b in hits),
+                    "추가하거나 문항을 고친다. 2026-12-10 부터는 넘어간 까닭을 "
+                    "why 에 쌍마다 적는다(같은 원문을 실은 회차끼리의 동형 등).",
+            "pairs": pairs,
+            "why": {k: v for k, v in sorted(old_why.items()) if k in pairs},
         }
         baseline.write_text(
             json.dumps(payload, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
@@ -176,7 +184,8 @@ def scan_cross(threshold: float, baseline: Path | None = None, write: bool = Fal
         for item in sorted(gone):
             print(f"      {item}")
     if not fresh:
-        print(f"PASS 새로 생긴 겹침 없음 (기준 목록 {len(known)}쌍)")
+        why = json.loads(baseline.read_text(encoding="utf-8")).get("why", {})
+        print(f"PASS 새로 생긴 겹침 없음 (기준 목록 {len(known)}쌍 · 까닭을 적은 쌍 {len(why)}개)")
         return 0
     print(f"\nFAIL 새로 생긴 겹침 {len(fresh)}건 — 읽어 보고 고치거나 기준 목록에 추가한다")
     for score, a, b in fresh:
