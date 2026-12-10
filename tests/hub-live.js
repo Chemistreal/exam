@@ -235,7 +235,7 @@ async function settled(p, label, fn, arg, ms) {
     const now = Date.now(), D = 86400000;
     return {
       a1: put('jmchc-1', '김마루', '휘문중', 45, now - D),
-      b1: put('jmchc-1', '이아람', '대원국제중', 20, now - D + 1000),
+      b1: put('jmchc-1', '이아솔', '대원국제중', 20, now - D + 1000),
       a2: put('jmchc-2', '김마루', '휘문중', 50, now),
     };
   });
@@ -649,7 +649,7 @@ async function settled(p, label, fn, arg, ms) {
   }
 
   /* 여기부터는 앞의 검사들이 만들어 놓은 상태 위에서 돈다:
-     명단 셋(김마루·새학생·이아람), 갈라진 이름표 하나, DT 흉내 응답. */
+     명단 셋(김마루·새학생·이아솔), 갈라진 이름표 하나, DT 흉내 응답. */
   const clip = async sel => {
     await p.click(sel);
     await p.waitForFunction(s => { const b = document.querySelector(s); return b && !b.disabled; },
@@ -1178,7 +1178,7 @@ async function settled(p, label, fn, arg, ms) {
        빠진 줄도 모른다. */
     const names = await clip('#dlgBody .mini[data-rnd="names"]');
     console.log('  ' + JSON.stringify(names));
-    chk('안 본 학생 이름이 공지에 붙는 모양으로', names, '새학생, 이아람');
+    chk('안 본 학생 이름이 공지에 붙는 모양으로', names, '새학생, 이아솔');
     /* ── 어느 오답으로 쏠렸나 ──────────────────────────────────────
        화학은 오답 선택지가 곧 오개념이다. 그 계산은 **파이널 앱이 이미 하고
        있다** — 없던 것은 계산이 아니라 회차에서 들어가는 길이었다.
@@ -1516,14 +1516,14 @@ async function settled(p, label, fn, arg, ms) {
       [].map.call(document.querySelectorAll('#stuList .row .nm'), e => e.textContent));
     console.log('  명단 ' + JSON.stringify(await named()));
     chk('명단에 이름이 있다', (await named()).length > 1, true);
-    /* '이아람' 의 초성. 한글 IME 없이도 낱자는 그대로 넣을 수 있다.
+    /* '이아솔' 의 초성. 한글 IME 없이도 낱자는 그대로 넣을 수 있다.
        ⚠ 앞선 검사들이 명단을 바꿔 놓는다 — 여기 있는 이름으로 골라야 한다. */
     await p5.evaluate(() => {
       const q = document.getElementById('q');
-      q.value = 'ㅇㅇㄹ'; q.dispatchEvent(new Event('input'));
+      q.value = 'ㅇㅇㅅ'; q.dispatchEvent(new Event('input'));
     });
     await p5.waitForTimeout(200);
-    chk('초성만 쳐도 그 학생이 남는다', await named(), ['이아람']);
+    chk('초성만 쳐도 그 학생이 남는다', await named(), ['이아솔']);
     /* 조합 중인 글자('김ㅁ')에서 목록이 비지 않아야 한다 — 치는 도중의 한 순간이다. */
     await p5.evaluate(() => {
       const q = document.getElementById('q');

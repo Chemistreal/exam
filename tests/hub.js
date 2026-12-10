@@ -137,8 +137,8 @@ console.log('\n── 같은 학생은 하나로 ──');
 {
   // 학년이 한쪽만 비어 있다고 갈라놓으면 명단이 두 배가 된다
   const merged = ctx.mergeRosters([
-    { app: 'exam', students: [{ name: '이아람', school: 'A중', grade: '3' }] },
-    { app: 'dt',   students: [{ name: '이아람', school: 'A중', grade: '' }] },
+    { app: 'exam', students: [{ name: '이아솔', school: 'A중', grade: '3' }] },
+    { app: 'dt',   students: [{ name: '이아솔', school: 'A중', grade: '' }] },
   ]);
   chk('학년이 비어도 갈라지지 않는다', merged.length, 1);
 }
@@ -296,12 +296,12 @@ console.log('\n── 회차 집계 ──');
   const NOW = Date.now(), D = 86400000;
   // 지금 채점 중인 회차다(며칠 전). 여기서만 '안 본 학생' 을 센다.
   const a = mk('김마루','휘문중',[['jmchc-1',48,NOW-3*D],['jmchc-2',54,NOW-2*D]]);
-  const b = mk('이아람','대원국제중',[['jmchc-1',30,NOW-3*D]]);
+  const b = mk('이아솔','대원국제중',[['jmchc-1',30,NOW-3*D]]);
   ctx.FIN = { students:[a,b] };
   // 명단에는 셋이 있다 — 박서준은 아무 회차도 안 봤지만 지금 반(DT)에 있다.
   ctx.ROSTER = [
     { name:'김마루', school:'휘문중학교', grade:'2', apps:{} },
-    { name:'이아람', school:'대원국제중', grade:'2', apps:{} },
+    { name:'이아솔', school:'대원국제중', grade:'2', apps:{} },
     { name:'박서준', school:'휘문중', grade:'1', apps:{dt:1} },
   ];
   const rs = ctx.roundStats();
@@ -312,14 +312,14 @@ console.log('\n── 회차 집계 ──');
   chk('1회 채점 인원', r1.n, 2);
   chk('1회 평균 정답률', r1.avg, 65);          // (80+50)/2
   chk('1회 최고', r1.best, 80);
-  chk('점수 높은 순으로 선다', r1.rows.map(r => r.who.name), ['김마루','이아람']);
+  chk('점수 높은 순으로 선다', r1.rows.map(r => r.who.name), ['김마루','이아솔']);
   /* 학교 표기가 '휘문중' / '휘문중학교' 로 갈려도 같은 사람이다. 여기서
      갈라지면 이미 본 학생이 '안 본 학생'에 뜬다 — 헛걸음을 시킨다. */
   chk('1회 안 본 학생', r1.missing.map(r => r.name), ['박서준']);
 
   const r2 = rs.filter(g => g.id==='jmchc-2')[0];
   chk('2회는 한 명만 봤다', r2.n, 1);
-  chk('2회 안 본 학생 둘', r2.missing.map(r => r.name).sort(), ['박서준','이아람']);
+  chk('2회 안 본 학생 둘', r2.missing.map(r => r.name).sort(), ['박서준','이아솔']);
 
   /* ── 옛 회차에는 지금 반을 견주지 않는다 ─────────────────────────────
      예전에는 합친 명단 전체를 견줬다. 그래서 2018년 회차를 열면 올해 반
@@ -725,13 +725,13 @@ console.log('\n── 학생 카드에 다른 앱 기록을 붙인다 ──');
      한 줄로 끝났다. 정작 물어보고 싶은 것은 그쪽인데. */
   ctx.ROSTER = [
     { name:'김마루', school:'휘문중',     grade:'2', apps:{exam:2, dt:1} },
-    { name:'이아람', school:'대원국제중', grade:'2', apps:{dt:1} },
+    { name:'이아솔', school:'대원국제중', grade:'2', apps:{dt:1} },
     { name:'박서준', school:'A중',        grade:'1', apps:{dt:1} },
     { name:'박서준', school:'B중',        grade:'2', apps:{dt:1} },   // 동명이인
   ];
   ctx.PASS_ROWS = [
     { name:'김마루', school:'휘문',       course:'ch2', round:7, score:91.7, tries:1 },  // 표기가 짧다
-    { name:'이아람', school:'대원국제중', course:'ch1', round:6, score:85,   tries:2 },
+    { name:'이아솔', school:'대원국제중', course:'ch1', round:6, score:85,   tries:2 },
   ];
   ctx.PEND_ROWS = [
     { name:'김마루', school:'휘문중학교', course:'gc', round:7, score:55, nextNeeded:'재시', days:13 },
@@ -1571,7 +1571,7 @@ console.log('\n── 개념 하나로 아이들을 부른다 ──');
       score:92, days:1, tags:['완충','몰농도'] },
     { name:'김마루', school:'휘문',   course:'ch1', round:4, attempt:'정시', pass:false,
       score:60, days:9, tags:['몰농도'] },
-    { name:'이아람', school:'과천중', course:'ch2', round:7, attempt:'정시', pass:false,
+    { name:'이아솔', school:'과천중', course:'ch2', round:7, attempt:'정시', pass:false,
       score:55, days:3, tags:['몰농도'] },
     { name:'박서준', school:'과천중', course:'ch1', round:5, attempt:'정시', pass:false,
       score:48, days:2, tags:['완충'] },
@@ -1593,7 +1593,7 @@ console.log('\n── 개념 하나로 아이들을 부른다 ──');
                  { name:'한지우', school:'대곡고', days:2, tags:[] }).length, 2);
 
   const who = ctx.conFor(R, '몰농도');
-  chk('그 개념 못 잡은 사람만 선다', who.map(function(r){ return r.name; }), ['김마루','이아람']);
+  chk('그 개념 못 잡은 사람만 선다', who.map(function(r){ return r.name; }), ['김마루','이아솔']);
   /* 오래된 회차를 보여 주면 "이거 벌써 했는데" 가 된다 — 가장 최근 것을 남긴다. */
   chk('같은 사람은 최근 것으로', (who.filter(function(r){ return r.name==='김마루'; })[0]||{}).round, 5);
   chk('급한 것이 위에 선다', who.map(function(r){ return r.days; }), [1,3]);

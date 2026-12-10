@@ -108,9 +108,9 @@ console.log('\n── 남남은 끌어오지 않는다 ──');
 {
   /* 경고가 흔해지면 아무도 안 읽는다. 두 글자 이상 다르면 다른 사람이다. */
   setup([{ id: 'a', nQ: 3 }, { id: 'b', nQ: 3 }, { id: 'c', nQ: 3 }],
-        { a: [rec('박바다')], b: [rec('이아람')], c: [rec('박서준')] });
+        { a: [rec('박바다')], b: [rec('이아솔')], c: [rec('박서준')] });
   chk('전혀 다른 이름은 안 센다', ctx.splitNameRecords('박바다'), []);
-  chk('자기 자신은 안 센다', ctx.splitNameRecords('이아람'), []);
+  chk('자기 자신은 안 센다', ctx.splitNameRecords('이아솔'), []);
 }
 {
   setup([{ id: 'a', nQ: 3 }], { a: [rec('가'), rec('나')] });

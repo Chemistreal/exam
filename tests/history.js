@@ -137,7 +137,7 @@ console.log('\n── 시트 기록이 더해진다 ──');
 {
   reset();
   ctx.STORE.a = [rec('박바다', [1, 2, 3], 100, 3)];
-  ctx.setHist([{ examId: 'b', name: '박바다', answers: '111', ts: 200 }], '이아람');
+  ctx.setHist([{ examId: 'b', name: '박바다', answers: '111', ts: 200 }], '이아솔');
   chk('다른 학생 것을 받아 왔으면 안 쓴다', ctx.histOf('박바다').map(x => x.e.id), ['a']);
 }
 

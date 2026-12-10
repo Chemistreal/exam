@@ -105,7 +105,7 @@ const A1 = '1'.repeat(60), A2 = '2'.repeat(60), A3 = '3'.repeat(60);
 const T6 = 'JMChC 모의고사 6회', T7 = 'JMChC 모의고사 7회';
 const seed = () => [
   R(T6, '김지 성', 'X중', '2', A1),
-  R(T6, '이아람', 'Y중', '3', A2),
+  R(T6, '이아솔', 'Y중', '3', A2),
   R(T6, '김지 성', 'X중', '2', A3),   // 같은 이름·다른 답안 — 한 줄 지우기가 이걸 건드리면 안 된다
   R(T7, '김지 성', 'X중', '2', A1),   // 다른 시험·같은 이름·같은 답안
 ];
@@ -136,7 +136,7 @@ console.log('\n── 주소(GET)로는 고치지도 지우지도 않는다 ─�
       exam: 'jmchc-6', answers: A1 } })._t);
     chk('GET ' + a + ' 은 POST 로 돌려보낸다', [out.ok, out.needPost], [false, true]);
   }
-  chk('GET 으로는 한 줄도 안 바뀌었다', names(sh), ['김지 성', '이아람', '김지 성', '김지 성']);
+  chk('GET 으로는 한 줄도 안 바뀌었다', names(sh), ['김지 성', '이아솔', '김지 성', '김지 성']);
   /* 학생 제출길과 섞이지 않는다 — action 이 실린 POST 는 줄을 덧붙이지 않는다. */
   const before = sh._grid.length;
   const bad = JSON.parse(edit(gas, { parameter: { action: 'nope' } })._t);
@@ -170,8 +170,8 @@ console.log('\n── 이름 일괄 고치기 ──');
   const gas = load(sh);
   const out = JSON.parse(edit(gas, { parameter: { action: 'rename', from: '김지 성', to: '김마루' } })._t);
   chk('3건 고쳤다', [out.ok, out.changed], [true, 3]);
-  chk('전 시험에 닿는다', names(sh), ['김마루', '이아람', '김마루', '김마루']);
-  chk('남의 이름은 그대로', names(sh)[1], '이아람');
+  chk('전 시험에 닿는다', names(sh), ['김마루', '이아솔', '김마루', '김마루']);
+  chk('남의 이름은 그대로', names(sh)[1], '이아솔');
   chk('성적문자를 다시 만든다', sh._rebuilt(), 1);
   const none = JSON.parse(edit(gas, { parameter: { action: 'rename', from: '없는사람', to: 'X' } })._t);
   chk('없는 이름이면 0건', none.changed, 0);
@@ -198,7 +198,7 @@ console.log('\n── 한 줄 지우기 ──');
   const out = JSON.parse(edit(gas, { parameter: { action: 'deleteRow', exam: 'jmchc-6', name: '김지 성',
     answers: A1 } })._t);
   chk('한 줄만 지운다', [out.changed, sh._grid.length], [1, 3]);
-  chk('남은 줄', names(sh), ['이아람', '김지 성', '김지 성']);
+  chk('남은 줄', names(sh), ['이아솔', '김지 성', '김지 성']);
   chk('다른 시험 줄은 살아 있다', sh._grid[2][0], T7);
 }
 {
@@ -214,7 +214,7 @@ console.log('\n── 한 줄 지우기 ──');
      같은 이름** 줄이 날아가는데, 이름 목록만 비교하면 그게 안 걸린다.
      실제로 그렇게 짜 놓고 검사가 통과하는 것을 보았다. 답안까지 본다. */
   chk('엉뚱한 줄이 안 날아간다', sh._grid.map(r => r[1] + '|' + String(r[16]).slice(1, 2)),
-      ['이아람|2', '김지 성|3', '김지 성|1']);
+      ['이아솔|2', '김지 성|3', '김지 성|1']);
 }
 
 console.log('\n── 학생 통째로 지우기 ──');
@@ -227,7 +227,7 @@ console.log('\n── 학생 통째로 지우기 ──');
   const out = JSON.parse(edit(gas, { parameter: { action: 'deleteName', name: '김지 성' } })._t);
   // 시험을 가리지 않는다 — 그 사람의 기록을 전부 없애는 동작이다
   chk('전 시험에서 지운다', out.changed, 3);
-  chk('남는 것은 남의 기록뿐', sh._grid.map(r => r[1]), ['이아람']);
+  chk('남는 것은 남의 기록뿐', sh._grid.map(r => r[1]), ['이아솔']);
   chk('성적문자를 다시 만든다', sh._rebuilt(), 1);
   const none = JSON.parse(edit(gas, { parameter: { action: 'deleteName', name: '없는사람' } })._t);
   chk('없는 이름이면 0건', none.changed, 0);
@@ -304,7 +304,7 @@ console.log('\n── 읽기 ──');
   chk('목록이 나온다', out.ok, true);
   chk('열쇠 경고는 이제 없다', out.warning, undefined);
   chk('열쇠를 안 두면 예전처럼 이름이 실린다', out.students.map(x => x.name).sort(),
-      ['김지 성', '김지 성', '이아람'].sort());
+      ['김지 성', '김지 성', '이아솔'].sort());
   const all = JSON.parse(gas.doGet({ parameter: { action: 'list', exam: 'zz-없는회차' } })._t);
   chk('열쇠를 안 두면 표에 없는 id 는 예전처럼 다 준다(하위호환)', all.students.length, 4);
 }
@@ -327,10 +327,10 @@ console.log('\n── 열쇠를 켜면 list 는 이름 없이 · 아는 회차�
   chk('회차를 안 주면 빈 대답이다', none.students.length, 0);
   const tok = JSON.parse(gas.doGet({ parameter: { action: 'list', exam: 'jmchc-6', token: 'k-123' } })._t);
   chk('열쇠를 주면 예전처럼 이름이 실린다', tok.students.every(x => !!x.name), true);
-  const del = JSON.parse(edit(gas, { parameter: { action: 'deleteName', name: '이아람' } })._t);
+  const del = JSON.parse(edit(gas, { parameter: { action: 'deleteName', name: '이아솔' } })._t);
   chk('열쇠 없는 POST 지우기는 막힌다', [del.ok, del.needToken], [false, true]);
   chk('막힌 지우기는 한 줄도 안 지운다', sh._grid.length, 4);
-  const del2 = JSON.parse(edit(gas, { parameter: { action: 'deleteName', name: '이아람', token: 'k-123' } })._t);
+  const del2 = JSON.parse(edit(gas, { parameter: { action: 'deleteName', name: '이아솔', token: 'k-123' } })._t);
   chk('열쇠를 실은 POST 지우기는 된다', [del2.ok, del2.changed], [true, 1]);
 }
 
@@ -364,8 +364,8 @@ console.log('\n── 읽기가 엎어지면 ok:false ──');
    쌓였다(홍길동 60/60 · 예비본 57/60 …). 그 줄들이 석차 모집단에 들어가
    진짜 학생들의 등수를 밀어냈다.
 
-   손으로 지우면 빠뜨린다 — '이아람' 은 진짜 줄과 검사 줄이 둘 다 있어서
-   이름으로는 못 가른다. 가르는 것은 링크다. */
+   손으로 지우면 빠뜨린다 — 검사가 쓰는 이름과 같은 이름의 진짜 줄이 있을 수
+   있어서 이름으로는 못 가른다. 가르는 것은 링크다. */
 console.log('\n── 검사가 남긴 줄만 지운다 ──');
 {
   const GAS = fs.readFileSync(path.join(__dirname, '..', 'AppsScript-Code.gs'), 'utf8');
