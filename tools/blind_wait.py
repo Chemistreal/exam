@@ -63,7 +63,7 @@ CEIL = {
     'tests/offline.js': (4, 950),
     'tests/retest-sheet.js': (4, 4300),
     'tests/hub-touch.js': (3, 4200),
-    'tests/lec-back.js': (7, 4150),
+    'tests/lec-back.js': (4, 1500),
     'tests/dupe-name.js': (2, 3300),
     'tests/hub-batch.js': (2, 3200),
     'tests/theme.js': (3, 1900),

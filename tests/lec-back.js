@@ -67,7 +67,7 @@ const chk = (n, got, want) => {
 
   console.log('── 성적표에서 강의로 ──');
   await page.goto(BASE + REPORT, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(1200);
+  await page.waitForFunction(() => !!document.getElementById('repPDF'));
 
   chk('성적표는 코드를 묻지 않는다',
     await page.evaluate(() => !!document.getElementById('gate')), false);
@@ -90,8 +90,7 @@ const chk = (n, got, want) => {
   chk('강의 주소 자체는 그대로다', link.after.split('?')[0], link.before.split('?')[0]);
 
   console.log('\n── 그 강의에서 돌아가기 ──');
-  await page.goto(BASE + link.after, { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(300);
+  await page.goto(BASE + link.after, { waitUntil: 'load' });
   const back = await page.evaluate(() => {
     const a = document.querySelector('a.back');
     return a ? { href: a.href, text: a.textContent.trim() } : null;
@@ -101,16 +100,16 @@ const chk = (n, got, want) => {
   chk('성적표라고 적혀 있다', back.text, '‹ 성적표로');
 
   /* 진짜로 눌러 본다 — 주소만 맞고 화면이 안 뜨면 고친 것이 아니다. */
-  await page.click('a.back');
-  await page.waitForTimeout(1200);
+  await Promise.all([page.waitForURL(/final\.html/), page.click('a.back')]);
+  /* 성적표든 잠긴 목록이든 화면이 선 뒤에 본다 — 어느 쪽이 뜨는지가 검사할 것이다. */
+  await page.waitForFunction(() => !!(document.getElementById('repPDF') || document.getElementById('gate')));
   chk('눌렀더니 성적표가 떴다',
     await page.evaluate(() => !!document.getElementById('repPDF')), true);
   chk('목록으로 안 갔다',
     await page.evaluate(() => !!document.getElementById('gate')), false);
 
   console.log('\n── 목록에서 연 강의는 그대로 ──');
-  await page.goto(BASE + 'lec-015-electronegativity.html', { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(200);
+  await page.goto(BASE + 'lec-015-electronegativity.html', { waitUntil: 'load' });
   const plain = await page.evaluate(() => {
     const a = document.querySelector('a.back');
     return { href: a.getAttribute('href'), text: a.textContent.trim() };
@@ -127,8 +126,7 @@ const chk = (n, got, want) => {
   ];
   for (const b of bad) {
     await page.goto(BASE + 'lec-015-electronegativity.html?from=' + encodeURIComponent(b),
-                    { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(150);
+                    { waitUntil: 'load' });
     chk('안 받는다 · ' + b.slice(0, 28),
       await page.evaluate(() => document.querySelector('a.back').getAttribute('href')),
       'final.html');
@@ -141,16 +139,14 @@ const chk = (n, got, want) => {
   console.log('\n── 성적표 → 목차 → 강의 → 돌아가기 ──');
   const reportUrl = BASE + REPORT;
   await page.goto(BASE + 'lecture-index.html?from=' + encodeURIComponent(reportUrl),
-                  { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(200);
+                  { waitUntil: 'load' });
   const card = await page.evaluate(() => {
     const a = document.querySelector('a.lec[href^="lec-045-"]');
     return a ? a.getAttribute('href') : '';
   });
   chk('목차 카드가 돌아올 자리를 싣는다', /\?from=/.test(card) &&
     decodeURIComponent(card.split('from=')[1] || '') === reportUrl, true);
-  await page.goto(BASE + card, { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(250);
+  await page.goto(BASE + card, { waitUntil: 'load' });
   const two = await page.evaluate(() => {
     const a = document.querySelector('a.back');
     const rep = document.querySelector('.lnav__rep');
@@ -175,8 +171,7 @@ const chk = (n, got, want) => {
   const store = await page.evaluate(() => ({ last: localStorage.getItem('lec:last'),
                                             read: !!localStorage.getItem('lec:read:045') }));
   chk('이 기기에 «마지막으로 연 강의» 와 «읽음» 이 남는다', store, { last: '045', read: true });
-  await page.goto(BASE + 'lecture-index.html', { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(200);
+  await page.goto(BASE + 'lecture-index.html', { waitUntil: 'load' });
   const idx = await page.evaluate(() => {
     const a = document.querySelector('a.lec[href^="lec-045-"]');
     const r = document.getElementById('lecResume');
