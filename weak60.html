@@ -230,8 +230,10 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
   <div class="row" style="margin:2px 0 10px">
     <button class="btn" id="pickLink">이름 버튼 링크 복사 ⧉</button>
     <span class="muted" style="font-size:12.5px">학생이 한 화면에서 <b>제 이름을 눌러</b> 들어가는 주소입니다.
-      이름은 그 링크 안에만 실립니다 — 저장소에는 코드뿐입니다.</span>
+      이름은 그 링크 안에만 실립니다 — 저장소에는 코드뿐입니다.
+      <b>오늘 시험이 있는 학생만</b> 골라 싣습니다(아래에서 고릅니다).</span>
   </div>
+  <div id="pickBox" style="display:none;margin:0 0 12px;padding:10px 12px;border:1px solid #d9d2c3;border-radius:10px;background:#fbf8f1"></div>
   <ul class="papers" id="flist"></ul>
 </section>
 
@@ -997,9 +999,21 @@ function ncImport(text){
    이름을 저장소에 적을 수는 없다 — 공개 저장소라 적는 순간 미성년자의 이름이
    검색에 걸린다. 그래서 이름표를 **주소에 실어** 나른다. 그 링크를 연
    브라우저에만 이름이 남고, 저장소에는 코드뿐이다. */
-function pickURL(){
-  var m=ncAll(), out={};
-  Object.keys(m).forEach(function(c){ if(m[c]&&m[c].name) out[c]={name:m[c].name}; });
+/* ⚠ **오늘 시험이 있는 학생만** 싣는다 (2026-12-10 점검 exam-student-3).
+   예전에는 붙여 넣은 이름↔코드 표를 **통째로** 실었다. 그 링크를 받은 학생의
+   폰에는 반 전체(많게는 78명)의 이름↔코드가 남았고, 같은 코드가 공개 백업의
+   열쇠라 급우의 전 회차 성적을 이름으로 찾을 수 있었다. 이제는 학생별 회차가
+   있는 코드만, 그중 선생님이 고른 학생만 싣는다. */
+function pickCodes(){
+  var m=ncAll(), has={};
+  EXAMS.forEach(function(e){ if(e && e.hidden) has[baseCode(e.id)]=1; });
+  return Object.keys(m).filter(function(c){ return m[c] && m[c].name && has[c]; })
+    .sort(function(a,b){ return m[a].name<m[b].name?-1:(m[a].name>m[b].name?1:0); });
+}
+function pickURL(codes){
+  var m=ncAll(), out={}, ok={};
+  (codes||pickCodes()).forEach(function(c){ ok[c]=1; });
+  Object.keys(m).forEach(function(c){ if(ok[c] && m[c] && m[c].name) out[c]={name:m[c].name}; });
   var b64=btoa(unescape(encodeURIComponent(JSON.stringify(out))))
     .replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   return new URL('final-submit.html#n='+b64, location.href).href;
@@ -1010,11 +1024,26 @@ function submitURLOf(id){ return new URL('final-submit.html?exam='+encodeURIComp
   b.onclick=function(){
     var m=ncAll(), n=Object.keys(m).filter(function(c){ return m[c]&&m[c].name; }).length;
     if(!n){ toast('먼저 이름↔코드 표를 붙여넣어 주세요'); return; }
-    var url=pickURL();
-    var done=function(){ toast('이름 버튼 링크를 복사했습니다 · '+n+'명'); };
-    if(navigator.clipboard&&navigator.clipboard.writeText)
-      navigator.clipboard.writeText(url).then(done,function(){ prompt('복사가 막혔습니다 — 직접 복사하세요', url); });
-    else prompt('직접 복사하세요', url);
+    var codes=pickCodes(), box=document.getElementById('pickBox');
+    if(!codes.length){ toast('표의 학생 가운데 학생별 회차가 있는 사람이 없습니다'); return; }
+    /* 먼저 고르게 한다 — 기본은 학생별 회차가 있는 사람 전부. 오늘 수업에 없는
+       학생은 빼고 복사하시면 그만큼 이름이 덜 나간다. */
+    box.style.display='block';
+    box.innerHTML='<div style="font-size:13px;margin-bottom:6px"><b>링크에 실을 학생</b> · 학생별 회차가 있는 '
+      +codes.length+'명 (표 전체 '+n+'명 가운데). 오늘 시험이 없는 학생은 빼세요.</div>'
+      +codes.map(function(c){ return '<label style="display:inline-flex;gap:4px;margin:2px 10px 2px 0;font-size:13px">'
+        +'<input type="checkbox" data-pc="'+esc(c)+'" checked> '+esc(m[c].name)+'</label>'; }).join('')
+      +'<div style="margin-top:8px"><button class="btn" id="pickCopy">고른 학생으로 복사 ⧉</button></div>';
+    document.getElementById('pickCopy').onclick=function(){
+      var sel=[].filter.call(box.querySelectorAll('input[data-pc]'), function(x){ return x.checked; })
+        .map(function(x){ return x.getAttribute('data-pc'); });
+      if(!sel.length){ toast('한 명 이상 골라 주세요'); return; }
+      var url=pickURL(sel);
+      var done=function(){ toast('이름 버튼 링크를 복사했습니다 · '+sel.length+'명'); };
+      if(navigator.clipboard&&navigator.clipboard.writeText)
+        navigator.clipboard.writeText(url).then(done,function(){ prompt('복사가 막혔습니다 — 직접 복사하세요', url); });
+      else prompt('직접 복사하세요', url);
+    };
   };
 })();
 function drawFinals(){

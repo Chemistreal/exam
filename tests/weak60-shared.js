@@ -91,5 +91,29 @@ while ((mm = re.exec(w60))) {
 chk('표 너비를 잰 자리가 있다', tables >= 5, '찾은 표 ' + tables);
 chk('어떤 표도 A4 본문 폭(' + USABLE + ')을 넘지 않는다', wide.length === 0, wide.join(' · '));
 
+/* ── 이름 버튼 링크는 학생별 회차가 있는 학생만 싣는다 (2026-12-10 점검 exam-student-3) ──
+   표를 통째로 실으면 받은 학생 폰에 반 전체의 이름↔코드가 남는다. */
+{
+  const vm = require('vm');
+  const grab = n => { const a = w60.indexOf('function ' + n + '('); if (a < 0) return '';
+    let d = 0, j = w60.indexOf('{', a); for (; j < w60.length; j++) { if (w60[j] === '{') d++; else if (w60[j] === '}' && --d === 0) break; }
+    return w60.slice(a, j + 1); };
+  const store = { 'exam.weak60.namecode.v1': JSON.stringify({
+    s000000000a1: { name: '가짜갑' }, s000000000b2: { name: '가짜을' }, s000000000c3: { name: '가짜병' } }) };
+  const ctx = vm.createContext({
+    localStorage: { getItem: k => store[k] || null, setItem() {} },
+    EXAMS: [{ id: 's000000000a1-3', hidden: true }, { id: 's000000000b2-2', hidden: true }, { id: 'jmchc-1' }],
+    btoa: x => Buffer.from(x, 'binary').toString('base64'), unescape, encodeURIComponent,
+    location: { href: 'https://x.test/exam/weak60.html' }, URL, JSON, Object, String,
+  });
+  vm.runInContext(['NC_LS', 'ncAll', 'baseCode', 'pickCodes', 'pickURL'].map(n =>
+    n === 'NC_LS' ? "var NC_LS='exam.weak60.namecode.v1';" : grab(n)).join('\n'), ctx);
+  const dec = u => JSON.parse(Buffer.from(u.split('#n=')[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
+  chk('회차가 있는 학생만 고른다', JSON.stringify(vm.runInContext('pickCodes()', ctx)) === JSON.stringify(['s000000000a1', 's000000000b2']),
+      JSON.stringify(vm.runInContext('pickCodes()', ctx)));
+  chk('회차가 없는 학생은 링크에 안 실린다', !('s000000000c3' in dec(vm.runInContext('pickURL()', ctx))));
+  chk('고른 학생만 실린다', JSON.stringify(Object.keys(dec(vm.runInContext("pickURL(['s000000000b2'])", ctx)))) === '["s000000000b2"]');
+}
+
 console.log('\n결과: ' + (fail ? '실패 ' + fail + '건' : '전부 통과'));
 process.exit(fail ? 1 : 0);
