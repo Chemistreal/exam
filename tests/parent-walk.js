@@ -286,6 +286,29 @@ catch (e) {
     await c3.close();
   }
 
+  /* ── 카카오톡 안에서 연 성적표 (2026-12-10 점검 exam-student-10) ─────────────
+     앱 안 브라우저는 숨은 내려받기를 막는데 화면은 «Word 저장 완료» 라고 했다. */
+  console.log('\n── 카카오톡 안에서 연 성적표 ──');
+  {
+    const c4 = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block',
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 KAKAOTALK 10.4.0' });
+    await c4.route('**://script.google.com/**', r => r.abort());
+    const q = await c4.newPage(); q.on('pageerror', e => errs.push(String(e).slice(0, 90)));
+    await q.goto(url, { waitUntil: 'load', timeout: 40000 });
+    await q.waitForFunction(() => !!document.querySelector('.fhero'), null, { timeout: 30000 }).catch(() => {});
+    const k = await q.evaluate(() => {
+      const note = [].some.call(document.querySelectorAll('.note'), n => /앱 안에서는 Word 저장이 막힐 수/.test(n.textContent));
+      _saveBlob(new Blob(['x'], { type: 'text/plain' }), '가짜.txt');
+      const box = document.getElementById('saveBox');
+      return { note: note, box: !!box, out: !!(box && /kakaotalk:\/\/web\/openExternal/.test(box.innerHTML)) };
+    });
+    chk('Word 단추 옆에 앱 안 안내가 선다', k.note);
+    chk('저장하면 «파일 열기 · 다른 브라우저로» 상자가 선다', k.box && k.out);
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'final.html'), 'utf8');
+    chk('«Word 저장 완료» 라고 단정하지 않는다', !/fToast\('Word 저장 완료/.test(src));
+    await c4.close();
+  }
+
   console.log('\n' + (errs.length ? 'JS 오류: ' + errs.slice(0, 3).join(' | ') : 'JS 오류 없음'));
   if (errs.length) fail++;
   await browser.close();

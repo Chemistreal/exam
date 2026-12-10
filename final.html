@@ -2271,10 +2271,19 @@ function retryShow(r){
           +(typeof x.r==='number'?(' · 정답률 '+x.r+'%'):'')+')</span>';
       }).join('<br>')+'</div>';
 }
+/* ⚠ 새 창은 **누른 그 순간에** 연다. 문항 풀(227KB)을 받은 뒤에 window.open 하면
+   아이폰 사파리 계열은 «사용자가 누른 것이 아니다» 로 보고 막는다(2026-12-10 점검
+   exam-student-10). 빈 창을 먼저 열어 두고 다 만들면 그 창을 보낸다. 그래도 막혔으면
+   그 자리에 «열기» 링크를 세운다 — 그 링크는 사람이 누르는 것이라 안 막힌다. */
 async function retryGo(){
-  var r=await retryMake(); if(!r) return;
+  var w=null; try{ w=window.open('','_blank'); if(w) w.opener=null; }catch(e){ w=null; }
+  var r=await retryMake();
+  if(!r){ if(w) try{ w.close(); }catch(e){} return; }
   retryShow(r);
-  window.open(r.url,'_blank','noopener');
+  if(w && !w.closed){ try{ w.location.href=r.url; return; }catch(e){} }
+  var el=document.getElementById('retryOut');
+  if(el) el.insertAdjacentHTML('afterbegin','<div style="margin-bottom:6px"><a href="'+esc(r.url)+'" target="_blank" rel="noopener" '
+    +'style="font-weight:700;color:var(--teal)">재도전 '+r.take.length+'제 열기 →</a> <span class="muted">(새 창이 막혀 여기 걸어 둡니다)</span></div>');
 }
 async function retryCopy(){
   var r=await retryMake(); if(!r) return;
@@ -7358,6 +7367,7 @@ function scoreAuto(again){
         Word 저장과 미니 시험지는 남긴다 — 학부모가 실제로 쓰는 것들이다
         (선생님 확인: 학생은 화면과 워드파일을 둘 다 쓴다).
         `#r=` 로 열렸을 때만 뺀다 — 선생님 화면은 그대로다. */''}
+   ${inAppBrowser()?`<div class="note" style="font-size:12.5px;margin:8px 0 4px">카카오톡 같은 앱 안에서는 Word 저장이 막힐 수 있습니다. ${openOutsideHTML()}</div>`:''}
    <div class="toolbar" id="repTools"><button class="btn" onclick="downloadReportDOCX()">📝 성적표 Word 저장 ↓</button>${window.__sharedReport?'':'<button class="btn sm" onclick="copyReportLink()">성적표 링크 복사 ⧉</button>'}<button class="btn ghost sm" onclick="printRetest()">동형 미니 시험지 인쇄 🖨</button>${window.__sharedReport?'':`<a class="btn ghost sm" href="weak60.html?name=${encodeURIComponent(nm||'')}" style="text-decoration:none">📘 약점 극복 60제 만들기 →</a>`}${window.__sharedReport?'':'<button class="btn ghost sm" onclick="exportReportHTML()">공유용 HTML 저장 ↓</button>'}
      ${/* 해설 링크는 위 「시험지 · 해설 내려받기」 칸으로 옮겼다(2026-08-13).
           두 자리에 같은 링크가 있으면 한쪽만 고쳤을 때 갈린다. */''}
@@ -7751,10 +7761,35 @@ function _pngDims(u8){ try{ if(u8&&u8[0]===0x89&&u8[1]===0x50){ var w=((u8[16]<<
 async function _fetchImg(url){ try{ var r=await fetch(url,{cache:'no-store'}); if(!r.ok) return null; var b=new Uint8Array(await r.arrayBuffer()); if(!(b[0]===0x89&&b[1]===0x50)) return null; return b; }catch(e){ return null; } }
 async function _fetchBin(url){ try{ var r=await fetch(url,{cache:'no-store'}); if(!r.ok) return null; return new Uint8Array(await r.arrayBuffer()); }catch(e){ return null; } }
 
+/* ── 카카오톡 같은 앱 안 브라우저 (2026-12-10 점검 exam-student-10) ─────────────
+   학부모는 성적표 링크를 대개 카카오톡에서 연다. 앱 안 브라우저는 보이지 않는
+   내려받기 링크를 누르는 저장을 흔히 막는데, 화면은 결과를 안 보고 «Word 저장 완료»
+   라고 했다. 앱 안이면 «파일 열기 · 다른 브라우저로 열기» 상자를 같이 세운다
+   (KMChC kmpdf.js 와 같은 판별). 확인 못 한 것을 «완료» 라고 하지 않는다. */
+function inAppBrowser(){ return /KAKAOTALK|NAVER\(inapp|NAVER|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp|BAND\//i.test(navigator.userAgent||''); }
+function openOutsideHTML(){
+  return /KAKAOTALK/i.test(navigator.userAgent||'')
+    ? '<a href="kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)+'" style="font-weight:700;color:var(--teal)">다른 브라우저로 열기 →</a>'
+    : '<span>오른쪽 위 메뉴의 «다른 브라우저로 열기» 를 눌러 주세요.</span>';
+}
 function _saveBlob(blob,fn){
   var url=URL.createObjectURL(blob), a=document.createElement('a');
   a.href=url; a.download=fn; document.body.appendChild(a); a.click();
-  setTimeout(function(){ try{URL.revokeObjectURL(url); a.remove();}catch(e){} },1500);
+  var keep=inAppBrowser();
+  if(keep){
+    var old=document.getElementById('saveBox'); if(old) old.remove();
+    var b=document.createElement('div'); b.id='saveBox';
+    b.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:9999;background:#fff;color:#23201b;'
+      +'border:1px solid #d9d3c4;border-radius:14px;padding:13px 15px;font-size:13.5px;line-height:1.55;box-shadow:0 10px 30px rgba(0,0,0,.18);width:min(420px,calc(100% - 32px))';
+    b.innerHTML='<b>파일을 만들었습니다</b><div style="color:#5b5f6e;font-size:12.5px;margin:3px 0 9px">카카오톡 같은 앱 안에서는 파일 저장이 막힐 수 있습니다. '
+      +'아래 «파일 열기» 로 저장하거나, 크롬·사파리로 열어 다시 눌러 주세요.</div>'
+      +'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><a href="'+url+'" download="'+esc(fn)+'" target="_blank" rel="noopener" '
+      +'style="padding:8px 12px;border-radius:9px;background:var(--teal);color:#fff;text-decoration:none;font-weight:700">파일 열기</a>'
+      +openOutsideHTML()+'<button type="button" style="margin-left:auto;border:1px solid #d9d3c4;background:#fff;border-radius:9px;padding:7px 11px;cursor:pointer" '
+      +'onclick="this.parentNode.parentNode.remove()">닫기</button></div>';
+    document.body.appendChild(b);
+  }
+  setTimeout(function(){ try{URL.revokeObjectURL(url); a.remove();}catch(e){} }, keep?180000:1500);
 }
 
 async function downloadReportDOCX(){
@@ -8791,7 +8826,8 @@ async function downloadReportDOCX(){
     var blob=await Packer.toBlob(doc);
     var fn=((nm?nm+'_':'')+(cur.title||'성적표')+'_성적표').replace(/[\\/:*?"<>|]+/g,'')+'.docx';
     _saveBlob(blob,fn);
-    fToast('Word 저장 완료 · '+fn);
+    /* 저장이 실제로 됐는지는 브라우저가 알려 주지 않는다 — «시작했다» 까지만 말한다. */
+    fToast('Word 저장을 시작했습니다 · '+fn+' — 파일이 안 보이면 다른 브라우저로 열어 주세요');
   }catch(err){ console.error(err); fToast('Word 생성 실패'); }
 }
 function boot(){
