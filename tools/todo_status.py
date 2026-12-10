@@ -165,16 +165,36 @@ def item_reviewnote():
     return n, len(where), page
 
 
+def ledger_rows(text):
+    """결정 대장의 표 줄마다 (번호, 상태 기호). 상태는 **마지막 칸의 첫 글자**다."""
+    out = []
+    for ln in text.splitlines():
+        if not ln.startswith('|') or set(ln.replace('|', '').strip()) <= set('-: '):
+            continue
+        cells = [c.strip() for c in ln.strip().strip('|').split('|')]
+        if len(cells) < 3 or cells[0] in ('번호', '상태'):
+            continue
+        mark = cells[-1][:1]
+        if mark in '🔒🗂✋❓✅➖':
+            out.append((cells[0], mark))
+    return out
+
+
 def item_teacher():
-    """선생님 답을 기다리는 칸."""
-    p = os.path.join(ROOT, 'docs', '선생님이-정할-칸.md')
+    """선생님 답을 기다리는 칸 — `docs/결정-대장.md` 한 장에서 센다.
+
+    ⚠ 예전에는 `선생님이-정할-칸.md` 의 `### A..` 머리만 셌다. 그 문서는 네 곳 가운데
+      하나였고, 이미 적용한 A12(산염기 1번)에 취소선이 안 그어져 있어 «기다린다» 로,
+      이 작업에서 뺀 A6 도 그대로 셌다(«11/14» — 실제와 달랐다). 2026-12-10 에 네
+      문서를 결정 대장 한 장으로 모았고, 판은 그 표의 마지막 칸(상태)을 읽는다.
+    돌려주는 것: (답을 기다리는 🔒, 파일을 기다리는 🗂, 표의 모든 줄)."""
+    p = os.path.join(ROOT, 'docs', '결정-대장.md')
     if not os.path.exists(p):
-        return 0, 0
-    s = io.open(p, encoding='utf-8').read()
-    import re
-    heads = re.findall(r'^### (~~)?(A\d+)', s, re.M)
-    done = sum(1 for a, _ in heads if a)
-    return len(heads) - done, len(heads)
+        return 0, 0, 0
+    rows = ledger_rows(io.open(p, encoding='utf-8').read())
+    wait = sum(1 for _, m in rows if m == '🔒')
+    files = sum(1 for _, m in rows if m == '🗂')
+    return wait, files, len(rows)
 
 
 def item_papercrop():
@@ -316,9 +336,10 @@ def main():
                      '%d/%d문항%s' % (done, done + left, '' if not left
                                      else ' · 아직 글로만 %d' % left)))
 
-    left, allc = item_teacher()
-    print(ROW % ('🔒', '선생님이 정할 칸',
-                 '%d/%d 칸이 답을 기다린다' % (left, allc)))
+    wait, files, allc = item_teacher()
+    print(ROW % ('🔒' if (wait or files) else '✅', '선생님이 정할 칸',
+                 '정하실 것 %d · 주실 것 %d (결정 대장 %d줄)' % (wait, files, allc)))
+    print('       한 장에 모았다 — docs/결정-대장.md · 확인 필요 모음은 review-notes.html')
 
     # ⚠ 여기 적어 둔 명령이 **둘 다 없는 명령이었다**(2026-09-05에 돌려 봤다).
     #   tools/lec_link.py 는 DT 에 없고(그 일은 이 저장소의 lecture_link.py 다),
