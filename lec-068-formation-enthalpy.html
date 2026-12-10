@@ -100,7 +100,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 <div class="sec__h"><span class="sec__no">04</span><span class="sec__t">계산 예제 · 메테인 연소</span></div>
 <p>메테인 연소의 ΔH를 생성 엔탈피로 구해보자.</p>
 <div class="eqn">CH₄(g) + 2O₂(g) → CO₂(g) + 2H₂O(l)<br>ΔH<sub>f</sub>°: CH₄ = −75, CO₂ = −394, H₂O(l) = −286, O₂ = 0 (kJ/mol)</div>
-<p>공식에 넣어. 생성물 합: <span class="fm">ΔH<sub>f</sub>(CO₂) + 2·ΔH<sub>f</sub>(H₂O) = (−394) + 2(−286) = −394 − 572 = −966</span>. 반응물 합: <span class="fm">ΔH<sub>f</sub>(CH₄) + 2·ΔH<sub>f</sub>(O₂) = (−75) + 0 = −75</span>. 따라서</p>
+<p>공식에 넣어. 생성물 합: <span class="fm">ΔH<sub>f</sub>(CO₂) + 2·ΔH<sub>f</sub>(H₂O)</span> <span class="fm">= (−394) + 2(−286)</span> <span class="fm">= −394 − 572</span> <span class="fm">= −966</span>. 반응물 합: <span class="fm">ΔH<sub>f</sub>(CH₄) + 2·ΔH<sub>f</sub>(O₂)</span> <span class="fm">= (−75) + 0</span> <span class="fm">= −75</span>. 따라서</p>
 <div class="big" style="font-size:15px">ΔH = (−966) − (−75) = −891 kJ (발열)</div>
 <p>메테인 1몰이 연소하면 약 891 kJ을 방출해(발열). 산소는 원소라 생성 엔탈피가 0이라 빠지지. 표의 값만 대입하면 복잡한 반응의 ΔH도 한 번에 나와. 이게 생성 엔탈피의 위력이야.</p>
 <div class="eg"><span class="lab">예제 · 생성 엔탈피 표로 한 번에</span> <span class="fm">CH₄ + 2O₂ → CO₂ + 2H₂O(l)</span> 의 ΔH 를 구해 봐. (ΔH<sub>f</sub>°: CH₄ −75, CO₂ −394, H₂O(l) −286 kJ/mol) <b>ΔH = Σ(생성물) − Σ(반응물)</b>, 그리고 <b>홑원소 물질은 0</b> 이야(O₂ 가 0인 게 그 이유). ① 생성물: (−394) + 2(−286) = <b>−966</b> ② 반응물: (−75) + 2(0) = <b>−75</b> ③ <span class="fm">ΔH = −966 − (−75) = −891 kJ</span>. <a class="xr" href="lec-066-bond-energy.html" title="066 결합 에너지">066</a>에서 결합 에너지로 어림한 값(−890 쯤)과 거의 같지 — <b>길이 달라도 답이 같다</b>는 게 헤스 법칙(<a class="xr" href="lec-067-hess-law.html" title="067 헤스 법칙">067</a>)이야.</div>
@@ -126,6 +126,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 .lq__opt.is-key{border-color:var(--teal,#0E5A4C);box-shadow:inset 3px 0 0 var(--teal,#0E5A4C)}
 .lq__opt.is-miss{opacity:.55;text-decoration:line-through}
 .lq__why{margin-top:11px;padding-top:11px;border-top:1px dashed var(--line,#E8E4DA);font-size:14px;line-height:1.75}
+.lq__why p{white-space:pre-line}
 .lq__ans{font-weight:700;margin-bottom:6px}
 .lq__miss{margin-top:8px;font-size:13.5px;opacity:.88}
 .lq__src{font-size:12.5px;opacity:.6;margin-top:10px}
@@ -225,6 +226,13 @@ document.addEventListener('click', function (e) {
 .lnav__rep{border-color:var(--teal,#0E5A4C)}
 @media (min-width:620px){.lnav{grid-template-columns:1fr 1fr}.lnav__rep,.lnav__toc{grid-column:1/-1}}
 @media print{.lnav{display:none!important}}
+/* 줄 안에서 옆으로 구르는 식(.fm — 줄을 바꾸면 못 읽어서 일부러 nowrap, tests/narrow.js)은
+   휴대폰에서 끝(답)이 가려져도 표시가 없었다. 넘치는 식에만 가장자리 그림자를 단다(아래 JS). */
+.fm.fm--more{box-shadow:inset -14px 0 10px -10px rgba(35,32,27,.45)}
+.fm.fm--less{box-shadow:inset 14px 0 10px -10px rgba(35,32,27,.45)}
+.fm.fm--more.fm--less{box-shadow:inset -14px 0 10px -10px rgba(35,32,27,.45),inset 14px 0 10px -10px rgba(35,32,27,.45)}
+/* 휴대폰에서 그림 상자 안쪽 여백을 줄여 그림(과 그 속 글씨)을 조금이라도 크게 */
+@media (max-width:420px){.fig{padding:10px 4px}}
 /* 본문의 강의 번호 링크(tools/lec_xref.py) — 글 색은 그대로, 밑줄로만 누를 수 있다고 알린다 */
 .xr{color:inherit;font-weight:600;text-decoration:underline;text-decoration-color:var(--teal,#0E5A4C);
   text-decoration-thickness:1.5px;text-underline-offset:2px}
@@ -259,6 +267,19 @@ document.addEventListener('click', function (e) {
     var rep = nav.querySelector('.lnav__rep');
     if (rep) { rep.setAttribute('href', from); rep.hidden = false; }
   }
+  /* 넘치는 식에 «더 있다» 그림자 — 굴리면 따라 바뀐다 */
+  function fm(e) {
+    var over = e.scrollWidth > e.clientWidth + 1;
+    e.classList.toggle('fm--more', over && e.scrollLeft + e.clientWidth < e.scrollWidth - 1);
+    e.classList.toggle('fm--less', over && e.scrollLeft > 1);
+  }
+  function fms() { var a = document.querySelectorAll('main .fm'); for (var i = 0; i < a.length; i++) fm(a[i]); }
+  fms();
+  window.addEventListener('resize', fms);
+  window.addEventListener('load', fms);
+  document.addEventListener('scroll', function (e) {
+    var t = e.target; if (t && t.classList && t.classList.contains('fm')) fm(t);
+  }, true);
   function put(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   put('lec:last', me);
   var end = document.getElementById('q') || nav, done = false;

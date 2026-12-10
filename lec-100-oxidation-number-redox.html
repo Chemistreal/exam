@@ -73,7 +73,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 
 <div class="sec" id="s01">
 <div class="sec__h"><span class="sec__no">01</span><span class="sec__t">산화수 변화로 판단 · 증가는 산화</span></div>
-<p><a class="xr" href="lec-098-oxidation-number.html" title="098 산화수">098</a>에서 산화수는 원자가 가진 전하의 정도라고 했지. 산화·환원은 산화수의 변화로 판단해. <b>산화수가 증가하면 산화, 감소하면 환원</b>이야.</p>
+<p><a class="xr" href="lec-098-oxidation-number.html" title="098 산화수">098</a>에서 산화수는 결합 전자쌍을 전기음성도 큰 쪽에 다 몰아줬다고 치고 매긴 <b>가상의 전하</b>라고 했지(실제 전하가 아니야). 산화·환원은 산화수의 변화로 판단해. <b>산화수가 증가하면 산화, 감소하면 환원</b>이야.</p>
 <div class="scale">산화수 증가 → <b>산화</b> (전자 잃음) &nbsp;|&nbsp; 산화수 감소 → <b>환원</b> (전자 얻음)</div>
 <p>왜 그럴까? 전자는 음전하잖아. 전자를 잃으면 그만큼 양전하가 늘어 산화수가 <b>올라가</b>(산화). 전자를 얻으면 음전하가 늘어 산화수가 <b>내려가</b>(환원). 그래서 <a class="xr" href="lec-099-redox-definition.html" title="099 산화·환원의 정의">099</a>의 "잃산얻환"과 정확히 일치해. 산화수 변화는 전자 이동의 결과인 거지.</p>
 <div class="key">산화수 증가 = 산화(전자 잃음), 산화수 감소 = 환원(전자 얻음). 전자(음전하)를 잃으면 산화수가 오르고, 얻으면 내려가니까 <a class="xr" href="lec-099-redox-definition.html" title="099 산화·환원의 정의">099</a>의 "잃산얻환"과 같아. 전자를 직접 세기 어려운 반응도, 산화수 변화만 보면 산화·환원을 명확히 판단할 수 있어. 이게 산화수의 큰 쓸모야.</div>
@@ -116,6 +116,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 .lq__opt.is-key{border-color:var(--teal,#0E5A4C);box-shadow:inset 3px 0 0 var(--teal,#0E5A4C)}
 .lq__opt.is-miss{opacity:.55;text-decoration:line-through}
 .lq__why{margin-top:11px;padding-top:11px;border-top:1px dashed var(--line,#E8E4DA);font-size:14px;line-height:1.75}
+.lq__why p{white-space:pre-line}
 .lq__ans{font-weight:700;margin-bottom:6px}
 .lq__miss{margin-top:8px;font-size:13.5px;opacity:.88}
 .lq__src{font-size:12.5px;opacity:.6;margin-top:10px}
@@ -215,6 +216,13 @@ document.addEventListener('click', function (e) {
 .lnav__rep{border-color:var(--teal,#0E5A4C)}
 @media (min-width:620px){.lnav{grid-template-columns:1fr 1fr}.lnav__rep,.lnav__toc{grid-column:1/-1}}
 @media print{.lnav{display:none!important}}
+/* 줄 안에서 옆으로 구르는 식(.fm — 줄을 바꾸면 못 읽어서 일부러 nowrap, tests/narrow.js)은
+   휴대폰에서 끝(답)이 가려져도 표시가 없었다. 넘치는 식에만 가장자리 그림자를 단다(아래 JS). */
+.fm.fm--more{box-shadow:inset -14px 0 10px -10px rgba(35,32,27,.45)}
+.fm.fm--less{box-shadow:inset 14px 0 10px -10px rgba(35,32,27,.45)}
+.fm.fm--more.fm--less{box-shadow:inset -14px 0 10px -10px rgba(35,32,27,.45),inset 14px 0 10px -10px rgba(35,32,27,.45)}
+/* 휴대폰에서 그림 상자 안쪽 여백을 줄여 그림(과 그 속 글씨)을 조금이라도 크게 */
+@media (max-width:420px){.fig{padding:10px 4px}}
 /* 본문의 강의 번호 링크(tools/lec_xref.py) — 글 색은 그대로, 밑줄로만 누를 수 있다고 알린다 */
 .xr{color:inherit;font-weight:600;text-decoration:underline;text-decoration-color:var(--teal,#0E5A4C);
   text-decoration-thickness:1.5px;text-underline-offset:2px}
@@ -249,6 +257,19 @@ document.addEventListener('click', function (e) {
     var rep = nav.querySelector('.lnav__rep');
     if (rep) { rep.setAttribute('href', from); rep.hidden = false; }
   }
+  /* 넘치는 식에 «더 있다» 그림자 — 굴리면 따라 바뀐다 */
+  function fm(e) {
+    var over = e.scrollWidth > e.clientWidth + 1;
+    e.classList.toggle('fm--more', over && e.scrollLeft + e.clientWidth < e.scrollWidth - 1);
+    e.classList.toggle('fm--less', over && e.scrollLeft > 1);
+  }
+  function fms() { var a = document.querySelectorAll('main .fm'); for (var i = 0; i < a.length; i++) fm(a[i]); }
+  fms();
+  window.addEventListener('resize', fms);
+  window.addEventListener('load', fms);
+  document.addEventListener('scroll', function (e) {
+    var t = e.target; if (t && t.classList && t.classList.contains('fm')) fm(t);
+  }, true);
   function put(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   put('lec:last', me);
   var end = document.getElementById('q') || nav, done = false;

@@ -87,7 +87,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 <div class="sec" id="s03">
 <div class="sec__h"><span class="sec__no">03</span><span class="sec__t">반비례 설명 · 강산의 짝염기는 약하다</span></div>
 <p>이 관계가 <a class="xr" href="lec-082-conjugate-acid-base.html" title="082 짝산-짝염기">082</a>에서 본 "강산의 짝염기는 약하다"를 정확히 설명해. <span class="fm">Ka × Kb = Kw</span>(일정)이니까, <span class="fm">Ka</span>가 크면(강산) <span class="fm">Kb</span>는 작아야 해(약한 짝염기). 반대로 <span class="fm">Ka</span>가 작으면(약산) <span class="fm">Kb</span>는 커지지(상대적으로 강한 짝염기). 곱이 일정하니 하나가 크면 다른 하나는 작은 거야.</p>
-<div class="eg"><span class="lab">예제 · Kb 계산</span> 어떤 약산의 <span class="fm">Ka = 1×10⁻⁵</span>일 때, 그 짝염기의 <span class="fm">Kb</span>는? <span class="fm">Kb = Kw / Ka = 10⁻¹⁴ / 10⁻⁵ = 1×10⁻⁹</span>. 산의 Ka를 알면 짝염기의 Kb를 바로 구할 수 있지. <span class="fm">Ka</span>(<span class="fm">10⁻⁵</span>)가 짝염기 <span class="fm">Kb</span>(<span class="fm">10⁻⁹</span>)보다 크니, 이 경우 산성이 짝염기의 염기성보다 강한 편이야.</div>
+<div class="eg"><span class="lab">예제 · Kb 계산</span> 어떤 약산의 <span class="fm">Ka = 1×10⁻⁵</span>일 때, 그 짝염기의 <span class="fm">Kb</span>는? <span class="fm">Kb</span> <span class="fm">= Kw / Ka</span> <span class="fm">= 10⁻¹⁴ / 10⁻⁵</span> <span class="fm">= 1×10⁻⁹</span>. 산의 Ka를 알면 짝염기의 Kb를 바로 구할 수 있지. <span class="fm">Ka</span>(<span class="fm">10⁻⁵</span>)가 짝염기 <span class="fm">Kb</span>(<span class="fm">10⁻⁹</span>)보다 크니, 이 경우 산성이 짝염기의 염기성보다 강한 편이야.</div>
 <div class="big" style="font-size:15px">Ka 크면 Kb 작고, Ka 작으면 Kb 크다 (곱이 Kw로 일정)</div>
 </div>
 
@@ -116,6 +116,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 .lq__opt.is-key{border-color:var(--teal,#0E5A4C);box-shadow:inset 3px 0 0 var(--teal,#0E5A4C)}
 .lq__opt.is-miss{opacity:.55;text-decoration:line-through}
 .lq__why{margin-top:11px;padding-top:11px;border-top:1px dashed var(--line,#E8E4DA);font-size:14px;line-height:1.75}
+.lq__why p{white-space:pre-line}
 .lq__ans{font-weight:700;margin-bottom:6px}
 .lq__miss{margin-top:8px;font-size:13.5px;opacity:.88}
 .lq__src{font-size:12.5px;opacity:.6;margin-top:10px}
@@ -215,6 +216,13 @@ Z의 짝산은 K_a = 1.0×10⁻¹⁴/1.0×10⁻⁹ = 1.0×10⁻⁵로 세 짝산
 .lnav__rep{border-color:var(--teal,#0E5A4C)}
 @media (min-width:620px){.lnav{grid-template-columns:1fr 1fr}.lnav__rep,.lnav__toc{grid-column:1/-1}}
 @media print{.lnav{display:none!important}}
+/* 줄 안에서 옆으로 구르는 식(.fm — 줄을 바꾸면 못 읽어서 일부러 nowrap, tests/narrow.js)은
+   휴대폰에서 끝(답)이 가려져도 표시가 없었다. 넘치는 식에만 가장자리 그림자를 단다(아래 JS). */
+.fm.fm--more{box-shadow:inset -14px 0 10px -10px rgba(35,32,27,.45)}
+.fm.fm--less{box-shadow:inset 14px 0 10px -10px rgba(35,32,27,.45)}
+.fm.fm--more.fm--less{box-shadow:inset -14px 0 10px -10px rgba(35,32,27,.45),inset 14px 0 10px -10px rgba(35,32,27,.45)}
+/* 휴대폰에서 그림 상자 안쪽 여백을 줄여 그림(과 그 속 글씨)을 조금이라도 크게 */
+@media (max-width:420px){.fig{padding:10px 4px}}
 /* 본문의 강의 번호 링크(tools/lec_xref.py) — 글 색은 그대로, 밑줄로만 누를 수 있다고 알린다 */
 .xr{color:inherit;font-weight:600;text-decoration:underline;text-decoration-color:var(--teal,#0E5A4C);
   text-decoration-thickness:1.5px;text-underline-offset:2px}
@@ -249,6 +257,19 @@ Z의 짝산은 K_a = 1.0×10⁻¹⁴/1.0×10⁻⁹ = 1.0×10⁻⁵로 세 짝산
     var rep = nav.querySelector('.lnav__rep');
     if (rep) { rep.setAttribute('href', from); rep.hidden = false; }
   }
+  /* 넘치는 식에 «더 있다» 그림자 — 굴리면 따라 바뀐다 */
+  function fm(e) {
+    var over = e.scrollWidth > e.clientWidth + 1;
+    e.classList.toggle('fm--more', over && e.scrollLeft + e.clientWidth < e.scrollWidth - 1);
+    e.classList.toggle('fm--less', over && e.scrollLeft > 1);
+  }
+  function fms() { var a = document.querySelectorAll('main .fm'); for (var i = 0; i < a.length; i++) fm(a[i]); }
+  fms();
+  window.addEventListener('resize', fms);
+  window.addEventListener('load', fms);
+  document.addEventListener('scroll', function (e) {
+    var t = e.target; if (t && t.classList && t.classList.contains('fm')) fm(t);
+  }, true);
   function put(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   put('lec:last', me);
   var end = document.getElementById('q') || nav, done = false;

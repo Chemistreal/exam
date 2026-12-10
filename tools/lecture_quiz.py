@@ -107,6 +107,9 @@ def body_text(page_src):
     """강의 본문 — 확인 문제 덩이·예고 문단·script·style·태그를 걷고 띄어쓰기를 지운 글."""
     s = PREVIEW.sub(' ', strip_block(page_src))
     s = re.sub(r'<(script|style)\b[^>]*>.*?</\1>', ' ', s, flags=re.S)
+    # 아래첨자는 밑줄로 남긴다 — 056 의 K<sub>b</sub>(끓는점 오름 상수)가 «Kb»(염기 이온화
+    # 상수)로 읽혀 «Ka·Kb 를 배웠다» 가 되면 안 된다.
+    s = re.sub(r'<sub>(.*?)</sub>', r'_\1', s, flags=re.S)
     s = re.sub(r'<[^>]+>', ' ', s)
     return _flat(s)
 
@@ -130,6 +133,7 @@ def sections(page_src):
         if '한 장' in re.sub(r'<[^>]+>', ' ', m.group(2)[:300]):
             continue          # «한 장 정리» 는 가르치는 절이 아니라 모으는 절이다
         t = re.sub(r'<(script|style)\b[^>]*>.*?</\1>', ' ', m.group(2), flags=re.S)
+        t = re.sub(r'<sub>(.*?)</sub>', r'_\1', t, flags=re.S)
         out.append((m.group(1), _flat(re.sub(r'<[^>]+>', ' ', t))))
     return out
 
@@ -323,6 +327,7 @@ CSS = """<style data-lq-css>
 .lq__opt.is-key{border-color:var(--teal,#0E5A4C);box-shadow:inset 3px 0 0 var(--teal,#0E5A4C)}
 .lq__opt.is-miss{opacity:.55;text-decoration:line-through}
 .lq__why{margin-top:11px;padding-top:11px;border-top:1px dashed var(--line,#E8E4DA);font-size:14px;line-height:1.75}
+.lq__why p{white-space:pre-line}
 .lq__ans{font-weight:700;margin-bottom:6px}
 .lq__miss{margin-top:8px;font-size:13.5px;opacity:.88}
 .lq__src{font-size:12.5px;opacity:.6;margin-top:10px}

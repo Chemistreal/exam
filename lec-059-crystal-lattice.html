@@ -96,10 +96,10 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 <div class="sec__h"><span class="sec__no">03</span><span class="sec__t">틈새 자리 · 원자 사이의 빈 공간</span></div>
 <p>원자를 아무리 빽빽이 쌓아도 <b>빈틈</b>이 남아. 공을 상자에 채우면 공 사이에 틈이 생기는 것과 같지. 이 틈을 <b>틈새형 자리</b>(간극 자리·침입 자리)라고 불러.</p>
 <p>틈은 모양에 따라 둘로 나뉘어.</p>
-<p><b>사면체 틈새</b>는 원자 <b>네 개</b>가 둘러싼 자리야. 작아. <b>팔면체 틈새</b>는 원자 <b>여섯 개</b>가 둘러싼 자리로 더 크지. 면심 입방(FCC) 구조에서는 원자 하나당 사면체 틈새가 <b>2개</b>, 팔면체 틈새가 <b>1개</b> 생겨 — 세포당 원자가 4개니 사면체 8개, 팔면체 4개야.</p>
+<p><b>사면체 틈새</b>는 원자 <b>네 개</b>가 둘러싼 자리야. 작아. <b>팔면체 틈새</b>는 원자 <b>여섯 개</b>가 둘러싼 자리로 더 크지. 면심 입방(FCC — 다음 강 <a class="xr" href="lec-060-metallic-crystal.html" title="060 금속 결정 구조">060</a> 에서 자세히) 구조에서는 원자 하나당 사면체 틈새가 <b>2개</b>, 팔면체 틈새가 <b>1개</b> 생겨 — 세포당 원자가 4개니 사면체 8개, 팔면체 4개야.</p>
 <p>이게 왜 중요하냐면 <b>이온 결정과 합금이 이 틈에 들어가서</b> 만들어지거든. 큰 음이온이 격자를 짜고 작은 양이온이 틈에 들어앉는 식이야. 어느 틈에 들어갈지는 <b>반지름 비</b>(양이온/음이온)가 정해. 대략 0.225~0.414면 사면체, 0.414~0.732면 팔면체 틈새에 맞아.</p>
 <p>강철도 같은 원리야. 철 격자의 틈새에 <b>탄소 원자가 끼어들어</b>(침입형 고용체) 층이 미끄러지는 것을 막아 단단해지지. 원자를 바꿔 끼우는 치환형과 달리, 틈새형은 <b>작은 원자만</b> 들어갈 수 있어.</p>
-<div class="trap"><span class="lab">함정 · 틈새는 '빈 곳'이지 격자점이 아니다</span>단위 세포의 입자 수를 셀 때 틈새는 세지 않아. 거기에 <b>실제로 원자가 들어앉았을 때만</b> 세는 거야. 틈새의 개수와 채워진 개수를 헷갈리면 화학식이 통째로 틀어져.</div>
+<div class="trap"><span class="lab">함정 · 틈새는 '빈 곳'이지 격자점이 아니다</span><br>단위 세포의 입자 수를 셀 때 틈새는 세지 않아. 거기에 <b>실제로 원자가 들어앉았을 때만</b> 세는 거야. 틈새의 개수와 채워진 개수를 헷갈리면 화학식이 통째로 틀어져.</div>
 </div>
 
 <div class="sec" id="s04">
@@ -129,6 +129,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 .lq__opt.is-key{border-color:var(--teal,#0E5A4C);box-shadow:inset 3px 0 0 var(--teal,#0E5A4C)}
 .lq__opt.is-miss{opacity:.55;text-decoration:line-through}
 .lq__why{margin-top:11px;padding-top:11px;border-top:1px dashed var(--line,#E8E4DA);font-size:14px;line-height:1.75}
+.lq__why p{white-space:pre-line}
 .lq__ans{font-weight:700;margin-bottom:6px}
 .lq__miss{margin-top:8px;font-size:13.5px;opacity:.88}
 .lq__src{font-size:12.5px;opacity:.6;margin-top:10px}
@@ -234,6 +235,13 @@ Z는 실험식 단위가 세포 하나에 몇 개 들어 있는지다. A₂B₃ 
 .lnav__rep{border-color:var(--teal,#0E5A4C)}
 @media (min-width:620px){.lnav{grid-template-columns:1fr 1fr}.lnav__rep,.lnav__toc{grid-column:1/-1}}
 @media print{.lnav{display:none!important}}
+/* 줄 안에서 옆으로 구르는 식(.fm — 줄을 바꾸면 못 읽어서 일부러 nowrap, tests/narrow.js)은
+   휴대폰에서 끝(답)이 가려져도 표시가 없었다. 넘치는 식에만 가장자리 그림자를 단다(아래 JS). */
+.fm.fm--more{box-shadow:inset -14px 0 10px -10px rgba(35,32,27,.45)}
+.fm.fm--less{box-shadow:inset 14px 0 10px -10px rgba(35,32,27,.45)}
+.fm.fm--more.fm--less{box-shadow:inset -14px 0 10px -10px rgba(35,32,27,.45),inset 14px 0 10px -10px rgba(35,32,27,.45)}
+/* 휴대폰에서 그림 상자 안쪽 여백을 줄여 그림(과 그 속 글씨)을 조금이라도 크게 */
+@media (max-width:420px){.fig{padding:10px 4px}}
 /* 본문의 강의 번호 링크(tools/lec_xref.py) — 글 색은 그대로, 밑줄로만 누를 수 있다고 알린다 */
 .xr{color:inherit;font-weight:600;text-decoration:underline;text-decoration-color:var(--teal,#0E5A4C);
   text-decoration-thickness:1.5px;text-underline-offset:2px}
@@ -268,6 +276,19 @@ Z는 실험식 단위가 세포 하나에 몇 개 들어 있는지다. A₂B₃ 
     var rep = nav.querySelector('.lnav__rep');
     if (rep) { rep.setAttribute('href', from); rep.hidden = false; }
   }
+  /* 넘치는 식에 «더 있다» 그림자 — 굴리면 따라 바뀐다 */
+  function fm(e) {
+    var over = e.scrollWidth > e.clientWidth + 1;
+    e.classList.toggle('fm--more', over && e.scrollLeft + e.clientWidth < e.scrollWidth - 1);
+    e.classList.toggle('fm--less', over && e.scrollLeft > 1);
+  }
+  function fms() { var a = document.querySelectorAll('main .fm'); for (var i = 0; i < a.length; i++) fm(a[i]); }
+  fms();
+  window.addEventListener('resize', fms);
+  window.addEventListener('load', fms);
+  document.addEventListener('scroll', function (e) {
+    var t = e.target; if (t && t.classList && t.classList.contains('fm')) fm(t);
+  }, true);
   function put(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   put('lec:last', me);
   var end = document.getElementById('q') || nav, done = false;

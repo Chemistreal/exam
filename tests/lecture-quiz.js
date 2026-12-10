@@ -186,6 +186,29 @@ catch (e) {
         g.shown && to > 0 && /#s\d\d$/.test(g.href) && /이어지는/.test(g.lead), tagPage + ' → ' + g.href);
   }
 
+  /* 해설의 여러 줄(a. … b. … · 계산 단계)이 한 덩어리로 뭉치지 않는다(2026-12-10, 69문항). */
+  chk('해설 문단은 줄바꿈을 지킨다(pre-line)',
+    await p.evaluate(() => { const e = document.querySelector('.lq__why p');
+      return e ? getComputedStyle(e).whiteSpace : ''; }) === 'pre-line');
+  /* 휴대폰에서 옆으로 구르는 식(.fm)의 끝이 가려지면 «더 있다» 그림자가 붙는다. */
+  const phone = await browser.newContext({ viewport: { width: 360, height: 740 }, serviceWorkers: 'block' });
+  const pp = await phone.newPage();
+  const lec104 = pages.find(f => f.startsWith('lec-104-'));
+  await pp.goto(`http://localhost:${PORT}/${lec104}`, { waitUntil: 'load', timeout: 40000 });
+  await pp.waitForTimeout(200);
+  const fmh = await pp.evaluate(() => {
+    const over = [].filter.call(document.querySelectorAll('main .fm'), e => e.scrollWidth > e.clientWidth + 1);
+    const e = over[0];
+    if (!e) return { n: 0 };
+    const before = e.classList.contains('fm--more');
+    e.scrollLeft = e.scrollWidth;
+    e.dispatchEvent(new Event('scroll'));
+    return { n: over.length, before, after: e.classList.contains('fm--more'), less: e.classList.contains('fm--less') };
+  });
+  chk('넘치는 식에 «더 있다» 그림자, 끝까지 굴리면 바뀐다',
+      fmh.n > 0 && fmh.before === true && fmh.after === false && fmh.less === true, JSON.stringify(fmh));
+  await phone.close();
+
   console.log('\n' + (errs.length ? 'JS 오류: ' + errs.slice(0, 3).join(' | ') : 'JS 오류 없음'));
   if (errs.length) fail++;
 

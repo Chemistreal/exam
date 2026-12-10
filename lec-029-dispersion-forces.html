@@ -111,6 +111,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 .lq__opt.is-key{border-color:var(--teal,#0E5A4C);box-shadow:inset 3px 0 0 var(--teal,#0E5A4C)}
 .lq__opt.is-miss{opacity:.55;text-decoration:line-through}
 .lq__why{margin-top:11px;padding-top:11px;border-top:1px dashed var(--line,#E8E4DA);font-size:14px;line-height:1.75}
+.lq__why p{white-space:pre-line}
 .lq__ans{font-weight:700;margin-bottom:6px}
 .lq__miss{margin-top:8px;font-size:13.5px;opacity:.88}
 .lq__src{font-size:12.5px;opacity:.6;margin-top:10px}
@@ -141,9 +142,8 @@ document.addEventListener('click', function (e) {
 </script>
 <div class="sec lq" id="q" data-lecture-quiz>
 <div class="sec__h"><span class="sec__no">✓</span><span class="sec__t">확인 문제</span></div>
-<p class="lq__lead">이 강의에서 이어지는 3문항입니다. <b>한 걸음 더</b> 표시가 붙은 문항에는 아직 안 배운 말이 나와요 — 막히면 해설로 배우거나 표시된 강의를 먼저 보세요. 답을 고르면 해설이 열립니다 — <b>먼저 스스로 고르고</b> 나서 보세요.</p>
+<p class="lq__lead">방금 배운 것으로 풀 수 있는 3문항입니다. 답을 고르면 해설이 열립니다 — <b>먼저 스스로 고르고</b> 나서 보세요.</p>
 <div class="lq__q" data-lq="1">
-<p class="lq__far" data-lq-far>한 걸음 더 · 아직 안 나온 말: 쌍극자 모멘트</p>
 <div class="lq__stem"><b>1.</b> 분산력(런던 힘)에 대한 설명으로 옳은 것은?</div>
 <ol class="lq__opts" data-ans="2">
 <li><button type="button" class="lq__opt">분산력은 무극성 분자 사이에만 작용하며, 영구 쌍극자를 가진 극성 분자 사이에는 작용하지 않는다.</button></li>
@@ -207,6 +207,13 @@ document.addEventListener('click', function (e) {
 .lnav__rep{border-color:var(--teal,#0E5A4C)}
 @media (min-width:620px){.lnav{grid-template-columns:1fr 1fr}.lnav__rep,.lnav__toc{grid-column:1/-1}}
 @media print{.lnav{display:none!important}}
+/* 줄 안에서 옆으로 구르는 식(.fm — 줄을 바꾸면 못 읽어서 일부러 nowrap, tests/narrow.js)은
+   휴대폰에서 끝(답)이 가려져도 표시가 없었다. 넘치는 식에만 가장자리 그림자를 단다(아래 JS). */
+.fm.fm--more{box-shadow:inset -14px 0 10px -10px rgba(35,32,27,.45)}
+.fm.fm--less{box-shadow:inset 14px 0 10px -10px rgba(35,32,27,.45)}
+.fm.fm--more.fm--less{box-shadow:inset -14px 0 10px -10px rgba(35,32,27,.45),inset 14px 0 10px -10px rgba(35,32,27,.45)}
+/* 휴대폰에서 그림 상자 안쪽 여백을 줄여 그림(과 그 속 글씨)을 조금이라도 크게 */
+@media (max-width:420px){.fig{padding:10px 4px}}
 /* 본문의 강의 번호 링크(tools/lec_xref.py) — 글 색은 그대로, 밑줄로만 누를 수 있다고 알린다 */
 .xr{color:inherit;font-weight:600;text-decoration:underline;text-decoration-color:var(--teal,#0E5A4C);
   text-decoration-thickness:1.5px;text-underline-offset:2px}
@@ -241,6 +248,19 @@ document.addEventListener('click', function (e) {
     var rep = nav.querySelector('.lnav__rep');
     if (rep) { rep.setAttribute('href', from); rep.hidden = false; }
   }
+  /* 넘치는 식에 «더 있다» 그림자 — 굴리면 따라 바뀐다 */
+  function fm(e) {
+    var over = e.scrollWidth > e.clientWidth + 1;
+    e.classList.toggle('fm--more', over && e.scrollLeft + e.clientWidth < e.scrollWidth - 1);
+    e.classList.toggle('fm--less', over && e.scrollLeft > 1);
+  }
+  function fms() { var a = document.querySelectorAll('main .fm'); for (var i = 0; i < a.length; i++) fm(a[i]); }
+  fms();
+  window.addEventListener('resize', fms);
+  window.addEventListener('load', fms);
+  document.addEventListener('scroll', function (e) {
+    var t = e.target; if (t && t.classList && t.classList.contains('fm')) fm(t);
+  }, true);
   function put(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   put('lec:last', me);
   var end = document.getElementById('q') || nav, done = false;

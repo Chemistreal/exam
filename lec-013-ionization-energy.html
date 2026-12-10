@@ -75,9 +75,9 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 <div class="sec" id="s01">
 <div class="sec__h"><span class="sec__no">01</span><span class="sec__t">1차 이온화에너지의 기본 경향</span></div>
 <p>1차 이온화에너지(IE₁)는 중성 기체 원자에서 가장 바깥 전자 하나를 떼는 최소 에너지야. 전자가 핵에 세게 붙들려 있을수록 떼기 힘들어 IE가 커.</p>
-<p><b>같은 주기, 오른쪽으로 갈수록 커진다.</b> 오른쪽으로 가면 Z_eff가 커지고 반지름이 작아져(<a class="xr" href="lec-012-atomic-ionic-radii.html" title="012 원자·이온 반지름">012</a>). 전자가 더 세게 잡히니 떼기 어려워 IE가 증가해.</p>
+<p><b>같은 주기, 오른쪽으로 갈수록 커진다.</b> 오른쪽으로 가면 Z<sub>eff</sub>가 커지고 반지름이 작아져(<a class="xr" href="lec-012-atomic-ionic-radii.html" title="012 원자·이온 반지름">012</a>). 전자가 더 세게 잡히니 떼기 어려워 IE가 증가해.</p>
 <p><b>같은 족, 아래로 갈수록 작아진다.</b> 아래로 가면 껍질이 늘어 최외각 전자가 핵에서 멀어지고, 안쪽 전자의 가림도 많이 받아. 헐겁게 잡히니 떼기 쉬워 IE가 감소해.</p>
-<div class="lv">주기 → : Z_eff ↑, 반지름 ↓ → IE <b>증가</b><br>족 ↓ : 껍질 ↑, 반지름 ↑ → IE <b>감소</b></div>
+<div class="lv">주기 → : Z<sub>eff</sub> ↑, 반지름 ↓ → IE <b>증가</b><br>족 ↓ : 껍질 ↑, 반지름 ↑ → IE <b>감소</b></div>
 <div class="key">한 줄 요약: 이온화에너지 경향 = 반지름 경향의 정반대. 그래서 오른쪽 위(반지름 작은 쪽)가 IE가 크고, 왼쪽 아래(반지름 큰 쪽)가 IE가 작아. 18족이 특히 큰 건 꽉 찬 안정한 배치라 전자를 내놓기 싫어해서야.</div>
 </div>
 
@@ -127,6 +127,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 .lq__opt.is-key{border-color:var(--teal,#0E5A4C);box-shadow:inset 3px 0 0 var(--teal,#0E5A4C)}
 .lq__opt.is-miss{opacity:.55;text-decoration:line-through}
 .lq__why{margin-top:11px;padding-top:11px;border-top:1px dashed var(--line,#E8E4DA);font-size:14px;line-height:1.75}
+.lq__why p{white-space:pre-line}
 .lq__ans{font-weight:700;margin-bottom:6px}
 .lq__miss{margin-top:8px;font-size:13.5px;opacity:.88}
 .lq__src{font-size:12.5px;opacity:.6;margin-top:10px}
@@ -222,6 +223,13 @@ document.addEventListener('click', function (e) {
 .lnav__rep{border-color:var(--teal,#0E5A4C)}
 @media (min-width:620px){.lnav{grid-template-columns:1fr 1fr}.lnav__rep,.lnav__toc{grid-column:1/-1}}
 @media print{.lnav{display:none!important}}
+/* 줄 안에서 옆으로 구르는 식(.fm — 줄을 바꾸면 못 읽어서 일부러 nowrap, tests/narrow.js)은
+   휴대폰에서 끝(답)이 가려져도 표시가 없었다. 넘치는 식에만 가장자리 그림자를 단다(아래 JS). */
+.fm.fm--more{box-shadow:inset -14px 0 10px -10px rgba(35,32,27,.45)}
+.fm.fm--less{box-shadow:inset 14px 0 10px -10px rgba(35,32,27,.45)}
+.fm.fm--more.fm--less{box-shadow:inset -14px 0 10px -10px rgba(35,32,27,.45),inset 14px 0 10px -10px rgba(35,32,27,.45)}
+/* 휴대폰에서 그림 상자 안쪽 여백을 줄여 그림(과 그 속 글씨)을 조금이라도 크게 */
+@media (max-width:420px){.fig{padding:10px 4px}}
 /* 본문의 강의 번호 링크(tools/lec_xref.py) — 글 색은 그대로, 밑줄로만 누를 수 있다고 알린다 */
 .xr{color:inherit;font-weight:600;text-decoration:underline;text-decoration-color:var(--teal,#0E5A4C);
   text-decoration-thickness:1.5px;text-underline-offset:2px}
@@ -256,6 +264,19 @@ document.addEventListener('click', function (e) {
     var rep = nav.querySelector('.lnav__rep');
     if (rep) { rep.setAttribute('href', from); rep.hidden = false; }
   }
+  /* 넘치는 식에 «더 있다» 그림자 — 굴리면 따라 바뀐다 */
+  function fm(e) {
+    var over = e.scrollWidth > e.clientWidth + 1;
+    e.classList.toggle('fm--more', over && e.scrollLeft + e.clientWidth < e.scrollWidth - 1);
+    e.classList.toggle('fm--less', over && e.scrollLeft > 1);
+  }
+  function fms() { var a = document.querySelectorAll('main .fm'); for (var i = 0; i < a.length; i++) fm(a[i]); }
+  fms();
+  window.addEventListener('resize', fms);
+  window.addEventListener('load', fms);
+  document.addEventListener('scroll', function (e) {
+    var t = e.target; if (t && t.classList && t.classList.contains('fm')) fm(t);
+  }, true);
   function put(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   put('lec:last', me);
   var end = document.getElementById('q') || nav, done = false;

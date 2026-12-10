@@ -98,7 +98,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 <div class="scale">전기음성도 차이 0 ───────────────────▶ 매우 큼<br>무극성 공유 · · · <b>극성 공유</b> · · · 이온<br>(같은 비금속) &nbsp;(다른 비금속) &nbsp;(금속+비금속)</div>
 <p>같은 원소끼리(차이 0)면 전자를 똑같이 나눠 가진 무극성 공유 결합(<span class="fm">H₂</span>, <span class="fm">Cl₂</span>). 전기음성도가 다른 비금속끼리(차이 중간)면 전자가 한쪽으로 치우친 극성 공유 결합(<span class="fm">HCl</span>). 차이가 아주 크면(금속+비금속) 전자를 거의 넘겨버린 이온 결합. 즉 극성 공유 결합은 공유와 이온 사이의 중간 단계인 셈이야. <a class="xr" href="lec-015-electronegativity.html" title="015 전기음성도">015</a>에서 "전기음성도 차이 = 극성"이라고 한 게 여기서 결합 종류 전체를 설명하지.</p>
 <div class="trap"><span class="lab">함정 · 이온 vs 극성 공유 칼같이 나누기</span><br>"전기음성도 차이가 얼마 이상이면 무조건 이온"이라고 칼같이 외우면 위험해. 실제로는 연속이라 경계가 흐릿해. 차이가 클수록 이온성이 강해지는 정도 차이로 이해하는 게 맞아. 결합을 "공유냐 이온이냐" 둘 중 하나로만 보지 말고, 이온성의 정도로 보는 시각을 가져.</div>
-<div class="eg"><span class="lab">예제 · 셋을 결합으로 가르기</span> <span class="fm">KCl</span> · <span class="fm">HCl</span> · <span class="fm">Cu</span> 의 결합을 갈라 봐. ① 구성 원소: K(금속)+Cl(비금속) → <b>이온 결합</b>, H(비금속)+Cl(비금속) → <b>공유 결합</b>, Cu(금속)만 → <b>금속 결합</b>. ② 전기음성도 차이로도 확인돼: K 0.8 · Cl 3.0 이라 차이 <b>2.2</b>(대략 1.7 이상이면 이온), H 2.1 · Cl 3.0 이라 <b>0.9</b>(극성 공유). ③ 성질이 따라온다 — KCl 은 녹는점 높고 <b>고체는 절연, 녹이면 전도</b>, HCl 은 기체이고 물에 녹아야 전도, Cu 는 <b>고체 그대로 전도</b>하고 두들기면 펴져. <b>결합을 알면 성질이 예언된다</b>.</div>
+<div class="eg"><span class="lab">예제 · 셋을 결합으로 가르기</span> <span class="fm">KCl</span> · <span class="fm">HCl</span> · <span class="fm">Cu</span> 의 결합을 갈라 봐. ① 구성 원소: K(금속)+Cl(비금속) → <b>이온 결합</b>, H(비금속)+Cl(비금속) → <b>공유 결합</b>, Cu(금속)만 → <b>금속 결합</b>. ② 전기음성도 차이로도 확인돼: K 0.8 · Cl 3.2 라 차이 <b>2.4</b>(대략 1.7 이상이면 이온), H 2.2 · Cl 3.2 라 <b>1.0</b>(극성 공유). ③ 성질이 따라온다 — KCl 은 녹는점 높고 <b>고체는 절연, 녹이면 전도</b>, HCl 은 기체이고 물에 녹아야 전도, Cu 는 <b>고체 그대로 전도</b>하고 두들기면 펴져. <b>결합을 알면 성질이 예언된다</b>.</div>
 </div>
 
 <div class="sec" id="s05">
@@ -121,6 +121,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 .lq__opt.is-key{border-color:var(--teal,#0E5A4C);box-shadow:inset 3px 0 0 var(--teal,#0E5A4C)}
 .lq__opt.is-miss{opacity:.55;text-decoration:line-through}
 .lq__why{margin-top:11px;padding-top:11px;border-top:1px dashed var(--line,#E8E4DA);font-size:14px;line-height:1.75}
+.lq__why p{white-space:pre-line}
 .lq__ans{font-weight:700;margin-bottom:6px}
 .lq__miss{margin-top:8px;font-size:13.5px;opacity:.88}
 .lq__src{font-size:12.5px;opacity:.6;margin-top:10px}
@@ -216,6 +217,13 @@ document.addEventListener('click', function (e) {
 .lnav__rep{border-color:var(--teal,#0E5A4C)}
 @media (min-width:620px){.lnav{grid-template-columns:1fr 1fr}.lnav__rep,.lnav__toc{grid-column:1/-1}}
 @media print{.lnav{display:none!important}}
+/* 줄 안에서 옆으로 구르는 식(.fm — 줄을 바꾸면 못 읽어서 일부러 nowrap, tests/narrow.js)은
+   휴대폰에서 끝(답)이 가려져도 표시가 없었다. 넘치는 식에만 가장자리 그림자를 단다(아래 JS). */
+.fm.fm--more{box-shadow:inset -14px 0 10px -10px rgba(35,32,27,.45)}
+.fm.fm--less{box-shadow:inset 14px 0 10px -10px rgba(35,32,27,.45)}
+.fm.fm--more.fm--less{box-shadow:inset -14px 0 10px -10px rgba(35,32,27,.45),inset 14px 0 10px -10px rgba(35,32,27,.45)}
+/* 휴대폰에서 그림 상자 안쪽 여백을 줄여 그림(과 그 속 글씨)을 조금이라도 크게 */
+@media (max-width:420px){.fig{padding:10px 4px}}
 /* 본문의 강의 번호 링크(tools/lec_xref.py) — 글 색은 그대로, 밑줄로만 누를 수 있다고 알린다 */
 .xr{color:inherit;font-weight:600;text-decoration:underline;text-decoration-color:var(--teal,#0E5A4C);
   text-decoration-thickness:1.5px;text-underline-offset:2px}
@@ -250,6 +258,19 @@ document.addEventListener('click', function (e) {
     var rep = nav.querySelector('.lnav__rep');
     if (rep) { rep.setAttribute('href', from); rep.hidden = false; }
   }
+  /* 넘치는 식에 «더 있다» 그림자 — 굴리면 따라 바뀐다 */
+  function fm(e) {
+    var over = e.scrollWidth > e.clientWidth + 1;
+    e.classList.toggle('fm--more', over && e.scrollLeft + e.clientWidth < e.scrollWidth - 1);
+    e.classList.toggle('fm--less', over && e.scrollLeft > 1);
+  }
+  function fms() { var a = document.querySelectorAll('main .fm'); for (var i = 0; i < a.length; i++) fm(a[i]); }
+  fms();
+  window.addEventListener('resize', fms);
+  window.addEventListener('load', fms);
+  document.addEventListener('scroll', function (e) {
+    var t = e.target; if (t && t.classList && t.classList.contains('fm')) fm(t);
+  }, true);
   function put(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   put('lec:last', me);
   var end = document.getElementById('q') || nav, done = false;

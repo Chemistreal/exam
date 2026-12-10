@@ -109,7 +109,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 ① <b>0 mL(시작)</b> — 약산만: <span class="fm">[H⁺] = √(Ka·C) = 1.3×10⁻³</span> → <span class="fm">pH 2.87</span> (<a class="xr" href="lec-086-acid-ionization-constant.html" title="086 약산의 이온화 상수 Ka">086</a>)<br>
 ② <b>10 mL</b> — 넣은 OH⁻ 1.0 mmol 이 HA 를 A⁻ 로 바꿔 HA 4.0 · A⁻ 1.0 mmol 의 완충 용액(<a class="xr" href="lec-090-buffer-solution.html" title="090 완충 용액">090</a>): <span class="fm">pH = pKa + log(1.0/4.0)</span> <span class="fm">= 4.74 − 0.60 = 4.14</span><br>
 ③ <b>25 mL(반당량점)</b> — HA 와 A⁻ 가 2.5 mmol 씩 같다 → <span class="fm">pH = pKa = 4.74</span>. 곡선에서 pKa 를 바로 읽는 자리야.<br>
-④ <b>50 mL(당량점)</b> — 남은 것은 A⁻ 5.0 mmol / 100 mL = 0.050 M 뿐. A⁻ 가 가수분해(<a class="xr" href="lec-089-salt-acidity.html" title="089 염의 액성">089</a>): <span class="fm">Kb = Kw/Ka = 5.6×10⁻¹⁰</span>, <span class="fm">[OH⁻] = √(Kb × 0.050) = 5.3×10⁻⁶</span> → <span class="fm">pOH 5.28</span> → <span class="fm">pH 8.72</span><br>
+④ <b>50 mL(당량점)</b> — 남은 것은 A⁻ 5.0 mmol / 100 mL = 0.050 M 뿐. A⁻ 가 가수분해(<a class="xr" href="lec-089-salt-acidity.html" title="089 염의 액성">089</a>): <span class="fm">Kb = Kw/Ka = 5.6×10⁻¹⁰</span>, <span class="fm">[OH⁻]</span> <span class="fm">= √(Kb × 0.050)</span> <span class="fm">= 5.3×10⁻⁶</span> → <span class="fm">pOH 5.28</span> → <span class="fm">pH 8.72</span><br>
 ⑤ <b>60 mL</b> — OH⁻ 1.0 mmol 이 남아 110 mL 에: <span class="fm">[OH⁻] = 9.1×10⁻³</span> → <span class="fm">pH ≈ 11.96</span>. 당량점을 지나면 약산이든 강산이든 남은 OH⁻ 가 pH 를 정해서 두 곡선이 겹쳐.</div>
 <div class="key">약산 + 강염기 곡선에서 읽을 것 셋: ① 반당량점의 pH = pKa(Ka 를 곡선에서 구하는 법) ② 그 둘레 ±1 이 완충 구간 ③ 당량점은 짝염기 가수분해로 pH &gt; 7 — 그래서 지시약은 페놀프탈레인(03절). 그리고 <b>당량점까지 넣는 NaOH 의 부피는 강산일 때와 똑같아(50 mL)</b> — 세기는 곡선의 모양을, 몰수는 당량점의 자리를 정해.</div>
 </div>
@@ -134,6 +134,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 .lq__opt.is-key{border-color:var(--teal,#0E5A4C);box-shadow:inset 3px 0 0 var(--teal,#0E5A4C)}
 .lq__opt.is-miss{opacity:.55;text-decoration:line-through}
 .lq__why{margin-top:11px;padding-top:11px;border-top:1px dashed var(--line,#E8E4DA);font-size:14px;line-height:1.75}
+.lq__why p{white-space:pre-line}
 .lq__ans{font-weight:700;margin-bottom:6px}
 .lq__miss{margin-top:8px;font-size:13.5px;opacity:.88}
 .lq__src{font-size:12.5px;opacity:.6;margin-top:10px}
@@ -230,6 +231,13 @@ document.addEventListener('click', function (e) {
 .lnav__rep{border-color:var(--teal,#0E5A4C)}
 @media (min-width:620px){.lnav{grid-template-columns:1fr 1fr}.lnav__rep,.lnav__toc{grid-column:1/-1}}
 @media print{.lnav{display:none!important}}
+/* 줄 안에서 옆으로 구르는 식(.fm — 줄을 바꾸면 못 읽어서 일부러 nowrap, tests/narrow.js)은
+   휴대폰에서 끝(답)이 가려져도 표시가 없었다. 넘치는 식에만 가장자리 그림자를 단다(아래 JS). */
+.fm.fm--more{box-shadow:inset -14px 0 10px -10px rgba(35,32,27,.45)}
+.fm.fm--less{box-shadow:inset 14px 0 10px -10px rgba(35,32,27,.45)}
+.fm.fm--more.fm--less{box-shadow:inset -14px 0 10px -10px rgba(35,32,27,.45),inset 14px 0 10px -10px rgba(35,32,27,.45)}
+/* 휴대폰에서 그림 상자 안쪽 여백을 줄여 그림(과 그 속 글씨)을 조금이라도 크게 */
+@media (max-width:420px){.fig{padding:10px 4px}}
 /* 본문의 강의 번호 링크(tools/lec_xref.py) — 글 색은 그대로, 밑줄로만 누를 수 있다고 알린다 */
 .xr{color:inherit;font-weight:600;text-decoration:underline;text-decoration-color:var(--teal,#0E5A4C);
   text-decoration-thickness:1.5px;text-underline-offset:2px}
@@ -264,6 +272,19 @@ document.addEventListener('click', function (e) {
     var rep = nav.querySelector('.lnav__rep');
     if (rep) { rep.setAttribute('href', from); rep.hidden = false; }
   }
+  /* 넘치는 식에 «더 있다» 그림자 — 굴리면 따라 바뀐다 */
+  function fm(e) {
+    var over = e.scrollWidth > e.clientWidth + 1;
+    e.classList.toggle('fm--more', over && e.scrollLeft + e.clientWidth < e.scrollWidth - 1);
+    e.classList.toggle('fm--less', over && e.scrollLeft > 1);
+  }
+  function fms() { var a = document.querySelectorAll('main .fm'); for (var i = 0; i < a.length; i++) fm(a[i]); }
+  fms();
+  window.addEventListener('resize', fms);
+  window.addEventListener('load', fms);
+  document.addEventListener('scroll', function (e) {
+    var t = e.target; if (t && t.classList && t.classList.contains('fm')) fm(t);
+  }, true);
   function put(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   put('lec:last', me);
   var end = document.getElementById('q') || nav, done = false;

@@ -75,6 +75,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 <div class="sec__h"><span class="sec__no">01</span><span class="sec__t">중화의 조건 · H⁺ 몰 = OH⁻ 몰</span></div>
 <p>산과 염기가 완전히 중화되는 조건은 단순해. 산이 내놓은 <span class="fm">H⁺</span>의 몰수와 염기가 내놓은 <span class="fm">OH⁻</span>의 몰수가 같아야 해. <span class="fm">H⁺</span>와 <span class="fm">OH⁻</span>가 일대일로 만나 물이 되니, 딱 맞으려면 둘의 몰수가 같아야 하지.</p>
 <div class="big" style="font-size:16px">중화점: (H⁺의 몰) = (OH⁻의 몰)</div>
+<p>이 점을 <b>중화점</b>이라고 하고, 시험지·확인 문제에서는 같은 점을 <b>당량점</b>이라고 불러(산과 염기가 딱 맞게 반응한 점). 그 절반만 넣은 점이 <b>반당량점</b>이야(<a class="xr" href="lec-096-titration-curve.html" title="096 적정 곡선·중화점">096</a> 에서 다시 봐).</p>
 <div class="key">완전 중화의 조건 = H⁺의 몰수 = OH⁻의 몰수. H⁺와 OH⁻가 1:1로 결합해 물이 되니까, 딱 맞으려면 둘의 몰이 같아야 해. 이게 모든 중화 계산의 출발점이야. 부피나 농도가 아니라 "H⁺ 몰 = OH⁻ 몰"이 핵심이지.</div>
 </div>
 
@@ -120,6 +121,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 .lq__opt.is-key{border-color:var(--teal,#0E5A4C);box-shadow:inset 3px 0 0 var(--teal,#0E5A4C)}
 .lq__opt.is-miss{opacity:.55;text-decoration:line-through}
 .lq__why{margin-top:11px;padding-top:11px;border-top:1px dashed var(--line,#E8E4DA);font-size:14px;line-height:1.75}
+.lq__why p{white-space:pre-line}
 .lq__ans{font-weight:700;margin-bottom:6px}
 .lq__miss{margin-top:8px;font-size:13.5px;opacity:.88}
 .lq__src{font-size:12.5px;opacity:.6;margin-top:10px}
@@ -250,6 +252,13 @@ document.addEventListener('click', function (e) {
 .lnav__rep{border-color:var(--teal,#0E5A4C)}
 @media (min-width:620px){.lnav{grid-template-columns:1fr 1fr}.lnav__rep,.lnav__toc{grid-column:1/-1}}
 @media print{.lnav{display:none!important}}
+/* 줄 안에서 옆으로 구르는 식(.fm — 줄을 바꾸면 못 읽어서 일부러 nowrap, tests/narrow.js)은
+   휴대폰에서 끝(답)이 가려져도 표시가 없었다. 넘치는 식에만 가장자리 그림자를 단다(아래 JS). */
+.fm.fm--more{box-shadow:inset -14px 0 10px -10px rgba(35,32,27,.45)}
+.fm.fm--less{box-shadow:inset 14px 0 10px -10px rgba(35,32,27,.45)}
+.fm.fm--more.fm--less{box-shadow:inset -14px 0 10px -10px rgba(35,32,27,.45),inset 14px 0 10px -10px rgba(35,32,27,.45)}
+/* 휴대폰에서 그림 상자 안쪽 여백을 줄여 그림(과 그 속 글씨)을 조금이라도 크게 */
+@media (max-width:420px){.fig{padding:10px 4px}}
 /* 본문의 강의 번호 링크(tools/lec_xref.py) — 글 색은 그대로, 밑줄로만 누를 수 있다고 알린다 */
 .xr{color:inherit;font-weight:600;text-decoration:underline;text-decoration-color:var(--teal,#0E5A4C);
   text-decoration-thickness:1.5px;text-underline-offset:2px}
@@ -284,6 +293,19 @@ document.addEventListener('click', function (e) {
     var rep = nav.querySelector('.lnav__rep');
     if (rep) { rep.setAttribute('href', from); rep.hidden = false; }
   }
+  /* 넘치는 식에 «더 있다» 그림자 — 굴리면 따라 바뀐다 */
+  function fm(e) {
+    var over = e.scrollWidth > e.clientWidth + 1;
+    e.classList.toggle('fm--more', over && e.scrollLeft + e.clientWidth < e.scrollWidth - 1);
+    e.classList.toggle('fm--less', over && e.scrollLeft > 1);
+  }
+  function fms() { var a = document.querySelectorAll('main .fm'); for (var i = 0; i < a.length; i++) fm(a[i]); }
+  fms();
+  window.addEventListener('resize', fms);
+  window.addEventListener('load', fms);
+  document.addEventListener('scroll', function (e) {
+    var t = e.target; if (t && t.classList && t.classList.contains('fm')) fm(t);
+  }, true);
   function put(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   put('lec:last', me);
   var end = document.getElementById('q') || nav, done = false;

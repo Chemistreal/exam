@@ -99,7 +99,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 <div class="big" style="font-size:17px">1/λ = R ( 1/n₁² − 1/n₂² ) &nbsp;(n₁ &lt; n₂)</div>
 <p>여기서 <span class="fm">n₁</span>은 도착점(낮은 계단), <span class="fm">n₂</span>는 출발점(높은 계단), R은 리드베리 상수라는 정해진 값이야. 방출이니까 높은 데서 낮은 데로 떨어지는 거고, <span class="fm">n₁ &lt; n₂</span>로 넣으면 괄호 안이 양수가 돼서 <span class="fm">1/λ</span>가 양수로 잘 나와.</p>
 <p>계열을 식으로 보면 이렇게 정리돼. 라이먼은 <span class="fm">n₁=1</span> 고정, 발머는 <span class="fm">n₁=2</span> 고정, 파셴은 <span class="fm">n₁=3</span> 고정. 그리고 <span class="fm">n₂</span>가 3, 4, 5… 로 바뀌면서 한 계열 안의 여러 선이 생기는 거야.</p>
-<div class="eg"><span class="lab">예제 · 발머의 빨간 선</span> n₂=3에서 n₁=2로 떨어지는 전이. <span class="fm">1/λ = R(1/2² − 1/3²) = R(1/4 − 1/9) = R(5/36)</span>. 이게 발머 계열에서 가장 긴 파장(에너지가 가장 작은 전이)이고, 빨간빛으로 보여.</div>
+<div class="eg"><span class="lab">예제 · 발머의 빨간 선</span> n₂=3에서 n₁=2로 떨어지는 전이. <span class="fm">1/λ</span> <span class="fm">= R(1/2² − 1/3²)</span> <span class="fm">= R(1/4 − 1/9)</span> <span class="fm">= R(5/36)</span>. 이게 발머 계열에서 가장 긴 파장(에너지가 가장 작은 전이)이고, 빨간빛으로 보여.</div>
 <div class="trap"><span class="lab">함정 · 같은 계열인데 파장이 수렴</span><br>한 계열 안에서 <span class="fm">n₂</span>가 점점 커지면(4, 5, 6…) 어떻게 될까? 위쪽 계단들은 간격이 점점 좁아져서, <span class="fm">1/n₂²</span>이 0에 가까워져. 그래서 선들이 점점 촘촘해지다가 한 극한값(계열 끝)으로 모여(수렴해). "큰 n끼리는 에너지 차가 작다"는 걸 기억하면, 큰 n 전이들이 왜 한 군데로 몰리는지 보여.</div>
 </div>
 
@@ -123,6 +123,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 .lq__opt.is-key{border-color:var(--teal,#0E5A4C);box-shadow:inset 3px 0 0 var(--teal,#0E5A4C)}
 .lq__opt.is-miss{opacity:.55;text-decoration:line-through}
 .lq__why{margin-top:11px;padding-top:11px;border-top:1px dashed var(--line,#E8E4DA);font-size:14px;line-height:1.75}
+.lq__why p{white-space:pre-line}
 .lq__ans{font-weight:700;margin-bottom:6px}
 .lq__miss{margin-top:8px;font-size:13.5px;opacity:.88}
 .lq__src{font-size:12.5px;opacity:.6;margin-top:10px}
@@ -223,6 +224,13 @@ n = 6 → 2: 13.6 × (1/4 − 1/36) = 3.02 eV
 .lnav__rep{border-color:var(--teal,#0E5A4C)}
 @media (min-width:620px){.lnav{grid-template-columns:1fr 1fr}.lnav__rep,.lnav__toc{grid-column:1/-1}}
 @media print{.lnav{display:none!important}}
+/* 줄 안에서 옆으로 구르는 식(.fm — 줄을 바꾸면 못 읽어서 일부러 nowrap, tests/narrow.js)은
+   휴대폰에서 끝(답)이 가려져도 표시가 없었다. 넘치는 식에만 가장자리 그림자를 단다(아래 JS). */
+.fm.fm--more{box-shadow:inset -14px 0 10px -10px rgba(35,32,27,.45)}
+.fm.fm--less{box-shadow:inset 14px 0 10px -10px rgba(35,32,27,.45)}
+.fm.fm--more.fm--less{box-shadow:inset -14px 0 10px -10px rgba(35,32,27,.45),inset 14px 0 10px -10px rgba(35,32,27,.45)}
+/* 휴대폰에서 그림 상자 안쪽 여백을 줄여 그림(과 그 속 글씨)을 조금이라도 크게 */
+@media (max-width:420px){.fig{padding:10px 4px}}
 /* 본문의 강의 번호 링크(tools/lec_xref.py) — 글 색은 그대로, 밑줄로만 누를 수 있다고 알린다 */
 .xr{color:inherit;font-weight:600;text-decoration:underline;text-decoration-color:var(--teal,#0E5A4C);
   text-decoration-thickness:1.5px;text-underline-offset:2px}
@@ -257,6 +265,19 @@ n = 6 → 2: 13.6 × (1/4 − 1/36) = 3.02 eV
     var rep = nav.querySelector('.lnav__rep');
     if (rep) { rep.setAttribute('href', from); rep.hidden = false; }
   }
+  /* 넘치는 식에 «더 있다» 그림자 — 굴리면 따라 바뀐다 */
+  function fm(e) {
+    var over = e.scrollWidth > e.clientWidth + 1;
+    e.classList.toggle('fm--more', over && e.scrollLeft + e.clientWidth < e.scrollWidth - 1);
+    e.classList.toggle('fm--less', over && e.scrollLeft > 1);
+  }
+  function fms() { var a = document.querySelectorAll('main .fm'); for (var i = 0; i < a.length; i++) fm(a[i]); }
+  fms();
+  window.addEventListener('resize', fms);
+  window.addEventListener('load', fms);
+  document.addEventListener('scroll', function (e) {
+    var t = e.target; if (t && t.classList && t.classList.contains('fm')) fm(t);
+  }, true);
   function put(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   put('lec:last', me);
   var end = document.getElementById('q') || nav, done = false;

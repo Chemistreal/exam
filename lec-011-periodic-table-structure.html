@@ -80,7 +80,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 <div class="sec__h"><span class="sec__no">02</span><span class="sec__t">주기(가로줄) · 껍질 번호</span></div>
 <p>가로줄을 주기라고 해. <b>주기 번호 = 전자가 채워지는 가장 바깥 껍질의 번호(n)</b>야. 1주기 원소는 전자가 n=1 껍질까지만, 2주기는 n=2까지, 3주기는 n=3까지 채워져.</p>
 <p>그래서 같은 주기에 있다는 건 최외각 껍질이 같다는 뜻이야. 한 주기를 왼쪽에서 오른쪽으로 가면, 같은 껍질 안에 전자가 하나씩 더해지는 거지. 이게 다음 강들에서 "주기를 따라가는 경향"의 핵심이 돼. 껍질은 그대로인데 양성자(따라서 유효핵전하)만 늘어나니까.</p>
-<div class="key">주기 = 껍질 수(n). 한 주기 안에서는 최외각 껍질이 같고, 오른쪽으로 갈수록 그 껍질에 전자가 차오르며 양성자도 함께 늘어. "같은 껍질, 늘어나는 핵전하"가 주기 경향의 엔진이야(<a class="xr" href="lec-007-shielding-zeff.html" title="007 가림과 유효핵전하">007</a>의 Z_eff로 다음 강에서 본격 설명).</div>
+<div class="key">주기 = 껍질 수(n). 한 주기 안에서는 최외각 껍질이 같고, 오른쪽으로 갈수록 그 껍질에 전자가 차오르며 양성자도 함께 늘어. "같은 껍질, 늘어나는 핵전하"가 주기 경향의 엔진이야(<a class="xr" href="lec-007-shielding-zeff.html" title="007 가림과 유효핵전하">007</a>의 Z<sub>eff</sub>로 다음 강에서 본격 설명).</div>
 </div>
 
 <div class="sec" id="s03">
@@ -112,7 +112,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 <p>오늘 들고 갈 한 문장.</p>
 <div class="big">"주기는 껍질 수, 족은 최외각 전자 수 · 주기율표는 전자 배치의 지도다."</div>
 <p>원자번호 순으로 세우면 전자 배치가 주기적으로 반복돼 세로(족)로 닮은 원소가 정렬돼. 블록(s·p·d·f)은 채우는 오비탈로 나뉘고, 표의 폭은 오비탈 정원(2·6·10)이 정해. 18족은 꽉 차서 안정(He만 2개).</p>
-<p>다음 강(012 원자·이온 반지름)부터는 이 표 위에서 성질이 어떻게 변하는지를 본격적으로 따라가. 핵심 도구는 <a class="xr" href="lec-007-shielding-zeff.html" title="007 가림과 유효핵전하">007</a>의 유효핵전하 하나야. "주기를 따라 오른쪽으로 Z_eff가 커지고, 족을 따라 아래로 껍질이 늘어난다." 이 두 축이 반지름·이온화에너지·전기음성도를 전부 설명해. 오늘 만든 표의 골격 위에 경향을 얹어 가자.</p>
+<p>다음 강(012 원자·이온 반지름)부터는 이 표 위에서 성질이 어떻게 변하는지를 본격적으로 따라가. 핵심 도구는 <a class="xr" href="lec-007-shielding-zeff.html" title="007 가림과 유효핵전하">007</a>의 유효핵전하 하나야. "주기를 따라 오른쪽으로 Z<sub>eff</sub>가 커지고, 족을 따라 아래로 껍질이 늘어난다." 이 두 축이 반지름·이온화에너지·전기음성도를 전부 설명해. 오늘 만든 표의 골격 위에 경향을 얹어 가자.</p>
 <!-- 확인문제:시작 (tools/lecture_quiz.py 가 넣습니다. 손으로 고치지 마세요) -->
 <style data-lq-css>
 .lq__lead{font-size:14px;opacity:.85}
@@ -127,6 +127,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 .lq__opt.is-key{border-color:var(--teal,#0E5A4C);box-shadow:inset 3px 0 0 var(--teal,#0E5A4C)}
 .lq__opt.is-miss{opacity:.55;text-decoration:line-through}
 .lq__why{margin-top:11px;padding-top:11px;border-top:1px dashed var(--line,#E8E4DA);font-size:14px;line-height:1.75}
+.lq__why p{white-space:pre-line}
 .lq__ans{font-weight:700;margin-bottom:6px}
 .lq__miss{margin-top:8px;font-size:13.5px;opacity:.88}
 .lq__src{font-size:12.5px;opacity:.6;margin-top:10px}
@@ -226,6 +227,13 @@ document.addEventListener('click', function (e) {
 .lnav__rep{border-color:var(--teal,#0E5A4C)}
 @media (min-width:620px){.lnav{grid-template-columns:1fr 1fr}.lnav__rep,.lnav__toc{grid-column:1/-1}}
 @media print{.lnav{display:none!important}}
+/* 줄 안에서 옆으로 구르는 식(.fm — 줄을 바꾸면 못 읽어서 일부러 nowrap, tests/narrow.js)은
+   휴대폰에서 끝(답)이 가려져도 표시가 없었다. 넘치는 식에만 가장자리 그림자를 단다(아래 JS). */
+.fm.fm--more{box-shadow:inset -14px 0 10px -10px rgba(35,32,27,.45)}
+.fm.fm--less{box-shadow:inset 14px 0 10px -10px rgba(35,32,27,.45)}
+.fm.fm--more.fm--less{box-shadow:inset -14px 0 10px -10px rgba(35,32,27,.45),inset 14px 0 10px -10px rgba(35,32,27,.45)}
+/* 휴대폰에서 그림 상자 안쪽 여백을 줄여 그림(과 그 속 글씨)을 조금이라도 크게 */
+@media (max-width:420px){.fig{padding:10px 4px}}
 /* 본문의 강의 번호 링크(tools/lec_xref.py) — 글 색은 그대로, 밑줄로만 누를 수 있다고 알린다 */
 .xr{color:inherit;font-weight:600;text-decoration:underline;text-decoration-color:var(--teal,#0E5A4C);
   text-decoration-thickness:1.5px;text-underline-offset:2px}
@@ -260,6 +268,19 @@ document.addEventListener('click', function (e) {
     var rep = nav.querySelector('.lnav__rep');
     if (rep) { rep.setAttribute('href', from); rep.hidden = false; }
   }
+  /* 넘치는 식에 «더 있다» 그림자 — 굴리면 따라 바뀐다 */
+  function fm(e) {
+    var over = e.scrollWidth > e.clientWidth + 1;
+    e.classList.toggle('fm--more', over && e.scrollLeft + e.clientWidth < e.scrollWidth - 1);
+    e.classList.toggle('fm--less', over && e.scrollLeft > 1);
+  }
+  function fms() { var a = document.querySelectorAll('main .fm'); for (var i = 0; i < a.length; i++) fm(a[i]); }
+  fms();
+  window.addEventListener('resize', fms);
+  window.addEventListener('load', fms);
+  document.addEventListener('scroll', function (e) {
+    var t = e.target; if (t && t.classList && t.classList.contains('fm')) fm(t);
+  }, true);
   function put(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   put('lec:last', me);
   var end = document.getElementById('q') || nav, done = false;

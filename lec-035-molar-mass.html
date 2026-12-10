@@ -89,7 +89,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 <div class="sec" id="s03">
 <div class="sec__h"><span class="sec__no">03</span><span class="sec__t">중심 허브는 몰 · 세 양의 변환 지도</span></div>
 <p>이제 큰 그림을 보자. 화학 계산에서 다루는 세 양은 질량(g)·몰·입자 수야. 그리고 이 셋의 변환은 항상 <b>몰을 중심 허브로</b> 거쳐 가. 질량에서 입자 수로 바로 못 가고, 반드시 몰을 통과해야 해.</p>
-<div class="flow"><div class="node">질량<br>(g)</div><div class="op"><b>÷ 몰질량 →</b><br><b>← × 몰질량</b></div><div class="node">몰<br>(mol)</div><div class="op"><b>× N_A →</b><br><b>← ÷ N_A</b></div><div class="node">입자 수<br>(개)</div></div>
+<div class="flow"><div class="node">질량<br>(g)</div><div class="op"><b>÷ 몰질량 →</b><br><b>← × 몰질량</b></div><div class="node">몰<br>(mol)</div><div class="op"><b>× N<sub>A</sub> →</b><br><b>← ÷ N<sub>A</sub></b></div><div class="node">입자 수<br>(개)</div></div>
 <p>왼쪽 질량과 몰은 몰질량으로 변환하고(035), 오른쪽 몰과 입자 수는 아보가드로 수로 변환해(<a class="xr" href="lec-034-mole-avogadro.html" title="034 몰과 아보가드로 수">034</a>). 그러니 "무게 → 입자 수"를 구하려면, 먼저 무게를 몰질량으로 나눠 몰을 구하고, 그 몰에 <span class="fm">N<sub>A</sub></span>를 곱해 입자 수로 가는 거야. 몰이 모든 변환의 가운데 정거장인 셈이지.</p>
 <div class="eg"><span class="lab">예제 · 무게에서 분자 수까지</span> 물 36 g 안에 분자가 몇 개? ① 몰로: <span class="fm">36 ÷ 18 = 2몰</span>. ② 입자 수로: <span class="fm">2 × 6.02×10²³ = 1.204×10²⁴개</span>. 질량에서 곧장 개수로 못 가고 몰을 거쳐 두 단계로 가는 게 보이지.</div>
 </div>
@@ -119,6 +119,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 .lq__opt.is-key{border-color:var(--teal,#0E5A4C);box-shadow:inset 3px 0 0 var(--teal,#0E5A4C)}
 .lq__opt.is-miss{opacity:.55;text-decoration:line-through}
 .lq__why{margin-top:11px;padding-top:11px;border-top:1px dashed var(--line,#E8E4DA);font-size:14px;line-height:1.75}
+.lq__why p{white-space:pre-line}
 .lq__ans{font-weight:700;margin-bottom:6px}
 .lq__miss{margin-top:8px;font-size:13.5px;opacity:.88}
 .lq__src{font-size:12.5px;opacity:.6;margin-top:10px}
@@ -214,6 +215,13 @@ document.addEventListener('click', function (e) {
 .lnav__rep{border-color:var(--teal,#0E5A4C)}
 @media (min-width:620px){.lnav{grid-template-columns:1fr 1fr}.lnav__rep,.lnav__toc{grid-column:1/-1}}
 @media print{.lnav{display:none!important}}
+/* 줄 안에서 옆으로 구르는 식(.fm — 줄을 바꾸면 못 읽어서 일부러 nowrap, tests/narrow.js)은
+   휴대폰에서 끝(답)이 가려져도 표시가 없었다. 넘치는 식에만 가장자리 그림자를 단다(아래 JS). */
+.fm.fm--more{box-shadow:inset -14px 0 10px -10px rgba(35,32,27,.45)}
+.fm.fm--less{box-shadow:inset 14px 0 10px -10px rgba(35,32,27,.45)}
+.fm.fm--more.fm--less{box-shadow:inset -14px 0 10px -10px rgba(35,32,27,.45),inset 14px 0 10px -10px rgba(35,32,27,.45)}
+/* 휴대폰에서 그림 상자 안쪽 여백을 줄여 그림(과 그 속 글씨)을 조금이라도 크게 */
+@media (max-width:420px){.fig{padding:10px 4px}}
 /* 본문의 강의 번호 링크(tools/lec_xref.py) — 글 색은 그대로, 밑줄로만 누를 수 있다고 알린다 */
 .xr{color:inherit;font-weight:600;text-decoration:underline;text-decoration-color:var(--teal,#0E5A4C);
   text-decoration-thickness:1.5px;text-underline-offset:2px}
@@ -248,6 +256,19 @@ document.addEventListener('click', function (e) {
     var rep = nav.querySelector('.lnav__rep');
     if (rep) { rep.setAttribute('href', from); rep.hidden = false; }
   }
+  /* 넘치는 식에 «더 있다» 그림자 — 굴리면 따라 바뀐다 */
+  function fm(e) {
+    var over = e.scrollWidth > e.clientWidth + 1;
+    e.classList.toggle('fm--more', over && e.scrollLeft + e.clientWidth < e.scrollWidth - 1);
+    e.classList.toggle('fm--less', over && e.scrollLeft > 1);
+  }
+  function fms() { var a = document.querySelectorAll('main .fm'); for (var i = 0; i < a.length; i++) fm(a[i]); }
+  fms();
+  window.addEventListener('resize', fms);
+  window.addEventListener('load', fms);
+  document.addEventListener('scroll', function (e) {
+    var t = e.target; if (t && t.classList && t.classList.contains('fm')) fm(t);
+  }, true);
   function put(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   put('lec:last', me);
   var end = document.getElementById('q') || nav, done = false;
