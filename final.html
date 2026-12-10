@@ -3035,8 +3035,8 @@ function isPractice(exam){ return !!(exam && (exam.retry || (exam.hidden && exam
 function reportTitle(exam){
   var t=String((exam&&exam.title)||''), m=t.match(/^(.*\S)\s*·\s*[a-z0-9]{8,}$/);
   if(!m) return t;
-  var nm=''; try{ nm=curName(); }catch(e){}
-  return nm ? nm+'의 '+m[1] : m[1];
+  var who; try{ who=curName(); }catch(e){ who=''; }
+  return who ? who+'의 '+m[1] : m[1];
 }
 
 function awardCard(W,cut){const a=award(W,cut);const cls='t'+(a.inA?a.idx:5);
