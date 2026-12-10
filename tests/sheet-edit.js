@@ -340,7 +340,7 @@ console.log('\n── has: 닿았는지 참·거짓만 묻는다 ──');
   const sh = fakeSheet(seed());
   const gas = load(sh, { ADMIN_TOKEN: 'k-123' });    // 열쇠를 켜도 열려 있다(학생 폰이 부른다)
   const q = o => JSON.parse(gas.doGet({ parameter: Object.assign({ action: 'has' }, o) })._t);
-  const yes = q({ exam: T6, name: '김지성', answers: A1 });
+  const yes = q({ exam: T6, name: '이 아솔', answers: A2 });
   chk('있는 응시면 참 (띄어쓰기는 같은 사람)', [yes.ok, yes.has], [true, true]);
   chk('대답에 이름·답안·점수가 없다', Object.keys(yes).sort(), ['has', 'ok']);
   chk('답안이 다르면 거짓', q({ exam: T6, name: '김지 성', answers: '4'.repeat(60) }).has, false);
