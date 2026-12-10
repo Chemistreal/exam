@@ -2425,6 +2425,36 @@ function copyReport(round, btn){
   }).then(function(){ flash(btn,'복사됨',true); })
     .catch(function(e){ flash(btn, e.message||'실패'); });
 }
+/* 학부모 링크 모음 — 카드에 이미 있는 값만 모은다. DT 성적표 주소는 최근 2주 재시·통과
+   줄에서만 나오므로, 없으면 «DT 성적표는 재시·통과 기록이 있을 때 붙습니다» 라고 적는다. */
+function parentLinksText(r){
+  const d = dtForStudent(r), km = kmForStudent(r);
+  let dtLink = '';
+  d.pending.concat(d.passed.map(function(i){ return -1 - i; })).some(function(i){
+    const x = i >= 0 ? PEND_ROWS[i] : PASS_ROWS[-1 - i];
+    if(x && x.reportLink){ dtLink = x.reportLink; return true; } return false; });
+  const mine = (FIN ? FIN.students : []).filter(function(s){
+    return looseKey(s.name,s.school)===looseKey(r.name,r.school); })[0];
+  const rounds = mine ? mine.rounds.slice().sort(function(a,b){ return (b.ts||0)-(a.ts||0); }).slice(0,3) : [];
+  return finalWindow().then(function(w){
+    const lines = [r.name + ' 학생 학습 기록 링크입니다.'];
+    if(dtLink) lines.push('· DT 성적표(전 회차가 한 주소): ' + dtLink);
+    rounds.forEach(function(x){
+      const ex = examOf(x.exam); if(!ex || !x.ans) return;
+      lines.push('· 파이널 ' + (ex.title || ex.id) + ': ' + w.shareLinkFinal(ex, selOf(x.ans, ex.nQ), x.who.name, ''));
+    });
+    if(km && km.kmLink) lines.push('· 화학 정밀 학습진단: ' + km.kmLink);
+    if(lines.length === 1) return '';
+    lines.push('링크를 받은 분만 열어 보시고, 다른 분께는 전달하지 말아 주세요.');
+    return lines.join('\n') + (dtLink ? '' : '\n(DT 성적표는 최근 재시·통과 기록이 있을 때 함께 붙습니다)');
+  });
+}
+document.addEventListener('click', function(e){
+  const b = e.target.closest ? e.target.closest('[data-parentlinks]') : null;
+  if(!b || !DLG_STU) return;
+  parentLinksText(DLG_STU).then(function(t){ copyText(b, t, '복사됨'); })
+    .catch(function(err){ flash(b, (err && err.message) || '실패'); });
+});
 function legacyCopy(t){
   const ta=document.createElement('textarea'); ta.value=t;
   ta.style.cssText='position:fixed;left:-9999px'; document.body.appendChild(ta);
@@ -4154,6 +4184,15 @@ function renderStuOther(){
       linkBtns(km.kmLink, '성적표 열기')+'</span></div>');
   }
 
+  /* ── 학부모 링크 모음 (2026-12-10 점검 journey-2) ─────────────────────
+     학부모가 받는 링크(DT 성적표 · 파이널 회차별 성적표 · 진단)가 서로를 가리키지
+     않아, 지난 파이널 성적표를 다시 보려면 몇 주 전 문자를 찾아야 했다. 이 카드는
+     그 링크를 이미 다 쥐고 있다 — 한 통으로 묶어 복사한다(보내는 것은 선생님). */
+  /* 기록 줄(.trk__i)과 섞지 않는다 — 그 줄들은 «급한 것이 위» 차례로 선다. 맨 아래 따로. */
+  const plinks = '<div class="plinks" style="margin-top:10px;font-size:12.5px"><b>학부모 링크 모음</b> '+
+    '<span class="dim">DT 성적표 · 파이널 최근 3회 · 진단을 한 통으로</span> '+
+    '<button class="mini" data-parentlinks="1" data-orig="한 통으로 복사">한 통으로 복사</button></div>';
+
   /* 못 잡은 개념을 맨 앞에 세운다. 상담에서 먼저 나오는 물음이다. */
   const cons = conForStudent(r);
   if(cons && cons.length){
@@ -4181,7 +4220,7 @@ function renderStuOther(){
   if(!nameIsUnique(r.name)) h += '<div class="note err dlgnote">같은 이름의 학생이 명단에 둘 이상입니다. '+
     '<b>미응시·진단은 이름만으로 오기 때문에 붙이지 않았습니다</b> — 잘못 붙이면 남의 문자가 나갑니다. '+
     'DT·학습진단 화면에서 직접 확인해 주세요.</div>';
-  host.innerHTML = h;
+  host.innerHTML = h + plinks;
 }
 let EXAMS = [];
 function examTitle(id){

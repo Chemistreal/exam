@@ -2086,6 +2086,23 @@ console.log('\n── 개념 탭: 파이널에서 같은 개념을 틀린 학생
   chk('다른 강의 문항은 안 센다', vm.runInContext("finMissByLec('043')", ctx).map(x => x.name), ['가짜을']);
 }
 
+console.log('\n── 학부모 링크 모음 (2026-12-10 점검 journey-2) ──');
+{
+  vm.runInContext(cut('parentLinksText') + '\n' + cut('selOf') + '\n' + cut('examOf'), ctx);
+  vm.runInContext("var EXAMS = [{ id:'x1', title:'가짜 회차', nQ:2, key:[1,2] }];", ctx);
+  ctx.FIN = { students: [{ name:'가짜링크', school:'가나중', rounds:[{ exam:'x1', ans:[1,2], ts:5, who:{ name:'가짜링크' } }] }] };
+  /* 그 자리에서 답하는 «then» — 검사가 끝나기 전에 글이 손에 오게 한다. */
+  const W = { shareLinkFinal: () => 'https://x.test/final.html#r=x1.7' };
+  ctx.finalWindow = () => ({ then: f => f(W) });
+  ctx.dtForStudent = () => ({ absent: [], pending: [], passed: [0] });
+  ctx.kmForStudent = () => null;
+  ctx.PASS_ROWS = [{ reportLink: 'https://x.test/DT/report.html?student=abc' }]; ctx.PEND_ROWS = [];
+  const t = String(vm.runInContext("parentLinksText({ name:'가짜링크', school:'가나중' })", ctx));
+  chk('DT 성적표 주소가 실린다', /DT 성적표.*student=abc/.test(t), true);
+  chk('파이널 회차 링크가 실린다', /파이널 가짜 회차: https:\/\/x\.test\/final\.html#r=x1/.test(t), true);
+  chk('전달 말아 달라는 한 줄이 붙는다', /전달하지 말아 주세요/.test(t), true);
+}
+
 console.log('\n── 과목 이름표에 화학Ⅰ 심화가 있다 (2026-12-10 점검 journey-3) ──');
 {
   /* 허브 한 벌만 ch1s 를 몰라 심화반 상담지·반 탭·수업 문자에 «ch1s» 가 찍혔다. */
