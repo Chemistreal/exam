@@ -107,7 +107,13 @@ HALF_EXP = re.compile(r"([⁰¹²³⁴⁵⁶⁷⁸⁹]+)(\.\d+)")
 UNSUP = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
 
 
+# 마크다운 굵게(**않은**). 성적표·Word·강의록 어디에서도 굵게 바꾸지 않아 학생이
+# «가장 **큰** 것은?» 을 별표째 읽었다(2026-12-10 점검, 129문항). 별표만 걷는다.
+BOLD = re.compile(r"\*\*(.+?)\*\*", re.S)
+
+
 def normalize(text: str) -> str:
+    text = BOLD.sub(r"\1", text)
     text = HALF_EXP.sub(lambda m: f"^({m.group(1).translate(UNSUP)}{m.group(2)})", text)
     # ⚠ 예전에는 "도씨" 를 ℃(U+2103)로 바꿨다. 그 글자는 CJK 호환용이라
     #   유니코드가 쓰지 말라고 권하고, 글꼴에 따라 작은 크기에서 뭉개지며,
@@ -277,7 +283,7 @@ def diff_tokens(old: str, new: str) -> list[tuple[str, str]]:
         converted = parse_formula(token)
         if converted and converted != token:
             pairs.append((token, converted))
-    for symbol, name in (("->", "→"), ("도씨", "°C"), ("^", "위첨자")):
+    for symbol, name in (("->", "→"), ("도씨", "°C"), ("^", "위첨자"), ("**", "별표 강조를 걷음")):
         if symbol in old and symbol not in new:
             pairs.append((symbol, name))
     return pairs
