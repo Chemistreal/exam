@@ -186,6 +186,29 @@ catch (e) {
         g.shown && to > 0 && /#s\d\d$/.test(g.href) && /이어지는/.test(g.lead), tagPage + ' → ' + g.href);
   }
 
+  /* 고른 답은 이 기기에만 남는다 — 다시 열면 그대로 칠해져 있고 «N문항 중 …개 맞음», «다시 풀기» 로 지운다. */
+  {
+    const mem = await browser.newContext({ serviceWorkers: 'block' });
+    const mp = await mem.newPage();
+    const pg = targets[1];
+    await mp.goto(`http://localhost:${PORT}/${pg}`, { waitUntil: 'load', timeout: 40000 });
+    await mp.evaluate(() => { const ol = document.querySelector('.lq__opts');
+      ol.querySelectorAll('.lq__opt')[Number(ol.dataset.ans) - 1].click(); });
+    await mp.reload({ waitUntil: 'load' });
+    const back = await mp.evaluate(() => ({
+      key: document.querySelectorAll('.lq__opt.is-key').length,
+      open: [].filter.call(document.querySelectorAll('.lq__why'), w => !w.hidden).length,
+      line: (document.querySelector('.lq__mem') || {}).textContent || '',
+      net: [].some.call(performance.getEntriesByType('resource'), r => /script\.google/.test(r.name)) }));
+    chk('다시 열면 고른 답이 그대로 · «1개 맞음» 이 뜬다',
+        back.key === 1 && back.open === 1 && /1개 맞음/.test(back.line) && !back.net, JSON.stringify(back));
+    await mp.click('.lq__again');
+    const reset = await mp.evaluate(() => ({ key: document.querySelectorAll('.lq__opt.is-key').length,
+      store: Object.keys(localStorage).filter(k => k.startsWith('lq:')).map(k => localStorage.getItem(k)) }));
+    chk('«다시 풀기» 를 누르면 지워진다', reset.key === 0 && reset.store.every(v => v === '{}'), JSON.stringify(reset));
+    await mem.close();
+  }
+
   /* 해설의 여러 줄(a. … b. … · 계산 단계)이 한 덩어리로 뭉치지 않는다(2026-12-10, 69문항). */
   chk('해설 문단은 줄바꿈을 지킨다(pre-line)',
     await p.evaluate(() => { const e = document.querySelector('.lq__why p');
@@ -193,8 +216,9 @@ catch (e) {
   /* 휴대폰에서 옆으로 구르는 식(.fm)의 끝이 가려지면 «더 있다» 그림자가 붙는다. */
   const phone = await browser.newContext({ viewport: { width: 360, height: 740 }, serviceWorkers: 'block' });
   const pp = await phone.newPage();
-  const lec104 = pages.find(f => f.startsWith('lec-104-'));
-  await pp.goto(`http://localhost:${PORT}/${lec104}`, { waitUntil: 'load', timeout: 40000 });
+  /* 긴 식 대부분은 = 앞에서 나눈 조각이 되었다. 002 의 광자 에너지 식 하나가 아직 한 줄로 넘친다. */
+  const lecWide = pages.find(f => f.startsWith('lec-002-'));
+  await pp.goto(`http://localhost:${PORT}/${lecWide}`, { waitUntil: 'load', timeout: 40000 });
   await pp.waitForTimeout(200);
   const fmh = await pp.evaluate(() => {
     const over = [].filter.call(document.querySelectorAll('main .fm'), e => e.scrollWidth > e.clientWidth + 1);
