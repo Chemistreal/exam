@@ -171,7 +171,11 @@ def main():
                 bs, best = sc, f
         return best if bs >= 3 else None
 
+    # 층마다 따로 센다(2026-12-10 점검). 예전에는 영역 대표(AREALEC)·글자 겹침까지
+    # «정밀한 강의로 닿는다» 로 세어 «3111/3120 (100%)» 이라고 했다 — 그 63문항은
+    # 표가 «강의 없음» 으로 적어 둔 세부개념이 영역 대표 강의로 흘러간 자리다.
     hit = 0
+    layer = collections.Counter()
     miss = collections.Counter()
     tot = 0
     for e in xs:
@@ -180,13 +184,19 @@ def main():
             tot += 1
             a = A[i] if i < len(A) else ''
             t = T[i] if i < len(T) else ''
-            if (M['PAIRLEC'].get('%s|%s' % (a, t)) or M['TYPELEC'].get(t)
-                    or M['AREALEC'].get(a) or fuzzy(t)):
+            if M['PAIRLEC'].get('%s|%s' % (a, t)) or M['TYPELEC'].get(t):
+                layer['정밀'] += 1
+            elif M['AREALEC'].get(a):
+                layer['영역'] += 1
+            elif fuzzy(t):
+                layer['겹침'] += 1
+            if layer['정밀'] + layer['영역'] + layer['겹침'] > hit:
                 hit += 1
             else:
                 miss['%s / %s' % (a, t)] += 1
 
-    print('\n정밀한 강의로 닿는 문항 %d/%d (%d%%)' % (hit, tot, round(100 * hit / tot)))
+    print('\n강의로 닿는 문항 %d/%d (%d%%) — 세부개념 표로 정밀하게 %d · 영역 대표 강의로 %d · 글자 겹침 %d'
+          % (hit, tot, round(100 * hit / tot), layer['정밀'], layer['영역'], layer['겹침']))
     if miss:
         print('못 닿는 문항 %d개 · %d종 — 강의 %d편 어디에도 그 주제가 없는 자리다:'
               % (sum(miss.values()), len(miss), len(F)))
@@ -194,14 +204,19 @@ def main():
             print('  %-40s %d' % (k, n))
 
     if seal:
-        json.dump({'설명': '정밀한 강의로 닿는 문항 수. 늘기만 한다 — 줄면 빨간불.',
-                   '바닥': hit}, io.open(SEAL, 'w', encoding='utf-8'),
+        json.dump({'설명': '강의로 닿는 문항 수(바닥)와 그 가운데 세부개념 표로 정밀하게 닿는 수(정밀 바닥). '
+                           '늘기만 한다 — 줄면 빨간불.',
+                   '바닥': hit, '정밀 바닥': layer['정밀']}, io.open(SEAL, 'w', encoding='utf-8'),
                   ensure_ascii=False, indent=1)
         io.open(SEAL, 'a', encoding='utf-8').write('\n')
         print('\n지금 값을 tools/lecture_sync.json 에 바닥으로 적었다.')
         return 0
     if os.path.exists(SEAL):
-        was = json.load(io.open(SEAL, encoding='utf-8')).get('바닥', 0)
+        sealed = json.load(io.open(SEAL, encoding='utf-8'))
+        was = sealed.get('바닥', 0)
+        if layer['정밀'] < sealed.get('정밀 바닥', 0):
+            bad = True
+            print('\n**줄었다** — 세부개념 표로 정밀하게 닿는 문항 %d → %d' % (sealed['정밀 바닥'], layer['정밀']))
         if hit < was:
             bad = True
             print('\n**줄었다** — 닿는 문항 %d → %d' % (was, hit))
