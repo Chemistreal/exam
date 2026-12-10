@@ -6710,9 +6710,13 @@ function redoneProgress(exam){
     var box=document.getElementById('wbProg'); if(!box) return;
     var wrong=(window.__fw||[]), done=redoneSet(exam).length, tot=wrong.length;
     if(!tot) return;
+    /* 동형문제를 몇 개 풀어 몇 개 맞혔는지 — 공유 화면은 이 기기의 기록(selfAll)으로 센다. */
+    var dhn=0, dhok=0;
+    if(fShared||window.__sharedReport){ var sm=selfAll(); for(var k in sm){ dhn++; if(sm[k].ok) dhok++; } }
     box.innerHTML='<div class="wb-prog__bar"><i style="width:'+Math.round(done/tot*100)+'%"></i></div>'
       +'<div class="wb-prog__t">다시 푼 문항 <b>'+done+'</b> / '+tot
-      +(done>=tot?' · <b>다 돌았습니다.</b>':'')+'</div>';
+      +(done>=tot?' · <b>다 돌았습니다.</b>':'')
+      +(dhn?' · 동형문제 <b>'+dhn+'</b>개 중 <b>'+dhok+'</b>개 맞힘':'')+'</div>';
   }catch(e){}
 }
 /* 사흘로 나눈다. 오늘 몫이 어디까지인지만 보이면 된다. */
@@ -6852,9 +6856,43 @@ function pickChoice(li){
   }
   var dh=li.closest?li.closest('.wb-dh'):null;
   if(dh){
-    var det=dh.querySelector('details.wb-dh-reveal'); if(det) det.open=true;
-    logAttempt(dh,mine,ok);
+    var det=dh.querySelector('details.wb-dh-reveal'); if(det && !SELF_RESTORING) det.open=true;
+    if(!SELF_RESTORING){ logAttempt(dh,mine,ok); selfSolveSave(dh,mine,ok); }
   }
+}
+/* ── 공유 성적표에서 푼 동형문제를 **이 기기에** 남긴다 (2026-12-10 점검 exam-student-7) ──
+   학생은 늘 공유 링크로 성적표를 여는데, 그 화면은 풀이를 일부러 기록하지 않는다
+   (logAttempt — 선생님 통계와 섞이면 안 된다). 그래서 새로고침하면 고른 보기와 판정이
+   사라지고, «다시 풀었나» 를 학생 자신도 셀 수 없었다. 선생님 통계와 **다른 열쇠**에
+   남기고, 다시 열면 고른 보기와 판정을 그대로 보여 준다. 시트로는 안 보낸다
+   (선생님께 보이는 것은 학생이 스스로 «내는» 것뿐이라는 결정 — 오십-개-답 #19·#20). */
+var SELF_PFX='final:selfsolve:', SELF_RESTORING=false;
+function selfKey(){ return SELF_PFX+(cur?cur.id:'')+'_'+(curName()||''); }
+function selfAll(){ try{ return JSON.parse(localStorage.getItem(selfKey())||'{}')||{}; }catch(e){ return {}; } }
+function selfSolveSave(dh,choice,ok){
+  try{
+    if(!cur||!(fShared||window.__sharedReport)) return;     // 선생님 화면은 logAttempt 가 맡는다
+    var card=dh.closest('.wb-card'); if(!card) return;
+    var m=selfAll(); m[(Number(card.dataset.q)||0)+'|'+(dh.dataset.src||'')]={c:choice, ok:!!ok, t:Date.now()};
+    localStorage.setItem(selfKey(), JSON.stringify(m));
+    redoneProgress(cur);
+  }catch(e){}
+}
+/* 오답정리가 그려진 뒤에 부른다 — 고른 보기를 다시 눌러 놓는다(기록은 다시 안 남긴다). */
+function selfSolveRestore(){
+  try{
+    if(!cur||!(fShared||window.__sharedReport)) return;
+    var m=selfAll(); if(!Object.keys(m).length) return;
+    SELF_RESTORING=true;
+    [].forEach.call(document.querySelectorAll('.wb-card'), function(card){
+      [].forEach.call(card.querySelectorAll('.wb-dh'), function(dh){
+        var r=m[(Number(card.dataset.q)||0)+'|'+(dh.dataset.src||'')]; if(!r) return;
+        var li=dh.querySelector('.wb-opts.is-live>li[data-c="'+r.c+'"]');
+        if(li) pickChoice(li);
+      });
+    });
+  }catch(e){}
+  SELF_RESTORING=false;
 }
 document.addEventListener('click',function(e){
   var li=e.target&&e.target.closest?e.target.closest('.wb-opts.is-live>li'):null;
@@ -7211,6 +7249,7 @@ async function hydrateWrongbook(exam,wrong){
         +'문항 — 눌러서 펴기</span></summary>'+groups[d].join('')+'</details>';
     }).join('');
   redoneProgress(exam);
+  selfSolveRestore();
   var loading=root.querySelector('[data-wb-loading]'); if(loading) loading.remove();
   warmOffline(exam,wrong);
 }

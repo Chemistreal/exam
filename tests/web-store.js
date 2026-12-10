@@ -64,7 +64,11 @@ console.log('── 시트가 전부를 한 번에 준다 ──');
   const rec = GAS.slice(GAS.indexOf('function _recordRows_'), GAS.indexOf('function _jsonOut_'));
   chk('_recordRows_ 는 한 벌뿐',
       (GAS.match(/function _recordRows_/g) || []).length, 1);
-  chk('읽기가 실패해도 빈 배열을 준다', /catch \(err\) \{\}[\s\S]{0,40}return out;/.test(rec), true);
+  /* 바뀐 약속(2026-12-10 점검 exam-hub-9): 예전에는 «읽기가 실패해도 빈 배열» 이라
+     «비었다» 와 «못 읽었다» 가 같은 말이었다 — 앱은 «시트와 이미 같습니다» 라 하고 맞춘
+     시각을 찍었다. 이제 실패는 null 이고, 창구는 {ok:false, readFail} 로 답한다. */
+  chk('읽기가 실패하면 «비었다» 와 가른다(null)', /catch \(err\) \{[^}]*return null; \}[\s\S]{0,40}return out;/.test(rec), true);
+  chk('창구는 실패를 ok:false 로 답한다', /readFail: true/.test(GAS), true);
 }
 
 console.log('\n── 통합 셸도 같은 주기로 맞춘다 ──');

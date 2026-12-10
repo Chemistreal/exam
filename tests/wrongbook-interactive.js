@@ -146,6 +146,41 @@ const chk = (n, got, want) => {
   chk('새로고침해도 기록이 남는다',
     await page.evaluate(examId => JSON.parse(localStorage.getItem('final:dhlog:' + examId) || '[]').length, EXAM), 2);
 
+  /* ── 공유 성적표에서 푼 것은 이 기기에만 남고, 다시 열면 그대로 보인다 (2026-12-10 점검 exam-student-7) ── */
+  const link = await page.evaluate(([examId, wrong]) => {
+    openExam(examId);
+    for (let q = 1; q <= cur.nQ; q++) {
+      const acc = (cur.multi && cur.multi[q]) || [cur.key[q - 1]];
+      setAns(q, acc[0] || 1);
+    }
+    wrong.forEach(q => setAns(q, (cur.key[q - 1] % 4) + 1));
+    return shareLinkFinal(cur, sel, '공유풀이');
+  }, [EXAM, WRONG]);
+  const sp = await browser.newPage();
+  sp.on('pageerror', e => errs.push(e.message));
+  await sp.goto(link.replace(/^https?:\/\/[^/]+\/[^#]*/, U), { waitUntil: 'networkidle' });
+  await sp.waitForFunction(() => document.querySelectorAll('.wb-card .wb-opts.is-live').length > 0, null, { timeout: 30000 });
+  const sp1 = await sp.evaluate(() => {
+    const ol = document.querySelector('.wb-card .wb-opts.is-live');
+    ol.querySelector('li[data-c="' + Number(ol.dataset.ans) + '"]').click();
+    return { teacherLog: Object.keys(localStorage).filter(k => k.indexOf('final:dhlog:') === 0)
+               .reduce((a, k) => a + JSON.parse(localStorage.getItem(k) || '[]').filter(r => r.name === '공유풀이').length, 0),
+             self: Object.keys(localStorage).filter(k => k.indexOf('final:selfsolve:') === 0).length,
+             prog: (document.getElementById('wbProg') || {}).textContent || '' };
+  });
+  chk('공유 화면 풀이는 선생님 통계에 안 섞인다', sp1.teacherLog, 0);
+  chk('공유 화면 풀이는 이 기기의 다른 칸에 남는다', sp1.self, 1);
+  chk('진행 막대에 «동형문제 N개 중 M개 맞힘» 이 선다', /동형문제 1개 중 1개 맞힘/.test(sp1.prog), true);
+  await sp.reload({ waitUntil: 'networkidle' });
+  await sp.waitForFunction(() => document.querySelectorAll('.wb-card .wb-opts').length > 0, null, { timeout: 30000 });
+  await sp.waitForTimeout(500);
+  const sp2 = await sp.evaluate(() => ({
+    ok: document.querySelectorAll('.wb-card li.is-ok').length,
+    verdict: [].slice.call(document.querySelectorAll('.wb-verdict')).filter(v => !v.hidden).length,
+  }));
+  chk('다시 열면 고른 보기와 판정이 그대로 보인다', [sp2.ok >= 1, sp2.verdict >= 1], [true, true]);
+  await sp.close();
+
   chk('JS 오류 없음', errs, []);
   await browser.close();
   console.log(fail ? `\n결과: 실패 ${fail}건` : '\n결과: 전부 통과');
