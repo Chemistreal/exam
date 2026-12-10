@@ -6,7 +6,7 @@
 - ✓ CI 에 걸려 있다 (`.github/workflows/tests.yml`)
 - `--check` 를 받는 자는 어긋나면 종료 코드 1 을 낸다
 
-## 재는 자 (103)
+## 재는 자 (100)
 
 | | 자 | `--check` | 언제 돌리나 | 무엇을 |
 |---|---|---|---|---|
@@ -58,7 +58,6 @@
 | ✓ | `ingest_teacher_exam.py` | ○ | 밀 때마다 · 하루 한 번 | 선생님이 만든 시험지(Word·PDF)를 받아들인다 — 크롭·정답·회차 항목까지. |
 |  | `ingest_unit_exam.py` |  | 사람이 손으로 | 선생님이 한글(HWPX) 한 파일로 준 **반 시험(문제 + 해설)** 을 파이널 회차로 들인다. |
 | ✓ | `input_labels.py` | ○ | 밀 때마다 · 하루 한 번 | 입력칸에 **이름**이 있는지 보고, placeholder 로 지을 수 있으면 지어 넣는다. |
-| ✓ | `install_usnco_2026_practice.py` | ○ | usnco-2026-report-upgrade.yml | USNCO 2026 National Part I의 60문항 동형 연습문제를 설치한다. |
 | ✓ | `js_syntax.py` | ○ | 밀 때마다 · 하루 한 번 | 화면 안에 박아 넣은 자바스크립트가 **문법이 맞는지** 본다. |
 | ✓ | `label_typo.py` |  | 밀 때마다 · 하루 한 번 | 개념·영역·유형 이름의 오타 후보를 뽑는다 (사람이 판단한다). |
 | ✓ | `lec_anchor.py` | ○ | 밀 때마다 · 하루 한 번 | 강의(lec-*.html)의 **절마다 닻(id)** 을 단다 — 성적표가 «03절» 로 바로 열 수 있게. |
@@ -94,7 +93,6 @@
 |  | `regrade_kch1to3b_q11.py` |  | 사람이 손으로 | kch1to3-b Q11 재채점 스크립트 (2026-07-07) |
 | ✓ | `report_data.py` | ○ | 밀 때마다 · 하루 한 번 | 회차마다 **성적표가 무엇을 말할 수 있고 무엇이 비는지** 한 판에 편다. |
 | ✓ | `report_msg.py` | ○ | 밀 때마다 · 하루 한 번 | 성적표가 **아이를 어디에 세우는 말**을 할 때, 다음 걸음을 같이 말하는지 본다. |
-| ✓ | `restore_next_student_button.py` |  | usnco-2026-report-upgrade.yml | 교사용 채점 결과 화면의 '다음 학생 채점' 동선을 항상 눈에 띄게 유지한다. |
 |  | `review_queue.py` |  | 사람이 손으로 | 사람이 검수할 것을 **급한 순서로** 줄 세운다. |
 | ✓ | `sci_notation.py` | ○ | 밀 때마다 · 하루 한 번 | 학생이 읽는 글의 **과학 표기**가 한 벌인지 잰다 — 그리고 함부로 안 고친다. |
 | ✓ | `score_rule.py` | ○ | 밀 때마다 · 하루 한 번 | **시험지에 인쇄된 배점 규칙**과 채점기가 쓰는 배점을 맞대어 본다. |
@@ -110,7 +108,6 @@
 | ✓ | `twin_cover.py` | ○ | 밀 때마다 · 하루 한 번 | 틀린 문항에 **같은 개념의 동형문제**가 붙는지 회차마다 잰다. |
 | ✓ | `type_norm.py` | ○ | 밀 때마다 · 하루 한 번 | 같은 말을 두 가지로 적고 있지 않은지 본다. |
 |  | `unit_unify.py` |  | 사람이 손으로 | DT 단원 표기 통일 패치 (같은 과목 내 드리프트 7건) |
-| ✓ | `upgrade_usnco_2026_report.py` | ○ | usnco-2026-report-upgrade.yml | USNCO 2026 National Part I를 기존 final 리포트 품질로 통합한다. |
 | ✓ | `verify_status.py` | ○ | 밀 때마다 · 하루 한 번 | 해설을 **어디까지 사람이 봤는지** 세고, 뒤로 가지 않게 막는다. |
 | ✓ | `void_check.py` | ○ | 밀 때마다 · 하루 한 번 | 출제 뒤 **폐기된 문항**이 제대로 처리돼 있는지 본다 — `exams.json` 의 `voided`. |
 
@@ -122,8 +119,8 @@
 |  | `gen_cohort_baseline.py` |  | 만들 때 사람이 | 성적표 엑셀(.xlsm)에서 **익명 통계**만 뽑아 `cohort/baseline.json` 을 만든다. |
 | ✓ | `gen_cohort_from_seeds.py` | ○ | 밀 때마다 · 하루 한 번 | 단원평가 아홉 회차의 **석차 모집단**을 index.html 안에서 되찾는다. |
 | ✓ | `gen_cut_adj.py` | ○ | 밀 때마다 · 하루 한 번 | 어려웠던 회차의 시상 기준을 조금 늦춰 준다 → `exams.json` 의 `cutAdj` |
-| ✓ | `gen_exam_fallback.py` |  | 밀 때마다 · 하루 한 번 · usnco-2026-report-upgrade.yml | `exams.json` 을 `final.html`·`final-submit.html` 안에 예비본으로 심는다. |
-| ✓ | `gen_exam_solflag.py` |  | 밀 때마다 · 하루 한 번 · usnco-2026-report-upgrade.yml | `exams.json` 의 `solFull` 을 `answers/<id>.json` 에서 만든다. |
+| ✓ | `gen_exam_fallback.py` |  | 밀 때마다 · 하루 한 번 | `exams.json` 을 `final.html`·`final-submit.html` 안에 예비본으로 심는다. |
+| ✓ | `gen_exam_solflag.py` |  | 밀 때마다 · 하루 한 번 | `exams.json` 의 `solFull` 을 `answers/<id>.json` 에서 만든다. |
 | ✓ | `gen_exam_titles.py` |  | 밀 때마다 · 하루 한 번 | `AppsScript-Code.gs` 의 EXAM_TITLES 를 `exams.json` + 옛 시험 목록에서 만든다. |
 | ✓ | `gen_expl_html.py` | ○ | 밀 때마다 · 하루 한 번 | `explanation`(글) 에서 `explanationHtml`(해설지에 실릴 꼴) 을 만든다. |
 | ✓ | `gen_gas_cohort.py` |  | 밀 때마다 · 하루 한 번 | `AppsScript-Code.gs` 의 EXAM_COHORT 를 `exams.json` + `cohort/baseline.json` 에서 만든다. |
@@ -131,11 +128,11 @@
 | ✓ | `gen_gas_msgexams.py` |  | 밀 때마다 · 하루 한 번 | `AppsScript-Code.gs` 의 MSG_EXAMS 를 `exams.json` 의 영역 데이터로 만든다. |
 | ✓ | `gen_omlib.py` | ○ | 밀 때마다 · 하루 한 번 | 오개념 라이브러리(OMLIB)를 **한 벌로** 맞춘다 — final.html 이 원본이다. |
 | ✓ | `gen_pool_cohort.py` |  | 밀 때마다 · 하루 한 번 | 같은 범위의 시험을 본 학생들과 **석차 모집단을 합친다** → `cohort/baseline.json` |
-| ✓ | `gen_pool_index.py` | ○ | 밀 때마다 · 하루 한 번 · usnco-2026-report-upgrade.yml | 2400문항을 개념으로 찾을 수 있게 색인을 만든다 → `donghyung/index.json` |
+| ✓ | `gen_pool_index.py` | ○ | 밀 때마다 · 하루 한 번 | 2400문항을 개념으로 찾을 수 있게 색인을 만든다 → `donghyung/index.json` |
 | ✓ | `gen_qmatrix_tags.py` | ○ | 밀 때마다 · 하루 한 번 | `qmatrix-editor.html` 이 품고 있는 **유형 태그 표**를 exams.json 에서 다시 뽑는다. |
 | ✓ | `gen_retry_pool.py` | ○ | 밀 때마다 · 하루 한 번 | 「즉시 재도전 10제」가 고를 문항 풀(`retry-pool.json`)을 만든다. |
 | ✓ | `gen_review_notes.py` | ○ | 밀 때마다 · 하루 한 번 | 확인 필요(reviewNote) 를 한 장에 모은다. |
-| ✓ | `gen_sol_page.py` | ○ | 밀 때마다 · 하루 한 번 · usnco-2026-report-upgrade.yml | `sol-final-<id>.html` 해설지를 `answers/<id>.json` 에서 만든다. |
+| ✓ | `gen_sol_page.py` | ○ | 밀 때마다 · 하루 한 번 | `sol-final-<id>.html` 해설지를 `answers/<id>.json` 에서 만든다. |
 | ✓ | `gen_student_final.py` | ○ | 밀 때마다 · 하루 한 번 | 학생별 파이널 시험을 짓는다 — 한 사람이 곧 한 회차다. |
 | ✓ | `gen_student_packets.py` | ○ | 밀 때마다 · 하루 한 번 | 수업 한 벌에 필요한 것을 학생마다 미리 셈해 둔다 — student-packets.json. |
 | ✓ | `gen_sw_version.py` | ○ | 밀 때마다 · 하루 한 번 | 서비스워커 캐시 이름을 **껍데기 파일의 내용**에서 짓는다. |
@@ -143,4 +140,4 @@
 
 ---
 
-자 125개 · 판에 걸린 것 102개 · `--check` 를 받는 것 88개 · 아무도 안 돌리는 것 0개 · 표에는 있는데 없는 자물쇠 0개
+자 122개 · 판에 걸린 것 99개 · `--check` 를 받는 것 86개 · 아무도 안 돌리는 것 0개 · 표에는 있는데 없는 자물쇠 0개

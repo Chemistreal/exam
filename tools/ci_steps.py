@@ -22,6 +22,11 @@ GitHub 판은 걸음(step)을 한 줄로 세운다. 한 걸음이 실패하면 *
      새 걸음을 붙이면서 이 줄을 빠뜨리면 여기서 걸린다.
   ② job 마다 맨 끝에 «결과 요약» 걸음(`ci_steps.py --summary`)이 있는가.
   ③ 아래 `summarize()` 가 참·거짓 예시를 맞히는가(창구를 안 두드린다).
+  ④ **main 에 스스로 커밋·푸시하는 판**이 push 로 저절로 돌지 않는가.
+     `usnco-2026-report-upgrade.yml` 은 한 번 쓰고 남아, 도구 파일 하나만 바뀌어도
+     저절로 돌아 USNCO 해설을 8/20 판으로 덮어쓰고 검사 전에 main 에 밀 수
+     있었다(9/11 에 실제로 돌았는데 네 번째 걸음에서 실패해 운 좋게 멈췄다).
+     «한 번 돌리고 끝» 인 판은 workflow_dispatch(손으로 누름)만 둔다.
 
 판 끝에 찍는 것 (`--summary`)
 ------------------------------
@@ -99,6 +104,15 @@ def masked(text):
     return bad
 
 
+def self_pushing(text):
+    """④ push 로 저절로 돌면서 스스로 git push 하는 판인가."""
+    m = re.search(r'^on:\s*\n((?:[ \t]+.*\n|\s*\n)+)', text, re.M)
+    on = m.group(1) if m else ''
+    triggered = re.search(r'^\s{2}push:', on, re.M) or re.search(r'^on:\s*\[?[^\n]*\bpush\b', text, re.M)
+    pushes = re.search(r'^\s+(?:git push|git -c [^\n]*push)\b', re.sub(r'#.*$', '', text, flags=re.M), re.M)
+    return bool(triggered and pushes)
+
+
 def summarize(job_json, me=None):
     """GitHub 의 job 하나(걸음 목록) → (센 걸음 수, 실패한 걸음 이름들, 건너뛴 걸음 이름들).
 
@@ -145,6 +159,12 @@ def self_test():
     nosum = good.replace('python3 tools/ci_steps.py --summary', 'echo 끝')
     if not any('결과 요약' in b for b in masked(nosum)):
         errs.append('요약 걸음이 빠진 판을 못 잡았다')
+    loop = ('on:\n  push:\n    branches: [main]\n  workflow_dispatch:\n\njobs:\n  a:\n    steps:\n'
+            '      - name: 밀기\n        run: |\n          git commit -m x\n          git push\n')
+    if not self_pushing(loop):
+        errs.append('push 로 돌며 스스로 미는 판을 못 잡았다')
+    if self_pushing(loop.replace('  push:\n    branches: [main]\n', '')):
+        errs.append('손으로만 도는 판을 막았다')
     return errs
 
 
@@ -205,6 +225,11 @@ def main():
         n = sum(len(s) for _, s in jobs_of(text))
         print('[%s] 걸음 %d개 · 가려질 수 있는 것 %d개' % (name, n, len(found)))
         bad += ['%s: %s' % (name, b) for b in found]
+    for p in sorted(os.listdir(WFDIR)) if os.path.isdir(WFDIR) else []:
+        if p.endswith(('.yml', '.yaml')):
+            if self_pushing(open(os.path.join(WFDIR, p), encoding='utf-8').read()):
+                bad.append('%s: push 로 저절로 돌면서 스스로 main 에 민다 — 한 번 쓰는 판은 '
+                           'workflow_dispatch 만 둔다' % p)
     errs = self_test()
     for e in errs:
         print('FAIL 자기 예시: ' + e)
