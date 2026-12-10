@@ -137,7 +137,28 @@ function backupSignal(names, latest, now) {
   return out;
 }
 
+/* ── 세 저장소가 함께 쓰는 자가 갈리지 않았나 (2026-12-10 · 점검 ops-12) ──────
+   같은 이름의 자가 저장소마다 따로 고쳐져 한쪽에만 들어간 고침이 있었다(ci_deps).
+   글자까지 같아야 하는 자들을 매일 한 번 DT · KMChC 의 공개 사본과 견준다. 갈리면
+   노란 줄만 남긴다(메일은 안 간다) — 고장이 아니라 «맞춰 둘 것» 이다. */
+const SHARED_TOOLS = ['ci_deps.py', 'font_block.py', 'input_labels.py', 'js_syntax.py'];
+const SHARED_REPOS = ['DT', 'KMChC'];
+function sharedDrift(local, remote) {
+  /* local: {이름: 글}, remote: {저장소: {이름: 글|null}} → 갈린 [저장소 · 이름] 목록.
+     저쪽에 없는 자(null)는 안 센다 — 그 저장소가 안 쓰는 것이다. */
+  const out = [];
+  Object.keys(remote).sort().forEach(function (repo) {
+    SHARED_TOOLS.forEach(function (n) {
+      const r = remote[repo][n];
+      if (r == null || local[n] == null) return;
+      if (r !== local[n]) out.push(repo + ' · tools/' + n);
+    });
+  });
+  return out;
+}
+
 module.exports = { decide: decide, QUIET_DAYS: QUIET_DAYS, backupSignal: backupSignal,
+                   sharedDrift: sharedDrift, SHARED_TOOLS: SHARED_TOOLS,
                    BACKUP_LATE_DAYS: BACKUP_LATE_DAYS, SAVE_QUIET_DAYS: SAVE_QUIET_DAYS };
 
 const EP = {
@@ -296,6 +317,37 @@ if (require.main === module) (async () => {
     console.log('  · 공개 백업 — 다른 저장소로 옮겼다(BACKUP_IN_REPO=0) · 건너뜀');
   }
 
+  /* 함께 쓰는 자 — 공개 저장소의 사본만 읽는다(창구를 안 두드린다). */
+  let drift = null;
+  try {
+    const path = require('path');
+    const local = {}, remote = {};
+    SHARED_TOOLS.forEach(function (n) {
+      try { local[n] = fs.readFileSync(path.join(__dirname, n), 'utf8'); } catch (e) { local[n] = null; }
+    });
+    for (const repo of SHARED_REPOS) {
+      remote[repo] = {};
+      for (const n of SHARED_TOOLS) {
+        const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 15000);
+        try {
+          const r = await fetch('https://raw.githubusercontent.com/Chemistreal/' + repo + '/main/tools/' + n, { signal: ac.signal });
+          remote[repo][n] = r.status === 200 ? await r.text() : null;
+        } catch (e) { remote[repo][n] = null; } finally { clearTimeout(t); }
+      }
+    }
+    drift = sharedDrift(local, remote);
+    const seen = SHARED_REPOS.reduce(function (a, r) {
+      return a + SHARED_TOOLS.filter(function (n) { return remote[r][n] != null; }).length; }, 0);
+    if (!seen) {
+      console.log('  · 함께 쓰는 자 — DT·KMChC 사본을 못 받아 견주지 못했다');
+    } else if (drift.length) {
+      console.log('::warning title=함께 쓰는 자가 갈렸다::' + drift.join(', ') +
+                  ' — exam 의 것과 글자가 다르다. 한쪽에만 고친 것이 있는지 보고 맞춘다.');
+    } else {
+      console.log('  ✓ 함께 쓰는 자 ' + SHARED_TOOLS.length + '개 · 세 저장소가 같음');
+    }
+  } catch (e) { drift = null; }
+
   const statePath = arg('--state');
   const d = decide(readState(statePath), bad.map(b => b.name), Date.now());
   writeState(statePath, d.state);
@@ -312,6 +364,7 @@ if (require.main === module) (async () => {
     lines.push('모든 창구 정상 (' + CHECKS.length + '개)');
   }
   if (bk && bk.lines.length) lines.push('', '**백업·저장** — ' + bk.lines.join(' · '));
+  if (drift && drift.length) lines.push('', '**함께 쓰는 자가 갈렸다**(노란 줄) — ' + drift.join(' · '));
   lines.push('', '_' + d.why + '_');
   summary(lines);
 

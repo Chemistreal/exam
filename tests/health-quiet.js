@@ -27,7 +27,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { decide, QUIET_DAYS, backupSignal, BACKUP_LATE_DAYS, SAVE_QUIET_DAYS } = require('../tools/health_check.js');
+const { decide, QUIET_DAYS, backupSignal, BACKUP_LATE_DAYS, SAVE_QUIET_DAYS, sharedDrift, SHARED_TOOLS } = require('../tools/health_check.js');
 
 let fail = 0;
 const chk = (n, got, want) => {
@@ -139,6 +139,17 @@ console.log('\n── 공개 백업 · 저장 공백 (파일만 읽는다) ─�
   /* 로그는 공개된 곳에 남는다 — 코드·이름·답안은 줄에 안 나온다. */
   chk('요약 줄에 학생 코드가 안 나온다', today.lines.join(' ').includes('x') || today.lines.join(' ').includes('y'), false);
   chk('문턱 값', [BACKUP_LATE_DAYS, SAVE_QUIET_DAYS], [2, 14]);
+}
+
+console.log('\n── 세 저장소가 함께 쓰는 자 (사본만 견준다) ──');
+{
+  const local = { 'ci_deps.py': 'A', 'js_syntax.py': 'B', 'print_ink.py': 'C' };
+  chk('같으면 아무것도 안 짚는다', sharedDrift(local, { DT: { 'ci_deps.py': 'A', 'js_syntax.py': 'B' } }), []);
+  chk('글자가 다르면 짚는다', sharedDrift(local, { DT: { 'ci_deps.py': 'A2' }, KMChC: { 'js_syntax.py': 'B' } }), ['DT · tools/ci_deps.py']);
+  chk('저쪽에 없는 자는 안 센다(그 저장소가 안 쓴다)', sharedDrift(local, { KMChC: { 'print_ink.py': null } }), []);
+  chk('함께 쓰는 자 목록에 ci_deps 가 있다', SHARED_TOOLS.includes('ci_deps.py'), true);
+  /* 지금 저장소의 사본이 실제로 있는지(이름이 바뀌면 조용히 안 견주게 된다) */
+  chk('목록의 자가 이 저장소에 다 있다', SHARED_TOOLS.filter(n => !fs.existsSync(path.join(__dirname, '..', 'tools', n))), []);
 }
 
 console.log(fail ? `\n${fail}개 실패` : '\n모두 통과');
