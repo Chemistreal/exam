@@ -239,6 +239,16 @@ function doPost(e) {
       d.correct, d.areas, "'" + d.answers, '',
       (d.raw === 0 || d.raw) ? d.raw : ''
     ];
+    /* 석차 칸에는 **숫자 하나**만 적는다. 앱은 «4/19» 같은 글자를 보내는데,
+       시트가 그것을 4월 19일로 읽어 칸 서식을 날짜로 바꿔 버린다. 그 뒤로는
+       재계산이 숫자 4 를 써도 «1900-01-03» 으로 보이고 백업에도 날짜 글자로
+       실렸다(2026-12-10 점검 — 338줄 중 98줄). 분모는 옆 칸(전체누적인원)에 있다. */
+    row[12] = _rankNum_(d.rank);
+    /* 석차의 기준(9번째 열)은 **맞은 문항 수**다. 옛 index.html 은 점수(×3)를
+       보냈고, 그 줄이 섞인 회차(화학2 총괄평가)는 석차가 통째로 틀렸다. 만점이
+       문항 수보다 크면 맞은개수로 바꿔 적는다. */
+    var _uf = _unitFix_(row[8], row[9], row[14], _qCountFor_(d.exam));
+    if (_uf) { row[8] = _uf.total; row[9] = _uf.max; }
 
     /* ── 같은 응시는 **덧붙이지 않고 그 줄을 고친다** (2026-08-12) ─────────
        선생님이 물으셨다 — *"이런애들 지금 시험 안봤는데 왜 올라가있어?"*
@@ -283,7 +293,13 @@ function doPost(e) {
       if (!row[7]) row[7] = old[7];          // 학년 — 〃
       if (!row[4]) row[4] = old[4];          // 수험번호 — 〃
       if (!row[2]) row[2] = old[2];          // 링크 — 〃
-      sheet.getRange(hit, 1, 1, HEADER.length).setValues([row]);
+      /* ⚠ 앞 17칸(HEADER)만 쓴다. row 는 19칸(끝에 성적표 문자 · 원점수)인데
+         17칸 범위에 19칸을 쓰면 진짜 시트는 «data has 19 but the range has 17»
+         로 던진다 — 고쳐 쓰기가 한 번도 안 되고, 앱은 no-cors 라 그걸 몰랐다
+         (2026-12-10 점검). 18번째(성적표 문자)는 재계산이 채우므로 안 건드리고,
+         원점수는 값이 왔을 때만 19번째 칸에 따로 쓴다. */
+      sheet.getRange(hit, 1, 1, HEADER.length).setValues([row.slice(0, HEADER.length)]);
+      if (row[RAW_COL - 1] !== '') sheet.getRange(hit, RAW_COL, 1, 1).setValues([[row[RAW_COL - 1]]]);
     } else {
       sheet.appendRow(row);
     }
@@ -977,6 +993,40 @@ function _whoKey(row) {
   return [_normName(row[1]), _normName(row[6]), _normName(row[7])].join('\u0001');
 }
 
+/* 석차 칸에 적을 숫자. «4/19» 면 4, 숫자면 그대로, 모르면 빈칸. */
+function _rankNum_(v) {
+  if (v === '' || v == null) return '';
+  if (typeof v === 'number') return isFinite(v) ? v : '';
+  if (v instanceof Date) return '';            // 이미 날짜로 읽힌 값 — 재계산이 다시 채운다
+  var m = String(v).match(/^\s*(\d+)/);
+  return m ? Number(m[1]) : '';
+}
+
+/* 그 회차의 문항 수. 재계산 설정이 먼저, 없으면 정답표. 모르면 0. */
+function _qCountFor_(title) {
+  var c = _recomputeConfigFor(title);
+  if (c && c.qCount) return c.qCount;
+  var k = EXAM_KEYS[String(title == null ? '' : title)];
+  return k ? k.n : 0;
+}
+
+/* ── 석차 기준의 단위를 맞춘다 (2026-12-10 점검 · 화학2 총괄평가) ─────────
+   9번째 열(원점수)은 석차의 기준이고 그 값은 **맞은 문항 수**다. 그런데 옛
+   index.html 은 점수(맞은 수 × 3, 만점 180)를 보냈다. 기준분포는 문항 수
+   단위라, 점수로 들어간 줄은 기준 인원을 전부 앞질러 석차·백분위·반석차가
+   통째로 틀렸다(8줄 중 7줄 — 6/69 가 맞으면 60/69). 그 숫자가 성적표 문자에
+   그대로 실렸다.
+
+   만점이 문항 수보다 크고 맞은개수(15번째 열)가 문항 수 안에 있으면, 그
+   줄은 점수 단위로 들어온 것이다 — 맞은개수로 바꾼다. 바꿀 것이 없으면 null.
+   저장(doPost)과 재계산(_recalcRows) 두 자리가 같은 규칙을 쓴다. */
+function _unitFix_(total, max, correct, qCount) {
+  var mx = Number(max), c = Number(correct);
+  if (!qCount || max === '' || max == null || !isFinite(mx) || mx <= qCount) return null;
+  if (correct === '' || correct == null || !isFinite(c) || c < 0 || c > qCount) return null;
+  return { total: Math.round(c), max: qCount };
+}
+
 /* 클라이언트(grade-j0.html)의 rankPct와 동일한 규칙: 나보다 높은 사람 수+1 = 석차, 백분위=(미만+동점/2)/n */
 function _rankPct(value, arr) {
   var n = arr.length, below = 0, equal = 0;
@@ -1155,6 +1205,10 @@ function _gradeSheet() {
   if (String(sheet.getRange(1, RAW_COL).getValue() || '') !== '원점수(감점 반영)') {
     sheet.getRange(1, RAW_COL).setValue('원점수(감점 반영)').setFontWeight('bold');
   }
+  /* 석차 열(13번째)의 서식을 숫자로 못 박는다. «4/19» 글자가 들어오며 날짜
+     서식이 붙은 칸이 98줄 있었다 — 서식이 날짜면 재계산이 숫자를 써도 다시
+     날짜로 보이고 읽힌다. 이 한 줄로 다음 재계산 때 한꺼번에 숫자로 돌아온다. */
+  try { sheet.getRange(2, 13, sheet.getLastRow() - 1, 1).setNumberFormat('0'); } catch (eNF) {}
   return sheet;
 }
 
@@ -1233,6 +1287,15 @@ function _recalcRows(data, title, baseTotals, qCount, poolTitles) {
   // 2) 학교명 오타 교정
   keep.forEach(function (ri) { var s = String(data[ri][6] || ''); if (_SCHOOL_FIX[s]) data[ri][6] = _SCHOOL_FIX[s]; });
 
+  // 2-1) 석차 기준의 단위 맞추기 — 점수(×3)로 들어온 옛 줄을 맞은 문항 수로 고쳐
+  //      적는다(_unitFix_ 주석). 고친 값은 _flushRows 가 시트에 그대로 쓴다 —
+  //      그래서 이미 쌓인 줄도 다음 재계산 한 번으로 바로잡힌다.
+  var unitFixed = 0;
+  keep.forEach(function (ri) {
+    var uf = _unitFix_(data[ri][8], data[ri][9], data[ri][14], qCount);
+    if (uf) { data[ri][8] = uf.total; data[ri][9] = uf.max; unitFixed++; }
+  });
+
   // 3) 코호트 = 기준분포 + 학생별 최신 1건
   //    누가 같은 학생인가는 **이름·학교·학년이 모두 같을 때**다(선생님이 정한 규칙,
   //    final.html 의 rosterKey 와 같다). 예전에는 이름만 봤다 — 동명이인 둘이
@@ -1261,7 +1324,10 @@ function _recalcRows(data, title, baseTotals, qCount, poolTitles) {
       if (!_normName(data[pj][1])) continue;
       var pw = _whoKey(data[pj]);
       if (latest[pw]) continue;
-      var ptot = Number(data[pj][8]);
+      /* 점수 단위로 들어온 옛 줄은 맞은개수로 바꿔 센다(_unitFix_) — 그래도
+         문항 수를 넘으면 단위를 모르는 줄이라 안 센다. */
+      var puf = _unitFix_(data[pj][8], data[pj][9], data[pj][14], qCount);
+      var ptot = puf ? puf.total : Number(data[pj][8]);
       if (!isFinite(ptot) || ptot < 0 || ptot > qCount) continue;
       var pt = ts(pj);
       if (!pooled[pw] || pt >= pooled[pw].ts) pooled[pw] = { ts: pt, total: ptot };
@@ -1304,7 +1370,8 @@ function _recalcRows(data, title, baseTotals, qCount, poolTitles) {
 
   Logger.log(title + ' · 유지 ' + keep.length + '행 · 중복삭제 ' + dropRows.length
     + '행 · 코호트 ' + cohort.length + '명(기준 ' + (baseTotals || []).length
-    + ' + 학생 ' + Object.keys(latest).length + (poolN ? ' + 합산 회차 ' + poolN : '') + ')');
+    + ' + 학생 ' + Object.keys(latest).length + (poolN ? ' + 합산 회차 ' + poolN : '') + ')'
+    + (unitFixed ? ' · 점수 단위 줄 ' + unitFixed + '개를 맞은 문항 수로 고침' : ''));
   return dropRows;
 }
 

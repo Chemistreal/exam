@@ -402,6 +402,59 @@ console.log('\n── 저장하는 즉시 다른 회차까지 맞는다 ──')
   chk('시트에 한 번만 쓴다', sh._io.writes, 1);
 }
 
+console.log('\n── 점수(×3)로 들어온 옛 줄은 맞은 문항 수로 센다 (2026-12-10 · 화학2 총괄평가) ──');
+{
+  /* 옛 index.html 은 9번째 열에 점수(만점 180)를 보냈다. 기준분포는 문항 수
+     단위라 그 줄이 기준 인원을 전부 앞질렀다 — 8줄 중 7줄의 석차가 틀렸다. */
+  const T = '화학2 총괄평가';
+  const old = row(T, '옛줄학생', 'A중', 30, { day: 0, rank: 1, n: 62 });
+  old[8] = 90; old[9] = 180;                     // 점수 단위로 들어간 줄
+  const sh = fakeSheet([old, row(T, '새줄학생', 'A중', 45, { day: 1, ans: '1'.repeat(60) })]);
+  const gas = load(sh);
+  const base = vm.runInContext('EXAM_COHORT[' + JSON.stringify(T) + '].base', gas);
+  gas.recomputeExam(T, base, 60);
+  const o = of(sh, '옛줄학생')[0];
+  chk('옛 줄의 기준이 맞은 문항 수로 바뀐다', [o[8], o[9]], [30, 60]);
+  const higher = t => base.filter(v => v > t).length + [30, 45].filter(v => v > t).length;
+  chk('옛 줄의 석차가 맞은 수로 매겨진다', o[12], higher(30) + 1);
+  chk('새 줄은 그대로다', [of(sh, '새줄학생')[0][8], of(sh, '새줄학생')[0][9]], [45, 60]);
+
+  /* 저장하는 자리도 같은 규칙 — 점수로 보내도 맞은 수로 적는다. */
+  const sh2 = fakeSheet([]);
+  const gas2 = load(sh2);
+  gas2.recomputeAllExams = () => {};
+  gas2._bookRecompute_ = () => 'have';
+  const pl = appPayload(T, '점수로보냄', 'A중', 40, 60, '2'.repeat(60));
+  pl.total = 120; pl.max = 180;
+  post(gas2, pl);
+  const w = sh2._grid.filter(r => String(r[1]) === '점수로보냄')[0] || [];
+  chk('저장 때 점수를 맞은 수로 적는다', [w[8], w[9]], [40, 60]);
+  chk('맞은개수가 비어 있으면 손대지 않는다',
+      vm.runInContext("_unitFix_(90, 180, '', 60)", gas2), null);
+  chk('만점이 문항 수면 손대지 않는다', vm.runInContext('_unitFix_(40, 60, 40, 60)', gas2), null);
+}
+
+console.log('\n── 석차 칸에는 숫자만 적는다 (날짜로 읽히지 않게) ──');
+{
+  /* 앱은 «4/19» 를 보낸다. 시트가 그것을 4월 19일로 읽어 칸 서식을 날짜로
+     바꿨고, 그 뒤로는 재계산이 숫자를 써도 «1900-01-03» 으로 보였다. */
+  const sh = fakeSheet([]);
+  const gas = load(sh);
+  gas.recomputeAllExams = () => {};
+  gas._bookRecompute_ = () => 'have';
+  const pl = appPayload(T6, '석차글자', 'A중', 33, 60, '3'.repeat(60));
+  pl.rank = '4/19';
+  post(gas, pl);
+  const w = sh._grid.filter(r => String(r[1]) === '석차글자')[0] || [];
+  chk('«4/19» 가 숫자 4 로 적힌다', w[12], 4);
+  chk('숫자는 그대로', vm.runInContext('_rankNum_(7)', gas), 7);
+  chk('날짜로 읽힌 값은 비운다(재계산이 채운다)', vm.runInContext('_rankNum_(new Date(1900,0,3))', gas), '');
+  chk('빈칸은 빈칸', vm.runInContext("_rankNum_('')", gas), '');
+  const gs = fs.readFileSync(path.join(ROOT, 'AppsScript-Code.gs'), 'utf8');
+  chk('재계산이 석차 열 서식을 숫자로 못 박는다',
+      /getRange\(2, 13, sheet\.getLastRow\(\) - 1, 1\)\.setNumberFormat\('0'\)/.test(gs), true);
+}
+
 console.log('\n── 표를 손으로 고치지 않았다 ──');
 {
   // EXAM_COHORT 는 tools/gen_gas_cohort.py 가 만든다. 손으로 고치면

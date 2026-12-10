@@ -64,6 +64,14 @@ function makeSheet(rows) {
           return out;
         },
         setValues(v) {
+          /* 진짜 시트처럼 **치수가 다르면 던진다.** 예전 흉내는 치수를 안 봐서
+             19칸을 17칸 범위에 쓰는 고쳐 쓰기가 초록불이었다 — 운영에서는
+             «The data has 19 but the range has 17» 로 한 번도 안 됐다(2026-12-10). */
+          const wantR = nr || 1, wantC = nc || 1;
+          if (v.length !== wantR || v.some(x => x.length !== wantC)) {
+            throw new Error('The number of columns in the data does not match the number of columns in the range. The data has '
+              + (v[0] || []).length + ' but the range has ' + wantC + '.');
+          }
           for (let i = 0; i < v.length; i++) {
             const ri = r - 1 + i;
             while (data.length <= ri) data.push([]);
@@ -109,8 +117,9 @@ function run(sheetRows, payload) {
   vm.runInContext(SRC, ctx, { filename: 'AppsScript-Code.gs' });
   ctx._bookRecompute_ = () => 'have';          // 예약돼 있는 셈 친다
   ctx.recomputeAllExams = () => {};
-  vm.runInContext('doPost({ postData: { contents: ' +
+  const out = vm.runInContext('doPost({ postData: { contents: ' +
     JSON.stringify(JSON.stringify(payload)) + ' } });', ctx);
+  sheet._rows.out = JSON.parse(out);
   return sheet._rows;
 }
 
@@ -147,6 +156,8 @@ console.log('── 같은 응시를 다시 보냈다 ──');
   chk('링크가 안 지워졌다', /final\.html#r=/.test(String(rows[1][2])), true);
   /* 다시 계산된 값(백분위·석차·인원)은 새것으로 갱신돼야 한다 —
      그 사이 응시자가 늘었으면 그 자리가 실제로 달라진다. */
+  chk('창구가 ok 를 돌려준다 (고쳐 쓰기가 던지지 않는다)', rows.out && rows.out.ok, true);
+  chk('원점수(19번째 칸)도 새 값으로 적힌다', rows[1][18], 114);
   chk('백분위는 새 값으로 갱신된다', rows[1][11], 78.1);
   chk('전체누적인원도 갱신된다', rows[1][13], 112);
 }
