@@ -13,9 +13,14 @@
 무엇을 싣고, 무엇을 안 싣는가
 -----------------------------
 문항 번호 · 정답 · 영역 · 개념 · 사고과정 · 짚어둘 점을 싣는다.
-**문제 지문과 보기는 싣지 않는다.** 문제지는 이미 따로 있고(앱이 PDF 로
-같이 내려받게 해 준다), 해설지에 다시 옮겨 적으면 같은 것을 한 번 더
-퍼뜨리는 셈이다. 해설지는 문제지 옆에 두고 보는 문서다.
+**문제 지문을 글로 옮겨 적지는 않는다.** 대신 사고과정 카드마다 접힌
+«문제 보기» 칸에 그 문항의 크롭 그림을 건다(2026-12-10 점검 exam-student-8).
+해설은 «①은 … ②는 …» 처럼 보기를 가리키는데, 휴대폰으로 해설지를 연 학생은
+60쪽 PDF 를 옆에 띄울 수가 없었다. 크롭은 이미 저장소에 공개된 그림이라
+새로 퍼뜨리는 것이 없고, 접혀 있어 펴지 않은 문항은 받지도 않는다(느리게 불러오기).
+
+학생별 회차(`s…-N`)의 해설지에는 검색 차단 표시(noindex)를 단다 — 한 학생을 위해
+지은 시험지다(점검 exam-student-12).
 
 검토 상태를 숨기지 않는다
 -------------------------
@@ -32,6 +37,7 @@ from __future__ import annotations
 
 import html
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -179,16 +185,30 @@ def build(exam_id: str) -> str:
 .sol-part p{margin:5px 0;white-space:pre-wrap}
 .answer-confirm{margin:14px 0 0;padding-top:9px;border-top:1px dashed var(--line);color:var(--teal)}
 """
-    extra_css = asset_css + sol_css
-    out = ["<!DOCTYPE html><html lang=\"ko\"><head><meta charset=\"utf-8\">",
+    # 접힌 «문제 보기» — 크롭이 있는 문항에만 선다.
+    qimg_css = (".qimg{margin:2px 0 10px}.qimg summary{cursor:pointer;color:var(--teal);font-size:13px;font-weight:700}\n"
+                ".qimg img{display:block;max-width:100%;height:auto;margin-top:8px;border:1px solid var(--line);"
+                "border-radius:8px;background:#fff}\n@media print{.qimg{display:none}}\n")
+    extra_css = asset_css + sol_css + qimg_css
+    rev = int(exam.get("rev") or 0)
+
+    def crop_of(num):
+        # 이 회차의 크롭만 건다 — 빌려 오는 파생 회차(srcmap)는 해설지가 없다.
+        if not (ROOT / "crops" / exam_id / f"{int(num)}.png").exists():
+            return ""
+        v = f"?v={rev}" if rev > 1 else ""
+        return f"crops/{exam_id}/{int(num)}.png{v}"
+    noindex = ('<meta name="robots" content="noindex">'
+               if re.match(r"^s[0-9a-z]{11}-\d+$", exam_id) else "")
+    out = ["<!DOCTYPE html><html lang=\"ko\"><head><meta charset=\"utf-8\">" + noindex,
            "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">",
            f"<title>{esc(exam['title'])} · 해설지</title><style>{CSS}{extra_css}</style></head><body>",
            "<header><div class=\"logo\">CHEMISTREAL · FINAL 해설지</div>",
            f"<h1>{esc(exam['title'])}</h1>",
            f"<div class=\"sub\">문항별 정답 · 영역 · 개념"
            f"{' · 사고과정 해설' if has_exp else ''} · {exam['nQ']}문항</div>",
-           "<div class=\"sub\" style=\"margin-top:6px\">문제 지문은 문제지(PDF)에 있습니다 — "
-           "성적표 화면에서 함께 내려받을 수 있습니다.</div>"
+           "<div class=\"sub\" style=\"margin-top:6px\">문항마다 <b>문제 보기</b> 를 누르면 그 문제 그림이 펼쳐집니다. "
+           "문제지(PDF)는 성적표 화면에서 함께 내려받을 수 있습니다.</div>"
            # ⚠ 돌아가는 길이 없었다. 학부모가 성적표에서 '해설지' 를 누르면
            #   11,000자짜리 이 화면이 열리는데 **화면 안에 나가는 문이 없다.**
            #   휴대폰 뒤로 가기를 눌러도 되지만, 길이 안 보이면 거기서 끝난다.
@@ -237,7 +257,9 @@ def build(exam_id: str) -> str:
                        # '정답 전원정답'·'정답 ①·④ 복수정답' 은 말이 겹친다 —
                        # 그 두 가지는 그 자체로 답 자리다
                        f"<span class=\"ans\">{ansOf(k, r) if (int(k) in allc or int(k) in multi) else '정답 ' + str(ansOf(k, r))}</span></div>"
-                       f"<div class=\"sol\">{body}</div>")
+                       + (f"<details class=\"qimg\"><summary>문제 보기</summary><img loading=\"lazy\" "
+                          f"src=\"{crop_of(k)}\" alt=\"{k}번 문항\"></details>" if crop_of(k) else "")
+                       + f"<div class=\"sol\">{body}</div>")
             if r.get("reviewNote"):
                 out.append(f"<div class=\"rev\"><b>확인 필요</b> {esc(r['reviewNote'])}</div>")
             out.append("</div>")
