@@ -5348,20 +5348,16 @@ const MAT_GROUPS = [
   { key:'tool',  label:'도구' },
 ];
 /* 이름은 각 화면의 <title> 에서 가져온 것이다 — 여기서 지어내면 두 이름이 갈라진다. */
+/* demo:true — 연구 시안(2026-12-10). 우리 학원 기록을 스스로 읽지 않고 «데모» 단추가
+   가짜 학생을 만들거나 responses.json 을 손으로 올려야 돈다. 예전에는 실제 도구와
+   같은 줄에 섞여 «통합 진단 리포트» 를 누르면 빈 화면과 «데모 코호트 생성» 이
+   나왔다. 맨 아래 따로 묶고 «시안» 딱지를 단다(tools/page_honesty.py 가 지킨다). */
 const MAT_TOOLS = [
   { g:'채점 · 입력', path:'final.html',            name:'파이널 채점' },
   { g:'채점 · 입력', path:'scan.html',             name:'OMR 스캔 채점' },
-  { g:'채점 · 입력', path:'data-import.html',      name:'데이터 입력' },
-  { g:'채점 · 입력', path:'response-manager.html', name:'응답 데이터 매니저' },
   { g:'분석',        path:'sol-final-usnco-2026-natl-1.html', name:'USNCO 2026 Nat\'l 해설' },
   { g:'채점 · 입력', path:'weak60.html',          name:'약점 극복 60제' },
   { g:'분석',        path:'admin.html',            name:'교사 콘솔 · 성적 분석' },
-  { g:'분석',        path:'integrated-report.html',name:'통합 진단 리포트' },
-  { g:'분석',        path:'batch-report.html',     name:'리포트 일괄 인쇄' },
-  { g:'분석',        path:'item-analysis.html',    name:'고전 문항분석' },
-  { g:'분석',        path:'item-drilldown.html',   name:'문항 드릴다운' },
-  { g:'분석',        path:'longitudinal.html',     name:'종단 비교' },
-  { g:'분석',        path:'calibration.html',      name:'신뢰도 보정' },
   { g:'수업 준비',   path:'teaching-brief.html',   name:'수업 브리프' },
   { g:'수업 준비',   path:'test-blueprint.html',   name:'시험 설계' },
   { g:'수업 준비',   path:'learning-path.html',    name:'학습 경로' },
@@ -5371,8 +5367,16 @@ const MAT_TOOLS = [
   { g:'목차 · 안내', path:'index_haeseol.html',    name:'해설지 마스터 인덱스' },
   { g:'목차 · 안내', path:'system-guide.html',     name:'시스템 사용 가이드' },
   { g:'목차 · 안내', path:'START_HERE_index.html', name:'전체 파일 인덱스' },
-];
-let MAT_PICK = 'final', DT_MAT = null, DT_MAT_ERR = '', LECS = null;
+  { g:'목차 · 안내', path:'review-notes.html',     name:'확인 필요 모음' },
+  { g:'연구 시안 · 우리 반 기록 안 읽음', demo:true, path:'data-import.html',      name:'데이터 입력' },
+  { g:'연구 시안 · 우리 반 기록 안 읽음', demo:true, path:'response-manager.html', name:'응답 데이터 매니저' },
+  { g:'연구 시안 · 우리 반 기록 안 읽음', demo:true, path:'integrated-report.html',name:'통합 진단 리포트' },
+  { g:'연구 시안 · 우리 반 기록 안 읽음', demo:true, path:'batch-report.html',     name:'리포트 일괄 인쇄' },
+  { g:'연구 시안 · 우리 반 기록 안 읽음', demo:true, path:'item-analysis.html',    name:'고전 문항분석' },
+  { g:'연구 시안 · 우리 반 기록 안 읽음', demo:true, path:'item-drilldown.html',   name:'문항 드릴다운' },
+  { g:'연구 시안 · 우리 반 기록 안 읽음', demo:true, path:'longitudinal.html',     name:'종단 비교' },
+  { g:'연구 시안 · 우리 반 기록 안 읽음', demo:true, path:'calibration.html',      name:'신뢰도 보정' },
+];let MAT_PICK = 'final', DT_MAT = null, DT_MAT_ERR = '', LECS = null;
 function dtMaterials(){
   if(DT_MAT) return Promise.resolve(DT_MAT);
   return fetch('../DT/materials.json', {cache:'no-cache'})
@@ -5464,7 +5468,8 @@ function renderMaterials(){
     let last = '', out = '<div class="list">';
     rows.forEach(function(t){
       if(t.g !== last){ out += '</div><div class="sub2">'+esc(t.g)+'</div><div class="list">'; last = t.g; }
-      out += '<div class="row" style="cursor:default"><span class="nm">'+esc(t.name)+'</span>'+
+      out += '<div class="row" style="cursor:default"><span class="nm">'+esc(t.name)+
+             (t.demo ? ' <span class="tag warn" title="우리 반 기록을 읽지 않는다 · 데모 단추는 가짜 학생을 만든다">시안 · 가짜 데이터</span>' : '')+'</span>'+
              '<span class="where dim">'+esc(t.path)+'</span>'+
              '<span class="acts"><a class="mini" href="'+esc(t.path)+'">열기 →</a></span></div>';
     });

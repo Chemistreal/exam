@@ -1,4 +1,5 @@
-<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5"><title>서술형 진단 · CHEMISTREAL</title><style>
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5"><title>서술형 진단 · CHEMISTREAL</title><style>
 :root{--cream:#FBFAF6;--paper:#fff;--ink:#23201b;--ink-2:#5a564d;--muted:#6f6a5e;--teal:#0E5A4C;--brass:#B08D57;--line:#E8E4DA;--ms:#C0603A;--ok:#2E7D6B;--ok-bg:#eef5f2;--mono:ui-monospace,Menlo,monospace}
 *{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font-family:-apple-system,"Noto Sans KR",sans-serif;line-height:1.6}
 .serif{font-family:"Nanum Myeongjo",Georgia,serif}
@@ -59,11 +60,11 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
   header .sub{letter-spacing:.01em}
 }</style>
 </head>
-<body><nav style="background:#08352d;padding:7px 16px;display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-family:-apple-system,sans-serif"><a href="dashboard.html" style="color:#fff;opacity:0.92;text-decoration:none;font-weight:600">&#8592; CHEMISTREAL 허브</a><span style="color:#fff;opacity:0.5;font-size:11.5px;letter-spacing:.05em">진단 R&amp;D</span></nav>
-<header><div class="logo">CHEMISTREAL · 진단 R&amp;D</div><h1 class="serif">서술형 진단</h1><div class="sub">단계 루브릭 · 부분 점수 · 오류 유형 · AI 채점 · 진단 피드백</div></header>
+<body><nav style="background:#08352d;padding:7px 16px;display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-family:-apple-system,sans-serif"><a href="hub.html#mat?g=tool" style="color:#fff;opacity:0.92;text-decoration:none;font-weight:600">&#8592; CHEMISTREAL 허브</a><span style="color:#fff;opacity:0.5;font-size:11.5px;letter-spacing:.05em">진단 R&amp;D</span></nav>
+<header><div class="logo">CHEMISTREAL · 진단 R&amp;D</div><h1 class="serif">서술형 진단</h1><div class="sub">단계 루브릭 · 부분 점수 · 오류 유형 · 진단 피드백</div></header>
 <div class="wrap">
-<div class="note"><b>S20 서술형 진단 (145단계의 종착점):</b> 객관식은 "정답 여부"만 말하지만, 서술형은 <b>추론이 어디서 깨졌는지</b>를 드러냅니다. 풀이를 추론 단계로 분해하고, 단계마다 배점·기대·흔한 오류를 정한 <b>루브릭</b>으로 부분 점수를 줍니다. 학생 답안을 붙여넣고 <b>AI 채점</b>(🪄)을 누르면 Claude가 단계별 점수·오류 유형(개념/절차/계산/표현)·진단 피드백을 매깁니다. 이로써 진단의 마지막, 추론 과정 자체의 진단까지 닫힙니다.</div>
-<div class="draft"><b>검토 요망:</b> 루브릭은 Claude 1차 초안이며, AI 채점은 보조 도구입니다. 배점·기대 답안은 선생님 기준으로 조정하고, AI 채점 결과는 반드시 선생님이 최종 확인하세요. <b>AI 채점은 Claude 아티팩트 환경에서 작동합니다</b>(Claude API 호출).</div>
+<div class="note"><b>S20 서술형 진단 (145단계의 종착점):</b> 객관식은 "정답 여부"만 말하지만, 서술형은 <b>추론이 어디서 깨졌는지</b>를 드러냅니다. 풀이를 추론 단계로 분해하고, 단계마다 배점·기대·흔한 오류를 정한 <b>루브릭</b>으로 부분 점수를 줍니다. 선생님이 학생 답안을 읽으며 아래 <b>손 채점</b> 칸에 단계별 점수를 매기면 합계가 나옵니다.</div>
+<div class="draft"><b>검토 요망:</b> 루브릭은 1차 초안입니다. 배점·기대 답안은 선생님 기준으로 조정하세요. <b>AI 채점 단추는 걷었습니다</b>(2026-12-10) — 열쇠 없이 바깥 API 를 부르게 되어 있어 공개 페이지에서는 누를 때마다 실패했습니다.</div>
 <div class="dims" id="dims"></div>
 <div class="tabs" id="tabs"></div>
 <div class="panel" id="rubric"></div>
@@ -84,33 +85,15 @@ function renderRubric(){const r=RUBRICS.find(x=>x.id===sel);
    '<div class="rexp"><b>기대:</b> '+esc(s.expected)+'</div><div class="rerr"><b>흔한 오류:</b> '+s.errors.map(esc).join(' · ')+'</div></div>').join('');
  document.getElementById('rubric').innerHTML=h;}
 function renderScorer(){const r=RUBRICS.find(x=>x.id===sel);
- document.getElementById('scorer').innerHTML='<h2>AI 채점 <span class="c">🪄 Claude API</span></h2>'+
-   '<div class="hint" style="margin-bottom:6px">학생의 서술형 답안을 붙여넣으세요. AI가 위 루브릭에 따라 단계별로 채점합니다.</div>'+
-   '<textarea aria-label="학생 서술형 답안" id="answer" placeholder="예: 보른-하버 순환을 그리면... ΔHf = ΔHsub + IE + ... 따라서 U = ..."></textarea>'+
-   '<button class="aibtn" id="aibtn" onclick="aiScore()">🪄 AI 채점</button>'+
-   '<div class="aihint">AI 채점은 보조이며 최종 판단은 선생님 몫입니다. Claude 아티팩트 환경에서 작동합니다.</div>'+
-   '<div class="result" id="result"></div>';}
-async function aiScore(){const r=RUBRICS.find(x=>x.id===sel);const answer=document.getElementById('answer').value;
- if(!answer.trim()){document.getElementById('result').innerHTML='<div class="err-msg">학생 답안을 입력하세요.</div>';return;}
- if(scoring)return;scoring=true;const btn=document.getElementById('aibtn');btn.disabled=true;btn.innerHTML='<span class="spin"></span>채점 중...';
- document.getElementById('result').innerHTML='';
- const rubricText=r.steps.map((s,i)=>'단계 '+(i+1)+' ('+s.points+'점): '+s.desc+'\n  기대 답안: '+s.expected+'\n  흔한 오류: '+s.errors.join(', ')).join('\n');
- const prompt='당신은 화학 올림피아드 서술형 답안을 채점하는 전문 채점자입니다. 아래 루브릭에 따라 학생 답안을 단계별로 채점하세요.\n\n[문제]\n'+r.problem+'\n\n[루브릭] (총 '+r.total+'점)\n'+rubricText+'\n\n[학생 답안]\n'+answer+'\n\n각 단계마다 학생이 받을 점수(0부터 배점까지), 오류 유형(없음/개념/절차/계산/표현 중 하나), 한 줄 진단 피드백을 매기세요. 학생이 명시적으로 쓰지 않은 단계는 0점 처리하고 피드백에 누락을 적으세요.\n반드시 아래 JSON 형식으로만 응답하세요. 다른 텍스트나 마크다운 코드블록 없이 순수 JSON만:\n{"steps":[{"n":1,"awarded":2,"max":3,"error":"개념","feedback":"한 줄 피드백"}],"total":7,"overall":"전체 진단 한두 문장(어디서 추론이 깨졌는지)"}';
- try{
-  const resp=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:1000,messages:[{role:"user",content:prompt}]})});
-  const data=await resp.json();
-  const text=(data.content||[]).map(i=>i.text||"").join("");
-  const clean=text.replace(/```json/g,"").replace(/```/g,"").trim();
-  const res=JSON.parse(clean);
-  renderResult(res,r.total);
- }catch(e){
-  document.getElementById('result').innerHTML='<div class="err-msg">AI 채점 호출에 실패했습니다: '+esc(e.message)+'<br>이 기능은 Claude 아티팩트 환경에서 작동합니다. 루브릭으로 수동 채점하실 수 있습니다.</div>';
- }
- scoring=false;btn.disabled=false;btn.innerHTML='🪄 AI 채점';}
-function renderResult(res,total){const t=res.total!=null?res.total:(res.steps||[]).reduce((a,s)=>a+(s.awarded||0),0);
- let h='<div class="rtotal"><div class="big">'+t+'/'+total+'</div><div class="ov">'+esc(res.overall||'')+'</div></div>';
- h+=(res.steps||[]).map(s=>{const et=s.error||'없음';return '<div class="sline"><span class="sn" style="background:'+ptcol(s.awarded||0,s.max||1)+'">'+s.n+'</span><div class="sbody"><span style="font-weight:600;font-size:12.5px">단계 '+s.n+'</span><span class="serr '+esc(et)+'">'+esc(et)+'</span><div class="sfb">'+esc(s.feedback||'')+'</div></div><span class="spts" style="color:'+ptcol(s.awarded||0,s.max||1)+'">'+(s.awarded!=null?s.awarded:'?')+'/'+(s.max!=null?s.max:'?')+'</span></div>';}).join('');
- document.getElementById('result').innerHTML=h;}
+ /* 손 채점 — 단계마다 준 점수를 적으면 합계가 나온다. 아무 데도 보내지 않는다. */
+ document.getElementById('scorer').innerHTML='<h2>손 채점 <span class="c">단계별 부분 점수</span></h2>'+
+   '<div class="hint" style="margin-bottom:6px">학생 답안을 읽으며 단계마다 준 점수를 적으세요. 이 화면은 아무 데도 저장·전송하지 않습니다.</div>'+
+   r.steps.map((s,i)=>'<div class="sline"><span class="sn">'+(i+1)+'</span><div class="sbody"><label for="pt'+i+'" style="font-weight:600;font-size:12.5px">'+esc(s.desc)+'</label></div>'+
+     '<input id="pt'+i+'" type="number" min="0" max="'+s.points+'" step="0.5" value="0" oninput="tally()" style="width:64px"> <span class="dim">/ '+s.points+'</span></div>').join('')+
+   '<div class="rtotal"><div class="big" id="ptsum" aria-live="polite">0/'+r.total+'</div></div>';}
+function tally(){const r=RUBRICS.find(x=>x.id===sel);let t=0;
+ r.steps.forEach((s,i)=>{const v=Number((document.getElementById('pt'+i)||{}).value)||0;t+=Math.max(0,Math.min(s.points,v));});
+ document.getElementById('ptsum').textContent=(Math.round(t*10)/10)+'/'+r.total;}
 renderDims();renderTabs();renderRubric();renderScorer();
 </script>
 </body></html>

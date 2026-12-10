@@ -14,7 +14,9 @@
 출제자만 정할 수 있는 것이다.
 
 ⚠ **정답이 적힌다.** 해설지가 이미 정답을 싣고 있으므로 새로 새는 것은 없지만,
-   학생에게 보내는 링크가 아니라 **선생님 자리**다. dashboard 에서만 문을 낸다.
+   학생에게 보내는 링크가 아니라 **선생님 자리**다. 선생님 화면(hub.html 도구 칸 ·
+   옛 dashboard)에서만 문을 낸다. 돌아가는 문은 hub.html 이다(2026-12-10 — 그 전에는
+   10/25 에 멈춘 dashboard.html 로 돌아갔다).
 
     python3 tools/gen_review_notes.py            # 몇 건인지 센다
     python3 tools/gen_review_notes.py --write    # review-notes.html 을 쓴다
@@ -130,7 +132,7 @@ def build(rows):
              '<div class="sub">답지를 손보다가 「사람이 한 번 봐야 한다」고 '
              '적어 둔 자리를 한 장에 모았다</div></header>')
     p.append('<div class="wrap">')
-    p.append('<a class="back" href="dashboard.html">← 선생님 화면으로</a>')
+    p.append('<a class="back" href="hub.html#mat?g=tool">← 선생님 화면(허브)으로</a>')
 
     p.append('<div class="sum">')
     p.append('<div class="c">모두<b>%d건</b></div>' % len(rows))

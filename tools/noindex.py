@@ -56,6 +56,47 @@ PERSONAL = {
               '리포트_고급_미리보기.html', '리포트링크생성기.html'],
 }
 
+# 개인 성적은 아니지만 **검색으로 들어오면 안 되는** 화면(2026-12-10).
+# 연구 시안은 «데모» 단추가 지어낸 학생·점수를 보여 주고, 옛 dashboard·시스템
+# 가이드는 «합성 응답» · «따라 할 수 없는 해자» 같은 내부 말을 담고 있다. 학부모가
+# 학원 이름으로 찾다가 이 장에 닿으면 가짜 숫자를 실제로 읽는다. 대문·강의·해설은
+# 여기 넣지 않는다(선생님 사이트가 검색에서 사라지면 안 된다 — 위 ⚠).
+INTERNAL = {
+    'exam': [
+             'calibration.html',
+             'cat.html',
+             'cdm.html',
+             'conceptual-change.html',
+             'constructed-response.html',
+             'content-review.html',
+             'content-rigor.html',
+             'dashboard.html',
+             'data-import.html',
+             'diagnosis-v1.html',
+             'item-analysis.html',
+             'item-drilldown.html',
+             'item-response-theory.html',
+             'knowledge-tracing.html',
+             'learning-path.html',
+             'longitudinal.html',
+             'mastery-learning.html',
+             'mirt.html',
+             'misconception-catalog.html',
+             'multi-solution.html',
+             'olympiad-depth.html',
+             'ontology-browser.html',
+             'prereq-dag-editor.html',
+             'prereq-dag-full.html',
+             'prereq-dag-prototype.html',
+             'profile-clustering.html',
+             'qmatrix-editor.html',
+             'response-manager.html',
+             'spaced-repetition.html',
+             'system-guide.html',
+             'teaching-brief.html',
+             'test-blueprint.html',
+    ],
+}
 TAG = '<meta name="robots" content="noindex,nofollow">'
 HAS = re.compile(r'<meta[^>]+name\s*=\s*["\']robots["\'][^>]*>', re.I)
 HEAD = re.compile(r'<head[^>]*>', re.I)
@@ -66,7 +107,7 @@ def targets():
     who = os.path.basename(ROOT).lower()
     for key, names in PERSONAL.items():
         if key == who or (key == 'kmchc' and who == 'kmchc'):
-            for n in names:
+            for n in list(names) + list(INTERNAL.get(key, [])):
                 p = os.path.join(ROOT, n)
                 if os.path.exists(p):
                     yield p
@@ -102,7 +143,7 @@ def main():
     if write:
         print(f'검색에서 뺐다: {done}장 (이미 있던 것 {have}장)')
         return 0
-    print(f'개인 성적 화면 {have + miss}장 · noindex 있음 {have}장 · 없음 {miss}장')
+    print(f'검색에서 뺄 화면(개인 성적 · 내부·시안) {have + miss}장 · noindex 있음 {have}장 · 없음 {miss}장')
     for n in names[:10]:
         print('   ' + n)
     if check and miss:
