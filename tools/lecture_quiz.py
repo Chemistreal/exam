@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
-"""강의(lec-*.html)마다 **확인 문제**를 붙인다 — 이미 사람이 검수한 문항에서 골라서.
+"""강의(lec-*.html)마다 **확인 문제**를 붙인다 — 은행에 이미 있는 문항에서 골라서.
 
 무엇을 하나
 -----------
-`tools/lecture_map.py` 의 표를 보고, `donghyung/` 의 검수된 2,490문항 가운데
-강의마다 **세 문항**을 골라 `lec-*.html` 안에 박아 넣는다.
+`tools/lecture_map.py` 의 표를 보고, `donghyung/` 에서 검수 표시(`verified`)가
+붙은 문항 가운데 강의마다 **세 문항**을 골라 `lec-*.html` 안에 박아 넣는다.
+
+⚠ `verified` 는 집필해 들일 때 붙는 표시다(tools/dh_absorb.py). 사람이 정답을
+  가린 채 다시 푼 은행은 일부뿐이다 — 그래서 강의 끝의 출처 줄도 «사람이 확인한»
+  이 아니라 «검수 표시가 붙은» 이라고 적는다(2026-12-10, 정답이 틀린 문항이
+  077 확인 문제로 «정답 ①» 이 되어 나가고 있었다).
 
     python3 tools/lecture_quiz.py            # 넣는다(고쳐 쓴다)
     python3 tools/lecture_quiz.py --check    # 어긋나면 종료 코드 1
@@ -179,8 +184,9 @@ def block_html(n, picks):
             parts.append('<div class="lq__miss"><b>자주 걸리는 자리</b> '
                          + esc(q['misconception']) + '</div>')
         parts.append('</div></div>')
-    parts.append('<p class="lq__src">검수된 동형문제에서 골랐습니다 '
-                 '(사람이 확인한 2,490문항).</p>')
+    parts.append('<p class="lq__src">기출동형 은행에서 골랐습니다 '
+                 f'(검수 표시가 붙은 {POOL_N:,}문항). '
+                 '정답이 이상하면 선생님께 알려 주세요.</p>')
     parts.append('</div>')
     parts.append(END)
     return '\n'.join(parts)
@@ -252,9 +258,14 @@ def apply_to_page(path, block):
     return out, out != s
 
 
+POOL_N = 0   # 출처 줄에 적는 풀 크기 — main() 이 채운다
+
+
 def main():
+    global POOL_N
     check = '--check' in sys.argv
     pool = load_pool()
+    POOL_N = len(pool)
     num = lecture_pages()
     picks, cand = choose(pool, sorted(num))
 
