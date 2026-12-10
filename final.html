@@ -366,6 +366,11 @@ summary::-webkit-details-marker{display:none}
 .wb-prog__t{font-size:12.5px;color:var(--muted);margin-top:5px}
 .wb-band{display:flex;align-items:center;gap:10px;margin:22px 0 4px;color:var(--brass-ink,#856738);font-size:12px;font-weight:700;letter-spacing:.04em}
 .wb-band::after{content:'';flex:1;height:1px;background:var(--line)}
+details.wb-day>summary.wb-band{cursor:pointer;list-style:none}
+details.wb-day>summary.wb-band::-webkit-details-marker{display:none}
+details.wb-day>summary.wb-band span{border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:#fbf8f1}
+details.wb-day[open]>summary.wb-band span{background:transparent;border-color:transparent;padding:0}
+@media print{ body.printsum .wb, body.printsum .retrybig, body.printsum .jumpbar{display:none!important} .jumpbar{display:none!important} }
 .wb-redo{margin-top:14px;font:inherit;font-size:13px;font-weight:600;color:var(--teal);background:none;border:1px solid var(--line-2,#D8D2C4);border-radius:9px;padding:8px 14px;cursor:pointer}
 .wb-redo[aria-pressed="true"]{color:#fff;background:var(--teal);border-color:var(--teal)}
 .wb-card.is-redone{opacity:.62}
@@ -745,6 +750,14 @@ summary::-webkit-details-marker{display:none}
 .wb-sol-link{display:inline-block;margin:2px 0 10px;font-size:12.5px;color:var(--teal);font-weight:700;text-decoration:none}
 .wb-sol-link:hover{text-decoration:underline}
 @media print{.wb-lightbox{display:none}}
+/* 문항 그림 크게 보기 — 원래 크기로 띄우고 창 안에서 밀어 본다(openZoom) */
+.zoombox{position:fixed;inset:0;background:rgba(10,12,16,.9);z-index:999;display:flex;flex-direction:column}
+.zoombox__bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;color:#fff;font-size:13px}
+.zoombox__bar button{border:0;border-radius:8px;padding:6px 10px;background:#fff;color:#23201b;font-size:12.5px;font-weight:700;cursor:pointer}
+.zoombox__sc{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:0 8px 18px;touch-action:pan-x pan-y pinch-zoom}
+.zoombox__sc img{display:block;max-width:none;width:auto;height:auto;background:#fff;border-radius:6px;margin:0 auto}
+.zoombox.fit .zoombox__sc img{max-width:100%}
+@media print{.zoombox{display:none}}
 .wb-img-fail{display:none;color:var(--ms);font-size:12.5px;padding:10px;border:1px dashed #d9b8a8;border-radius:8px}
 .wb-dh{border:1px solid #e6ddc8;border-radius:11px;background:#fffdf7;padding:14px 15px}
 .wb-dh-h{font-family:'Nanum Myeongjo',Georgia,serif;font-size:15px;font-weight:800;color:#8a6d1f;margin-bottom:9px}
@@ -2359,7 +2372,7 @@ async function retryPop(){
     +'문항</b>입니다 — '+esc(areas.join(' · '))+'.';
   document.getElementById('rovList').innerHTML=r.take.map(function(x,i){
     return '<div class="rov__q"><b>'+(i+1)+'</b> '+esc(x.a)
-      +'<span>'+esc(x.e)+' '+x.q+'번'+(typeof x.r==='number'?(' · 정답률 '+x.r+'%'):'')+'</span></div>';
+      +'<span>'+esc(((FINAL_EXAMS.filter(function(e){return e.id===x.e;})[0])||{}).title||x.e)+' '+x.q+'번'+(typeof x.r==='number'?(' · 정답률 '+x.r+'%'):'')+'</span></div>';
   }).join('');
   go.disabled=false; go.textContent='재도전 10제 열기 →';
   go.onclick=function(){ window.open(r.url,'_blank','noopener'); retryClose(); };
@@ -2949,10 +2962,32 @@ function secH(t){return `<div class="sec__h"><span class="sec__no">${sno()}</spa
 /* 분석 절은 접어서 낸다 — 성적표 본편이 모바일 35화면이라, 같은 결론을
    문장만 바꿔 반복하는 사이 핵심 행동(클리닉·오답노트)이 화면 20~35번째로
    밀렸다. 결론은 위 절들이 이미 말했고, 근거 통계는 원할 때 편다.
-   정오표가 먼저 쓰던 패턴이다. 접힌 절은 번호를 받지 않는다. */
+   정오표가 먼저 쓰던 패턴이다. 접힌 절은 번호를 받지 않는다.
+   ⚠ 그런데 절 html 은 fold 에 들어오기 **전에** 만들어져 secH 가 이미 번호를
+     하나 썼다 — 번호가 01·02·03·05·08… 로 건너뛰었다(2026-12-10 점검 exam-student-6).
+     여기서 그 번호를 걷고 돌려놓는다. 템플릿은 왼쪽부터 차례로 계산되므로
+     fold 가 돌려놓은 번호를 바로 다음 절이 쓴다. */
 function fold(html,label){
   if(!html) return '';
+  var nos=0;
+  html=html.replace(/<span class="sec__no">\d+<\/span>/g,function(){ nos++; return ''; });
+  SNO=Math.max(0,SNO-nos);
   return '<details class="sec-fold"><summary>'+label+'</summary>'+html+'</details>';
+}
+/* ── 연습 회차: 즉석 재도전 · 학생별 파이널 (2026-12-10 점검 exam-student-5) ──────
+   한 학생만 보는 회차라 모집단이 **구조상 한 명**이다. 그런데 60문항 기출용
+   성적표가 그대로 나가서 «연도누적 총석차 1/1 · 백분위 50», «장려상까지 4문항 ·
+   입상 가능성 58%», «기출 전 범위를 대상으로 했습니다» 가 찍혔다. 연습 회차에서는
+   석차·백분위·수상 기준·수상 확률·학습 유형을 내지 않는다. 60문항 정규 회차의
+   «1명이어도 석차를 보인다»(MINP=1) 결정은 그대로다. */
+function isPractice(exam){ return !!(exam && (exam.retry || (exam.hidden && exam.group==='파이널'))); }
+/* 화면 제목에서 학생 코드(s1e3u232r0e5)를 뺀다 — «실전 30제 · s1e3…» 대신
+   «(이름)의 실전 30제». 시트·링크가 쓰는 시험 제목(exam.title)은 그대로다. */
+function reportTitle(exam){
+  var t=String((exam&&exam.title)||''), m=t.match(/^(.*\S)\s*·\s*[a-z0-9]{8,}$/);
+  if(!m) return t;
+  var nm=''; try{ nm=curName(); }catch(e){}
+  return nm ? nm+'의 '+m[1] : m[1];
 }
 
 function awardCard(W,cut){const a=award(W,cut);const cls='t'+(a.inA?a.idx:5);
@@ -3450,6 +3485,7 @@ function propCI(p,N){
   return {lo:Math.max(0,Math.round((c-m)*100)),hi:Math.min(100,Math.round((c+m)*100)),m:Math.round(m*100)};
 }
 function percSec(exam,my,cs){
+  if(isPractice(exam)) return '';
   /* 석차. 백분위만 적어 두면 "그래서 몇 등이냐"를 반드시 되묻는다.
      동점자는 같은 등수를 나눠 갖는다(공동 1등 둘이면 다음이 3등).
      모집단과 세는 식은 rankPool·rankIn 한 곳에서만 정한다 —
@@ -4893,6 +4929,7 @@ function motivationSec(exam,sel){
    ${goal}${conq}${step}${grow}</div>`;
 }
 function learnerTypeSec(exam, sel, cs, correct, total){
+  if(isPractice(exam)) return '';
   let miss=0, hard=0;
   if(cs&&cs.ready&&cs.qp){ const mset=new Set(exam.miss||[]);
     for(let q=1;q<=exam.nQ;q++){ if(mset.has(q))continue; const d=cs.qp[q-1]; if(d==null)continue; const ok=okq(exam,q,sel[q]||0);
@@ -4935,9 +4972,16 @@ function narrativeSec(exam,sel){
   const s1=who
     ? `${who}은 이번 진단에서 ${exam.nQ}문항 중 <b>${c}문항</b>을 맞혀 정답률 <b>${pct}%</b>입니다.`
     : `이번 진단에서는 ${exam.nQ}문항 중 <b>${c}문항</b>을 맞혀 정답률 <b>${pct}%</b>입니다.`;
-  let s2; if(aw.inA)s2=`현재 <b>${aw.name}</b> 수준`+(aw.reach&&aw.nextTier?`이며, <b>${aw.nextTier}</b>까지 ${aw.gap}문항 차이로 근접해 있습니다.`:`입니다.`);
+  let s2; if(isPractice(exam)) s2=`연습 회차라 수상 기준은 적용하지 않습니다.`;
+  else if(aw.inA)s2=`현재 <b>${aw.name}</b> 수준`+(aw.reach&&aw.nextTier?`이며, <b>${aw.nextTier}</b>까지 ${aw.gap}문항 차이로 근접해 있습니다.`:`입니다.`);
   else s2=`아직 수상권에는 못 들었으나, 약점 보완으로 진입을 노릴 수 있는 단계입니다.`;
-  const s3=`${strong.length?`강점은 <b>${strong.join(', ')}</b> 영역`:`강점 영역은 아직 형성 중`}이고, ${weak.length?`보완이 필요한 영역은 <b style="color:var(--ms)">${weak.join(', ')}</b>`:`전 영역이 고르게 양호`}입니다.`;
+  /* ⚠ 판정할 수 있는 영역(두 문항 이상)이 **하나도 없으면** «약한 영역이 없다» 가
+     아니라 «잴 수 없다» 다. 예전에는 그것을 «전 영역이 고르게 양호» 로 읽어,
+     10문항 중 2개를 맞힌 재도전에 «심화로 사고력을 확장하라» 가 나갔다. */
+  const nJudge=Object.keys(ds).length;
+  const s3=!nJudge
+    ? `이번 시험은 영역마다 문항이 한두 개뿐이라 영역별 강·약점은 판정하지 않았습니다.`
+    : `${strong.length?`강점은 <b>${strong.join(', ')}</b> 영역`:`강점 영역은 아직 형성 중`}이고, ${weak.length?`보완이 필요한 영역은 <b style="color:var(--ms)">${weak.join(', ')}</b>`:`판정한 영역은 모두 70% 이상입니다`}.`;
   const hist=[];
   hist.push.apply(hist, histOf(nm));
   let s4;
@@ -4947,7 +4991,9 @@ function narrativeSec(exam,sel){
   } else if(nm)s4=`이번이 첫 진단으로, 앞으로의 성장을 가늠할 <b>기준선</b>이 됩니다.`;
   else s4=`이름을 입력해 응시하면 다음 진단부터 성장 변화가 함께 기록됩니다.`;
   const topWeak=weak[0];
-  const s5=topWeak?`다음 단계로는 <b>${topWeak}</b> 영역을 우선 보완하고, 약한 개념을 간격을 두고 재확인하길 권합니다.`:`현재 수준을 유지하며 심화 문항으로 사고력을 확장하길 권합니다.`;
+  const s5=topWeak?`다음 단계로는 <b>${topWeak}</b> 영역을 우선 보완하고, 약한 개념을 간격을 두고 재확인하길 권합니다.`
+    :(nJudge && pct>=80 ? `현재 수준을 유지하며 심화 문항으로 사고력을 확장하길 권합니다.`
+      : `틀린 문항의 개념을 아래 오답정리로 하나씩 다시 잡고, 같은 개념 문항으로 확인하길 권합니다.`);
   return `<div class="sec" style="border-left:3px solid var(--teal)">${secH('한눈에 보는 진단')}
    <div style="font-size:14px;line-height:1.85">${s1} ${s2} ${s3} ${s4} ${s5}</div>
   </div>`;
@@ -6331,12 +6377,39 @@ function oneStepSec(exam, sel, cs, wrong){
   }catch(e){ return ''; }
 }
 /* 그 한 문항의 오답정리 카드로 내려간다. 없으면 오답정리 첫머리로 간다 —
-   아무 데도 안 가는 단추가 가장 나쁘다. */
+   아무 데도 안 가는 단추가 가장 나쁘다. 2·3일차는 접혀 있으니 먼저 편다. */
 function scrollToWrong(q){
   try{
     var el = document.querySelector('[data-wbq="'+q+'"]') || document.getElementById('wrongbook');
+    var d = el && el.closest ? el.closest('details') : null; if(d) d.open=true;
     if(el) el.scrollIntoView({behavior:'smooth', block:'start'});
   }catch(e){}
+}
+/* ── 위에서 바로 건너가는 줄 (2026-12-10 점검 exam-student-6) ───────────────
+   성적표가 휴대폰 27~67화면이고, 학생이 실제로 손대는 자리(오답정리·해설·재도전·
+   Word)는 맨 끝에 있었다. 맨 위에서 한 번에 건너간다. */
+function jumpTo(id){
+  try{ var el=document.getElementById(id); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){}
+  return false;
+}
+function jumpBar(exam,wrong){
+  var b=[];
+  if((wrong||[]).length) b.push(['wrongbook','오답정리 '+wrong.length+'문항']);
+  b.push(['materials','시험지 · 해설']);
+  if(!exam.retry && (wrong||[]).length>=3) b.push(['retryBig','즉시 재도전']);
+  b.push(['repTools','Word 저장']);
+  return '<nav class="jumpbar" aria-label="바로가기" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px">'
+    +b.map(function(x){ return '<a href="#" onclick="return jumpTo(\''+x[0]+'\')" style="padding:5px 10px;border:1px solid var(--line);border-radius:999px;font-size:12.5px;color:var(--teal);text-decoration:none;background:#fff">'+esc(x[1])+' ↓</a>'; }).join('')
+    +'</nav>';
+}
+/* 인쇄를 둘로 — 요약만(오답정리 부록 빼고) · 오답정리까지. 부록까지 다 뽑으면
+   오답 33문항 학생은 88쪽이었다. */
+function printSummary(){
+  document.body.classList.add('printsum');
+  var off=function(){ document.body.classList.remove('printsum'); window.removeEventListener('afterprint',off); };
+  window.addEventListener('afterprint',off);
+  try{ window.print(); }catch(e){ off(); }
+  setTimeout(off, 120000);
 }
 /* 취약한 순서로 영역 이름을 늘어놓는다(선생님 결정 #23).
    `finalWeakArea` 는 **하나만** 돌려주는데, 목차에서는 몇 개가 필요하다.
@@ -6432,7 +6505,8 @@ function finalHero(nm, exam, correct, total, W, pct){
     // 석차는 맨 위에서 바로 보여야 하는 숫자다. 아래 '점수 분포 속 나의 위치'
     // 와 같은 식으로 센다(동점자는 같은 등수).
     var rk='';
-    try{ var cs0=cohortStats(exam), rp0=rankPool(exam,cs0), ry0=rankPoolYear(exam,cs0);
+    if(isPractice(exam)) kick='연습 회차입니다. 틀린 개념을 아래 오답정리로 다시 잡는 것이 목표입니다.';
+    if(!isPractice(exam)) try{ var cs0=cohortStats(exam), rp0=rankPool(exam,cs0), ry0=rankPoolYear(exam,cs0);
       if(rp0.ready) rk='<div class="fhds"><b>'+rankIn(rp0.pool,correct)+'/'+rp0.N+'</b><span>연도누적 총석차</span></div>';
       if(ry0.ready) rk+='<div class="fhds"><b>'+rankIn(ry0.pool,correct)+'/'+ry0.N+'</b><span>'+ry0.year+'년 반석차</span></div>';
     }catch(e){}
@@ -6451,6 +6525,13 @@ function finalHero(nm, exam, correct, total, W, pct){
 
          숨기는 게 아니다. 자리를 바꾸는 것이다 — 판정은 그대로 적혀 있다. */
     var below = !a.inA;
+    if(isPractice(exam)) return '<div class="fhero"><div class="fhero__ey">연습 결과</div>'
+      +'<div class="fhero__head fhero__head--lead">'+kick+'</div>'
+      +'<div class="fhero__stats">'
+      +'<div class="fhds"><b>'+correct+'/'+total+'</b><span>맞은 개수</span></div>'
+      +'<div class="fhds"><b>'+pct+'%</b><span>정답률</span></div>'
+      +'<div class="fhds"><b>'+nT+'개</b><span>틀린 유형 (같은 유형은 하나)</span></div>'
+      +'</div></div>';
     return '<div class="fhero"><div class="fhero__ey">핵심 진단</div>'
       +(below
         ? '<div class="fhero__now">현재 '+a.name+'</div>'
@@ -6467,9 +6548,10 @@ function finalHero(nm, exam, correct, total, W, pct){
       +(_rs.pen?'<div class="fhds"><b>'+_rs.wrongAns+'개</b><span>오답 · −'+_rs.pen+'점씩</span></div>'
               +'<div class="fhds"><b>'+(total-correct-_rs.wrongAns)+'개</b><span>무응답 · 0점</span></div>':'')
       +'<div class="fhds"><b>'+pct+'%</b><span>정답률</span></div>'
-      +'<div class="fhds"><b>'+nT+'개</b><span>틀린 유형</span></div>'
+      /* 오답 문항 수와 다를 수 있다 — 같은 유형을 두 번 틀리면 한 번으로 센다. */
+      +'<div class="fhds" title="같은 유형을 여러 번 틀리면 한 번으로 셉니다"><b>'+nT+'개</b><span>틀린 유형 (같은 유형은 하나)</span></div>'
       +rk
-      +(a.inA&&a.idx>0?'<div class="fhds"><b>'+a.gap+'문항</b><span>'+a.nextTier+'까지</span></div>':'')
+      +(!isPractice(exam)&&a.inA&&a.idx>0?'<div class="fhds"><b>'+a.gap+'문항</b><span>'+a.nextTier+'까지</span></div>':'')
       +'</div></div>';
   }catch(e){ return awardCard(W, effCut(exam)); }
 }
@@ -6568,8 +6650,11 @@ function closingSecFinal(nm, exam, correct, total, W, pct){
     /* 이름을 모르면 사람을 주어로 삼지 않는다(B14) — 지어낸 호칭 대신
        문장을 사실 쪽으로 돌린다. `docs/성적표를-읽는-사람.md` 6절. */
     var who=nm?esc(nm)+' 학생은':'결과는';
-    var p1='이번 진단은 <b>'+esc(exam.title)+'</b> 기출 전 범위를 대상으로 했습니다. '+who+' <b>'+correct+'점/'+total+'문항</b>(정답률 '+pct+'%)으로 <b>'+esc(a.name)+'</b> 위치이며, '
-      +(a.inA&&a.idx>0?('다음 등급('+a.nextTier+')까지 <b>'+a.gap+'문항</b>이 남았습니다.'):a.idx===0?'최고 등급을 확보했습니다.':'수상권 진입이 다음 목표입니다.');
+    /* «27점/60문항» 은 맨 위 원점수(52/180)와 단위가 달랐다 — 맞은 개수로 적는다. */
+    var p1=isPractice(exam)
+      ? ('이번 시험은 <b>'+esc(reportTitle(exam))+'</b> 연습입니다. '+who+' <b>'+total+'문항 중 '+correct+'문항</b>(정답률 '+pct+'%)을 맞혔습니다.')
+      : ('이번 진단은 <b>'+esc(exam.title)+'</b> 기출 전 범위를 대상으로 했습니다. '+who+' <b>'+total+'문항 중 '+correct+'문항</b>(정답률 '+pct+'%)을 맞혀 <b>'+esc(a.name)+'</b> 위치이며, '
+      +(a.inA&&a.idx>0?('다음 등급('+a.nextTier+')까지 <b>'+a.gap+'문항</b>이 남았습니다.'):a.idx===0?'최고 등급을 확보했습니다.':'수상권 진입이 다음 목표입니다.'));
     var p2=(weak?('보완의 중심은 <b>'+esc(weak)+'</b> 영역입니다. '):'')
       +'위 약점별 학습 처방의 순서대로, 오답 문항을 개념 강의와 함께 복구한 뒤 같은 유형의 변형 문항으로 확인하는 사이클을 권합니다.';
     var p3='기출 진단은 한 번의 점수보다 <b>등급 경계에서의 회복력</b>을 보는 시험입니다. 다음 응시에서 오늘의 오답 유형이 몇 개나 사라졌는지가 진짜 성장 지표입니다. 끝까지 책임지고 함께 끌어올리겠습니다.';
@@ -7032,18 +7117,40 @@ document.addEventListener('toggle',function(e){
   var t=e.target;
   if(t&&t.classList&&t.classList.contains('wb-more')&&t.open) loadMore(t);
 },true);
-/* 원문 크롭을 누르면 화면 가득 키워 보여 준다 — 닫기는 아무 데나 누르거나 Esc. */
+/* ==ZOOM-SHARED-BEGIN== */
+/* ── 문항 그림 크게 보기 (2026-12-10 점검 exam-student-8) ──────────────────
+   크롭은 폭 955px 이다. 휴대폰 카드(336px)에서는 그림 속 글자가 7px 쯤이 되고,
+   예전 확대 창은 화면 폭에 맞춰 358px 까지만 커졌다(6%). 두 손가락으로 벌리면
+   답안칸이 화면 밖으로 나간다 — PDF 를 크롭으로 바꾼 까닭이 그것이었다.
+   이제는 **원래 크기로** 띄우고 창 안에서 손가락으로 밀어 본다(그림 폭 그대로).
+   [화면에 맞추기] 로 바꿔 볼 수 있다. 닫기는 ✕ · 바깥 · Esc. */
+function openZoom(src, alt){
+  var box=document.createElement('div'); box.className='zoombox';
+  box.setAttribute('role','dialog'); box.setAttribute('aria-label','문항 그림 크게 보기');
+  box.innerHTML='<div class="zoombox__bar"><span>원래 크기 · 손가락으로 밀어 보세요</span>'
+    +'<span><button type="button" data-zfit>화면에 맞추기</button> <button type="button" data-zx aria-label="닫기">닫기 ✕</button></span></div>'
+    +'<div class="zoombox__sc"></div>';
+  var im=document.createElement('img'); im.src=src; im.alt=alt||'';
+  box.querySelector('.zoombox__sc').appendChild(im);
+  var close=function(){ box.remove(); document.removeEventListener('keydown',esc); };
+  var esc=function(ev){ if(ev.key==='Escape') close(); };
+  box.querySelector('[data-zx]').onclick=close;
+  box.querySelector('[data-zfit]').onclick=function(){
+    var on=box.classList.toggle('fit');
+    this.textContent=on?'원래 크기로':'화면에 맞추기';
+    box.querySelector('.zoombox__bar span').textContent=on?'화면에 맞춘 크기':'원래 크기 · 손가락으로 밀어 보세요';
+  };
+  box.addEventListener('click',function(ev){ if(ev.target===box||ev.target.classList.contains('zoombox__sc')) close(); });
+  document.addEventListener('keydown',esc);
+  document.body.appendChild(box);
+  return box;
+}
+/* ==ZOOM-SHARED-END== */
+/* 원문 크롭을 누르면 원래 크기로 띄운다(openZoom). */
 document.addEventListener('click',function(e){
   var t=e.target;
   if(!(t&&t.classList&&t.classList.contains('wb-qimage')&&t.src)) return;
-  var box=document.createElement('div'); box.className='wb-lightbox';
-  var im=document.createElement('img'); im.src=t.src; im.alt=t.alt||'';
-  box.appendChild(im);
-  box.addEventListener('click',function(){ box.remove(); });
-  document.addEventListener('keydown',function esc(ev){
-    if(ev.key==='Escape'){ box.remove(); document.removeEventListener('keydown',esc); }
-  });
-  document.body.appendChild(box);
+  openZoom(t.src, t.alt);
 });
 async function hydrateWrongbook(exam,wrong){
   var root=document.getElementById('wrongbook'); if(!root)return;
@@ -7078,16 +7185,22 @@ async function hydrateWrongbook(exam,wrong){
      스스로 못 세고, 못 세면 그날 그만둔다. 여덟 아래면 안 나눈다. */
   var bands=dayBands(list.length);
   var LAB=['1일차 · 오늘 여기까지','2일차','3일차'];
-  cards.innerHTML=list.map(function(w,i){
+  /* 2·3일차는 **접어 둔다**(2026-12-10 점검 exam-student-6). 띠만 붙이고 다 펼쳐
+     두니 «오늘 여기까지» 가 길이를 하나도 못 줄였다. 띠를 누르면 펴진다.
+     인쇄할 때는 beforeprint 가 모두 펴고, Word 는 화면과 따로 짓는다. */
+  var groups=[[],[],[]];
+  list.forEach(function(w,i){
     var co=(optOK&&cs.qopt[w.q-1])?{opt:cs.qopt[w.q-1],qp:(cs.qp?cs.qp[w.q-1]:null),N:cs.N}:null;
     var qpv=(qpOnly&&cs.qp[w.q-1]!=null)?cs.qp[w.q-1]:null;
-    var band='';
-    if(bands){
-      var d = i===0 ? 0 : (i===bands[0] ? 1 : (i===bands[1] ? 2 : -1));
-      if(d>=0) band='<div class="wb-band"><span>'+LAB[d]+'</span></div>';
-    }
-    return band+wbCardHTML(exam,w,answers[String(w.q)]||{},analogues[String(w.q)]||[],co,qpv);
-  }).join('');
+    var d = !bands ? 0 : (i<bands[0] ? 0 : (i<bands[1] ? 1 : 2));
+    groups[d].push(wbCardHTML(exam,w,answers[String(w.q)]||{},analogues[String(w.q)]||[],co,qpv));
+  });
+  cards.innerHTML=(bands?'<div class="wb-band"><span>'+LAB[0]+'</span></div>':'')+groups[0].join('')
+    +[1,2].map(function(d){
+      if(!groups[d].length) return '';
+      return '<details class="wb-day" data-day="'+(d+1)+'"><summary class="wb-band"><span>'+LAB[d]+' · '+groups[d].length
+        +'문항 — 눌러서 펴기</span></summary>'+groups[d].join('')+'</details>';
+    }).join('');
   redoneProgress(exam);
   var loading=root.querySelector('[data-wb-loading]'); if(loading) loading.remove();
   warmOffline(exam,wrong);
@@ -7193,11 +7306,12 @@ function scoreAuto(again){
   app.innerHTML=`${window.__sharedReport?'':'<button class="back" onclick="renderList()">‹ 시험 목록</button>'}
    ${submitBannerHTML(nm)}
    <div id="repPDF">
-   <h2 class="serif" style="margin:6px 0 2px;font-size:20px">${esc(cur.title)} · 성적표</h2>
+   <h2 class="serif" style="margin:6px 0 2px;font-size:20px">${esc(reportTitle(cur))} · 성적표</h2>
    ${window.__sharedReport?'':`<div class="toolbar teacher-next" style="justify-content:flex-end;margin:10px 0 14px"><button class="btn" onclick="nextStudent()">다음 학생 채점 ▶</button><button class="btn ghost sm" onclick="openExam('${cur.id}')">다시 채점</button></div>`}
    ${nm?`<div class="muted">${esc(nm)}${sch?' · '+esc(sch):''}${grd?' · '+esc(grd)+'학년':''}${window.__gradedOn?` · 채점 ${window.__gradedOn}`:''}</div>`:''}
    ${finalHero(nm,cur,correct,total,W,pct)}
    ${nextGuideCta(nm,cur,wrong)}
+   ${jumpBar(cur,wrong)}
    ${narrativeSec(cur,sel)}
    ${parentNoteFinal(nm,cur,correct,total,W,pct)}
    ${learnerTypeSec(cur,sel,cs,correct,total)}
@@ -7229,14 +7343,14 @@ function scoreAuto(again){
    ${tableSec(cur,sel)}
    ${closingSecFinal(nm,cur,correct,total,W,pct)}
    ${methodSec(cur)}
-   ${wrongbookShell(cur,wrong)}
-   ${/* 틀린 문항을 짚어 준 **바로 뒤**에 문제지와 해설을 둔다. 학생이
-        "이 문항 뭐였지" 하는 자리가 여기다 — 화면 맨 밑 단추 줄까지
-        내려가서 찾을 일이 아니다. */''}
-   <div class="sec"><h3>시험지 · 해설 내려받기</h3>
+   ${/* ⚠ 문제지·해설과 «즉시 재도전» 을 부록 **앞**으로 옮겼다(2026-12-10 점검
+        exam-student-6). 부록 오답정리가 휴대폰 44,000px(전체의 80%)라, 그 뒤에
+        있던 두 카드는 66번째 화면에 묻혀 있었다. 위 바로가기 줄에서도 건너온다. */''}
+   <div class="sec" id="materials"><h3>시험지 · 해설 내려받기</h3>
      <p class="muted" style="margin:2px 0 8px">틀린 문항을 문제지에서 다시 읽고, 해설로 확인하세요.</p>
      ${examMaterialsHTML(cur)}</div>
    ${retrySec(cur,wrong)}
+   ${wrongbookShell(cur,wrong)}
    ${nextStudentSec(cur)}
    </div>
    ${/* ⚠ `공유용 HTML 저장` 은 **선생님 단추**다. 학부모는 이미 받은 사람이라
@@ -7244,10 +7358,11 @@ function scoreAuto(again){
         Word 저장과 미니 시험지는 남긴다 — 학부모가 실제로 쓰는 것들이다
         (선생님 확인: 학생은 화면과 워드파일을 둘 다 쓴다).
         `#r=` 로 열렸을 때만 뺀다 — 선생님 화면은 그대로다. */''}
-   <div class="toolbar"><button class="btn" onclick="downloadReportDOCX()">📝 성적표 Word 저장 ↓</button>${window.__sharedReport?'':'<button class="btn sm" onclick="copyReportLink()">성적표 링크 복사 ⧉</button>'}<button class="btn ghost sm" onclick="printRetest()">동형 미니 시험지 인쇄 🖨</button>${window.__sharedReport?'':`<a class="btn ghost sm" href="weak60.html?name=${encodeURIComponent(nm||'')}" style="text-decoration:none">📘 약점 극복 60제 만들기 →</a>`}${window.__sharedReport?'':'<button class="btn ghost sm" onclick="exportReportHTML()">공유용 HTML 저장 ↓</button>'}
+   <div class="toolbar" id="repTools"><button class="btn" onclick="downloadReportDOCX()">📝 성적표 Word 저장 ↓</button>${window.__sharedReport?'':'<button class="btn sm" onclick="copyReportLink()">성적표 링크 복사 ⧉</button>'}<button class="btn ghost sm" onclick="printRetest()">동형 미니 시험지 인쇄 🖨</button>${window.__sharedReport?'':`<a class="btn ghost sm" href="weak60.html?name=${encodeURIComponent(nm||'')}" style="text-decoration:none">📘 약점 극복 60제 만들기 →</a>`}${window.__sharedReport?'':'<button class="btn ghost sm" onclick="exportReportHTML()">공유용 HTML 저장 ↓</button>'}
      ${/* 해설 링크는 위 「시험지 · 해설 내려받기」 칸으로 옮겼다(2026-08-13).
           두 자리에 같은 링크가 있으면 한쪽만 고쳤을 때 갈린다. */''}
-     <button class="btn ghost sm" onclick="window.print()">인쇄</button>
+     <button class="btn ghost sm" onclick="printSummary()">인쇄 · 요약만</button>
+     <button class="btn ghost sm" onclick="window.print()">인쇄 · 오답정리까지</button>
      ${fShared?'':`<button class="btn sm" onclick="nextStudent()">다음 학생 채점 ▶</button>
      <button class="btn ghost sm" onclick="openExam('${cur.id}')">다시 채점</button>`}</div>`;
   window.__wbPromise=hydrateWrongbook(cur,wrong).then(function(r){ wbAutoPool(); return r; });

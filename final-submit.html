@@ -82,6 +82,15 @@ footer{margin-top:26px;text-align:center;font-size:11.5px;color:var(--muted)}
 a.pdf{display:inline-flex;align-items:center;gap:6px;color:var(--teal);font-weight:600;text-decoration:none;font-size:14px}
 .assets{display:flex;flex-wrap:wrap;gap:14px;margin:8px 0 2px;padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--cream)}
 .assets a.pdf{font-size:13.5px}
+/* 문항 그림 크게 보기 — 원래 크기로 띄우고 창 안에서 밀어 본다(openZoom) */
+.zoombox{position:fixed;inset:0;background:rgba(10,12,16,.9);z-index:999;display:flex;flex-direction:column}
+.zoombox__bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;color:#fff;font-size:13px}
+.zoombox__bar button{border:0;border-radius:8px;padding:6px 10px;background:#fff;color:#23201b;font-size:12.5px;font-weight:700;cursor:pointer}
+.zoombox__sc{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:0 8px 18px;touch-action:pan-x pan-y pinch-zoom}
+.zoombox__sc img{display:block;max-width:none;width:auto;height:auto;background:#fff;border-radius:6px;margin:0 auto}
+.zoombox.fit .zoombox__sc img{max-width:100%}
+@media print{.zoombox{display:none}}
+.cropzoom{cursor:zoom-in}
 </style>
 <div class="wrap" id="app"></div>
 <script>
@@ -527,7 +536,7 @@ function cropsPanel(exam){
       src='crops/'+esc(m.e)+'/'+(+m.q)+'.png'+(sr?('?v='+sr):'');
     } else src='crops/'+esc(exam.id)+'/'+q+'.png'+(exam.rev>1?('?v='+exam.rev):'');
     rows+='<div class="cropq"><div class="cropq__n">'+q+'번</div>'
-      +'<img loading="lazy" src="'+src+'" alt="'+q+'번 문항"></div>';
+      +'<img loading="lazy" class="cropzoom" src="'+src+'" alt="'+q+'번 문항" title="누르면 크게 봅니다"></div>';
   }
   return '<div class="card pdfcard" id="pdfcard">'
     +'<div class="pdfbar"><label>📝 시험지 · 먼저 풀어 보세요</label>'
@@ -541,6 +550,42 @@ function cropsPanel(exam){
     +'</div>';
 }
 
+/* ==ZOOM-SHARED-BEGIN== */
+/* ── 문항 그림 크게 보기 (2026-12-10 점검 exam-student-8) ──────────────────
+   크롭은 폭 955px 이다. 휴대폰 카드(336px)에서는 그림 속 글자가 7px 쯤이 되고,
+   예전 확대 창은 화면 폭에 맞춰 358px 까지만 커졌다(6%). 두 손가락으로 벌리면
+   답안칸이 화면 밖으로 나간다 — PDF 를 크롭으로 바꾼 까닭이 그것이었다.
+   이제는 **원래 크기로** 띄우고 창 안에서 손가락으로 밀어 본다(그림 폭 그대로).
+   [화면에 맞추기] 로 바꿔 볼 수 있다. 닫기는 ✕ · 바깥 · Esc. */
+function openZoom(src, alt){
+  var box=document.createElement('div'); box.className='zoombox';
+  box.setAttribute('role','dialog'); box.setAttribute('aria-label','문항 그림 크게 보기');
+  box.innerHTML='<div class="zoombox__bar"><span>원래 크기 · 손가락으로 밀어 보세요</span>'
+    +'<span><button type="button" data-zfit>화면에 맞추기</button> <button type="button" data-zx aria-label="닫기">닫기 ✕</button></span></div>'
+    +'<div class="zoombox__sc"></div>';
+  var im=document.createElement('img'); im.src=src; im.alt=alt||'';
+  box.querySelector('.zoombox__sc').appendChild(im);
+  var close=function(){ box.remove(); document.removeEventListener('keydown',esc); };
+  var esc=function(ev){ if(ev.key==='Escape') close(); };
+  box.querySelector('[data-zx]').onclick=close;
+  box.querySelector('[data-zfit]').onclick=function(){
+    var on=box.classList.toggle('fit');
+    this.textContent=on?'원래 크기로':'화면에 맞추기';
+    box.querySelector('.zoombox__bar span').textContent=on?'화면에 맞춘 크기':'원래 크기 · 손가락으로 밀어 보세요';
+  };
+  box.addEventListener('click',function(ev){ if(ev.target===box||ev.target.classList.contains('zoombox__sc')) close(); });
+  document.addEventListener('keydown',esc);
+  document.body.appendChild(box);
+  return box;
+}
+/* ==ZOOM-SHARED-END== */
+/* 시험지 크롭도 누르면 원래 크기로 본다 — 예전에는 확대가 아예 없었다. 두 손가락으로
+   벌리면 답안칸이 화면 밖으로 나갔다. */
+document.addEventListener('click',function(e){
+  var t=e.target;
+  if(!(t&&t.classList&&t.classList.contains('cropzoom')&&t.src)) return;
+  openZoom(t.src, t.alt);
+});
 /* 문제지 PDF 뷰어(있을 때만). 데스크톱은 인라인, 모바일은 '전체 화면으로 열기'로 네이티브 뷰어 */
 function problemPanel(exam){
   if(!exam.pdf) return '';

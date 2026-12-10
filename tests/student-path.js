@@ -203,6 +203,28 @@ const EXAM = 'hwol-2018';   // 전국 공식 정답률(rate)이 실려 있는 �
     [].slice.call(document.querySelectorAll('.wb-band')).map(e => e.textContent.trim()));
   chk('사흘로 나뉜다', bands.length === 3, bands.join(' · ') || '(안 나뉨)');
   chk('첫 띠가 «오늘 여기까지» 를 말한다', /오늘/.test(bands[0] || ''), bands[0] || '');
+  /* 2026-12-10 점검 exam-student-6 — 띠만 붙이고 다 펼쳐 두면 길이가 안 준다. */
+  const fold = await p.evaluate(() => {
+    const ds = [].slice.call(document.querySelectorAll('details.wb-day'));
+    const nos = [].slice.call(document.querySelectorAll('#repPDF .sec__no')).map(e => +e.textContent);
+    return { n: ds.length, closed: ds.every(d => !d.open),
+             inside: ds.reduce((a, d) => a + d.querySelectorAll('.wb-card').length, 0),
+             nos: nos, jump: document.querySelectorAll('.jumpbar a').length,
+             matBefore: (() => { const m = document.getElementById('materials'), w = document.getElementById('wrongbook');
+               return !!(m && w && (w.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_PRECEDING)); })() };
+  });
+  chk('2·3일차는 접혀 있다', fold.n === 2 && fold.closed, fold.n + '개 · 닫힘 ' + fold.closed);
+  chk('접힌 자리에도 카드가 다 들어 있다(인쇄 때 펴진다)', fold.inside > 0, fold.inside + '장');
+  chk('절 번호가 건너뛰지 않는다(접힌 절은 번호를 안 쓴다)',
+      fold.nos.every((v, i) => v === i + 1), fold.nos.join(','));
+  chk('맨 위에 바로가기 줄이 있다', fold.jump >= 3, fold.jump + '개');
+  chk('시험지·해설이 부록 앞에 있다', fold.matBefore, true);
+  const opened = await p.evaluate(() => {
+    const h = document.querySelector('details.wb-day [data-wbq]'); if (!h) return 'no-card';
+    scrollToWrong(Number(h.getAttribute('data-wbq')));
+    return h.closest('details').open;
+  });
+  chk('«N번으로» 가 접힌 날의 카드를 펴고 간다', opened === true, String(opened));
 
   /* ── #20 다시 풀었음 ───────────────────────────────────────────── */
   console.log('\n── #20 스스로 세는 자리 ──');
@@ -275,6 +297,35 @@ const EXAM = 'hwol-2018';   // 전국 공식 정답률(rate)이 실려 있는 �
   /* 목차의 차례는 개념이 쌓이는 차례다. 뒤섞으면 다음에 열었을 때 길을 잃는다. */
   chk('목차 자체는 안 뒤섞는다', idx.areas === 16, idx.areas + '개 영역 그대로');
   if (np) await np.close();
+
+  /* ── 연습 회차(즉석 재도전·학생별 파이널)는 연습 결과로 말한다 (2026-12-10 점검 exam-student-5) ──
+     모집단이 구조상 한 명인데 «총석차 1/1 · 백분위 50», «안정 숙련형», «기출 전 범위»,
+     «입상 가능성» 이 나갔다. 10문항 중 2개를 맞혀도 «전 영역이 고르게 양호» 였다. */
+  console.log('\n── 연습 회차 ──');
+  const pr = await p.evaluate((id) => {
+    const base = FINAL_EXAMS.find(e => e.id === id);
+    const keep = [], seen = {};
+    for (let q = 1; q <= base.nQ && keep.length < 10; q++) {
+      const a = base.area[q - 1]; if (seen[a]) continue; seen[a] = 1; keep.push(q);
+    }
+    const ex = { id: 's000000000z9-r1', title: '즉석 재도전 ' + keep.length + '제 · s000000000z9', group: '파이널',
+      hidden: true, retry: true, nQ: keep.length, mode: 'auto', cut: [0, 1, 2, 3, 4],
+      key: keep.map(q => base.key[q - 1]), miss: [], area: keep.map(q => base.area[q - 1]),
+      type: keep.map(q => base.type[q - 1]), srcmap: keep.map(q => ({ e: id, q: q })), short: '즉시 재도전', };
+    STUDENT_FINALS.push(ex);
+    openExam(ex.id);
+    document.getElementById('nm').value = '가짜연습';
+    for (let q = 1; q <= ex.nQ; q++) setAns(q, q <= 2 ? ex.key[q - 1] : (ex.key[q - 1] % 4) + 1);
+    scoreAuto();
+    const t = (document.getElementById('repPDF') || {}).innerText || '';
+    return { t: t, h2: (document.querySelector('#repPDF h2') || {}).textContent || '' };
+  }, EXAM);
+  for (const [what, re] of [['총석차', /총석차/], ['백분위', /백분위 \d/], ['학습 유형', /안정 숙련형|기초 정착형|영역 편차형/],
+                            ['«기출 전 범위»', /기출 전 범위/], ['입상 가능성', /입상 가능성/], ['«고르게 양호»', /고르게 양호/],
+                            ['«심화로 확장»', /심화 문항으로 사고력/]]) {
+    chk('연습 회차에 ' + what + ' 이(가) 안 나온다', !re.test(pr.t), (pr.t.match(re) || [''])[0]);
+  }
+  chk('연습 회차 제목에 학생 코드가 안 보인다', !/s000000000z9/.test(pr.h2), pr.h2.trim());
 
   console.log('\n' + (errs.length ? 'JS 오류: ' + errs.slice(0, 3).join(' | ') : 'JS 오류 없음'));
   if (errs.length) fail++;

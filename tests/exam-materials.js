@@ -171,9 +171,12 @@ const byId = id => EXAMS.filter(e => e.id === id)[0];
       links: a ? [].map.call(a.querySelectorAll('a'), x => x.getAttribute('href')) : [],
       /* 같은 링크가 두 자리에 있으면 한쪽만 고쳤을 때 갈린다. */
       alsoInToolbar: tb ? tb.querySelectorAll('a.pdf').length : -1,
-      /* 틀린 문항을 짚어 준 **뒤**에 있어야 «이 문항 뭐였지» 에 답이 된다. */
-      afterWrongbook: !!(a && wb &&
-        (wb.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0),
+      /* 예전 규칙은 «오답정리 **뒤**» 였다. 그런데 부록 오답정리가 휴대폰 44,000px
+         라 그 뒤의 이 칸은 66번째 화면에 묻혔다(2026-12-10 점검 exam-student-6).
+         이제 부록 **앞**에 두고, 맨 위 바로가기 줄에서도 건너온다. */
+      beforeWrongbook: !!(a && wb &&
+        (wb.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_PRECEDING) !== 0),
+      jump: !!document.querySelector('.jumpbar a[onclick*="materials"]'),
     };
   });
   chk('문제지 PDF 가 성적표에 있다', rep.links.some(h => /-problem\.pdf$/.test(h)),
@@ -181,7 +184,8 @@ const byId = id => EXAMS.filter(e => e.id === id)[0];
   chk('공식 정답 PDF 가 있다', rep.links.some(h => /-answer\.pdf$/.test(h)));
   chk('문제편·해설편 PDF 가 있다', rep.links.some(h => /solution-book/.test(h)));
   chk('해설 쪽으로 가는 길이 있다', rep.links.some(h => /^sol-final-/.test(h)));
-  chk('오답정리 **뒤**에 있다', rep.afterWrongbook === true);
+  chk('부록 오답정리 **앞**에 있다(맨 끝에 묻히지 않는다)', rep.beforeWrongbook === true);
+  chk('맨 위 바로가기 줄에서 건너올 수 있다', rep.jump === true);
   chk('아래 단추 줄에 같은 링크가 안 남았다', rep.alsoInToolbar === 0,
     rep.alsoInToolbar + '개');
 

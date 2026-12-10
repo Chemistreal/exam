@@ -24,7 +24,7 @@ const B = fs.readFileSync(path.join(ROOT, 'final-submit.html'), 'utf8');
    (examSolLabel·examMaterialsHTML 은 2026-08-13 에 붙었다 — 시험을 본 뒤
     문제지·해설을 주는 자리다) */
 const FN = ['finalPenalty', 'finalRawScore', 'percentile', 'award', 'hashStrFinal',
-  'examSolLabel', 'examMaterialsHTML'];
+  'examSolLabel', 'examMaterialsHTML', 'openZoom'];
 const CO = ['RX', 'RXMAP', 'TIERS', 'accSet', 'okq', 'SHEET_ENDPOINT'];
 
 function grabFn(src, n) {
