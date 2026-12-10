@@ -17,7 +17,7 @@ GitHub 판은 걸음(step)을 한 줄로 세운다. 한 걸음이 실패하면 *
 
 무엇을 보나 (`--check`)
 -----------------------
-  ① 검사 판(tests.yml · docs.yml)의 job 마다, 첫 걸음(checkout) 뒤의 모든
+  ① 검사 판(tests.yml · docs.yml · KMChC 의 engine-sync.yml)의 job 마다, 첫 걸음(checkout) 뒤의 모든
      걸음에 `if: ${{ !cancelled() }}` (또는 `always()`) 가 붙어 있는가.
      새 걸음을 붙이면서 이 줄을 빠뜨리면 여기서 걸린다.
   ② job 마다 맨 끝에 «결과 요약» 걸음(`ci_steps.py --summary`)이 있는가.
@@ -51,9 +51,10 @@ WFDIR = os.path.join(ROOT, '.github', 'workflows')
 
 # 걸음이 독립인 판. 배포(deploy-apps-script)·창구 점검(health)은 앞 걸음의
 # 결과를 받아 다음 걸음이 움직이므로 «앞이 실패하면 멈춘다» 가 맞다 — 여기 안 넣는다.
-CHECK_FLOWS = ['tests.yml', 'docs.yml']
+CHECK_FLOWS = ['tests.yml', 'docs.yml', 'engine-sync.yml']   # exam · DT · KMChC 의 검사 판
 
-UNMASK = re.compile(r'^\s+if:\s*\$\{\{\s*(!cancelled\(\)|always\(\))')
+# 앞이 실패해도 도는 조건. failure() 는 «실패했을 때만» 도는 뒷정리(스크린샷 올리기)라 이것도 된다.
+UNMASK = re.compile(r'^\s+if:.*(!cancelled\(\)|always\(\)|failure\(\))')
 STEP = re.compile(r'^      - (name|uses):\s*(.*)$')
 JOB = re.compile(r'^  ([A-Za-z_][\w-]*):\s*$')
 

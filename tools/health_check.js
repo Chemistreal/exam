@@ -141,7 +141,7 @@ function backupSignal(names, latest, now) {
    같은 이름의 자가 저장소마다 따로 고쳐져 한쪽에만 들어간 고침이 있었다(ci_deps).
    글자까지 같아야 하는 자들을 매일 한 번 DT · KMChC 의 공개 사본과 견준다. 갈리면
    노란 줄만 남긴다(메일은 안 간다) — 고장이 아니라 «맞춰 둘 것» 이다. */
-const SHARED_TOOLS = ['ci_deps.py', 'font_block.py', 'input_labels.py', 'js_syntax.py'];
+const SHARED_TOOLS = ['ci_deps.py', 'ci_steps.py', 'font_block.py', 'input_labels.py', 'js_syntax.py'];
 const SHARED_REPOS = ['DT', 'KMChC'];
 function sharedDrift(local, remote) {
   /* local: {이름: 글}, remote: {저장소: {이름: 글|null}} → 갈린 [저장소 · 이름] 목록.
