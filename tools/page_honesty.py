@@ -67,6 +67,25 @@ FLAG = ('<div class="proto-flag" data-proto="demo" role="note" style="background
         '실제 기록을 스스로 읽지 않습니다. «데모» 단추가 만드는 학생·점수는 <b>지어낸 것</b>이고, '
         '실제 결과를 보려면 responses.json 을 직접 올려야 합니다. 실제 성적은 '
         '<a href="hub.html" style="color:#4A3800;font-weight:700">허브</a>에서 봅니다.</div>')
+# 데모도 있지만 **실제 기록도 읽는** 시안 — 띠에 한 문장을 더하고, 허브에서는 실제
+# 도구 묶음에 둔다(딱지 없음). item-analysis 는 2026-12-10 에 기준 기록(이름 없는 문항별
+# 선택 분포)을 읽는 길이 생겼다.
+SMALL = (' <b>표본 부족 — 보관</b>: 이 모형은 학생별 응답이 수백 명은 있어야 서는데, 온라인 '
+         '기록은 회차당 8~19명이라 실제로 쓰지 않고 보관만 합니다.')
+FLAG_EXTRA = {
+    'item-analysis.html': ' 다만 «기준 기록에서 불러오기» 단추는 <b>실제</b> 기준 기록(이름 '
+                          '없는 문항별 선택 분포)을 읽습니다.',
+    'item-response-theory.html': SMALL, 'mirt.html': SMALL, 'cdm.html': SMALL,
+    'cat.html': SMALL, 'knowledge-tracing.html': SMALL,
+}
+REAL_TOO = {'item-analysis.html'}
+
+
+def flag_for(name):
+    extra = FLAG_EXTRA.get(name)
+    return FLAG if not extra else FLAG[:-len('</div>')] + extra + '</div>'
+
+
 FLAG_RE = re.compile(r'<div class="proto-flag" data-proto="demo"[^>]*>.*?</div>(?=\s*<)', re.S)
 NAV_END = re.compile(r'(<body[^>]*>\s*<nav[^>]*>.*?</nav>)', re.S)
 # ② 옛 허브로 가는 문. hub.html 의 도구 칸으로 바로 연다.
@@ -133,19 +152,20 @@ def main():
         name = os.path.basename(p)
         src = open(p, encoding='utf-8').read()
         new = src
+        flag = flag_for(name)
         if is_demo(src):
             demos.append(name)
-            if FLAG not in new:
+            if flag not in new:
                 if FLAG_RE.search(new):
-                    new = FLAG_RE.sub(FLAG, new, count=1)
+                    new = FLAG_RE.sub(lambda m: flag, new, count=1)
                 elif NAV_END.search(new):
-                    new = NAV_END.sub(lambda m: m.group(1) + '\n' + FLAG, new, count=1)
+                    new = NAV_END.sub(lambda m: m.group(1) + '\n' + flag, new, count=1)
         new = new.replace(OLD_HUB, NEW_HUB)
         if write and new != src:
             open(p, 'w', encoding='utf-8').write(new)
             wrote += 1
             src = new
-        if is_demo(src) and FLAG not in src:
+        if is_demo(src) and flag not in src:
             noflag.append(name)
         if OLD_HUB in src:
             oldhub.append(name)
@@ -171,7 +191,7 @@ def main():
         print('   옛 판 표시 없음:', n)
     noflag += stale
     hub_demo, hub_plain = hub_demo_paths()
-    unmarked = sorted(n for n in demos if n in hub_plain)
+    unmarked = sorted(n for n in demos if n in hub_plain and n not in REAL_TOO)
     print('\n가짜 데이터로 도는 시안 %d장 · 띠 없는 것 %d장 · 옛 허브로 가는 R&D 화면 %d장 · '
           '허브 도구 칸에서 딱지 없이 걸린 시안 %d장'
           % (len(demos), len(noflag), len(oldhub), len(unmarked)))
