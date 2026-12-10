@@ -1,5 +1,12 @@
 # CHEMISTREAL 파이널 진단 (final.html) — 업그레이드 인수인계
 
+> ⚠ **옛 기록입니다 (2026-12-10 확인).** 적힌 크기(157KB)·회차(41시험)·
+> `final.html.bak2~8` · `/tmp/gen_sample.js` 는 지금과 다릅니다 — 지금 `final.html` 은
+> 870KB 남짓 · 53회차이고, bak 파일과 `gen_sample.js` 는 저장소에 없습니다.
+> «강의록 16영역» 은 개념강의 128강(`lecture-index.html`)으로 대체됐습니다.
+> 지금 모습은 `README.md`, 무엇이 남았는지는 `docs/남은-일.md` 를 보세요.
+
+
 > 퀄리티 극대화 10단계 완료. index.html을 넘어선 진단 엔진. (157KB)
 
 ## 1. 이번 세션 추가분 (10단계)

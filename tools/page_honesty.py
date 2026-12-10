@@ -74,6 +74,25 @@ OLD_HUB = 'href="dashboard.html"'
 NEW_HUB = 'href="hub.html#mat?g=tool"'
 
 
+# ④ 새 판으로 대체된 옛 화면(2026-12-10). 지우면 들어오는 링크·검사가 함께 흔들려서
+#    지우지 않고, 맨 위에 «옛 판 — 지금은 여기» 한 줄을 단다(검색에서도 뺀다 — noindex.py).
+SUPERSEDED = {
+    '강의_산화수.html': ('lec-098-oxidation-number.html', '개념강의 098 산화수'),
+    '강의록_미리보기.html': ('lecture-index.html', '개념강의 전체 목차(128강)'),
+    'prereq-dag-prototype.html': ('prereq-dag-editor.html', '선수 개념 DAG 편집기'),
+    'prereq-dag-full.html': ('prereq-dag-editor.html', '선수 개념 DAG 편집기'),
+}
+OLD_RE = re.compile(r'<div class="superseded"[^>]*>.*?</div>\n?', re.S)
+
+
+def old_flag(new_path, label):
+    return ('<div class="superseded" data-superseded="%s" role="note" style="background:#FFF4D6;'
+            'color:#4A3800;border-bottom:1px solid #D9B65A;padding:9px 16px;font-size:13.5px;'
+            'line-height:1.55;font-family:-apple-system,sans-serif"><b>옛 판입니다</b> — 지금 쓰는 '
+            '화면은 <a href="%s" style="color:#4A3800;font-weight:700">%s</a> 입니다. 이 장은 '
+            '기록으로만 남겨 두었습니다.</div>\n' % (new_path, new_path, label))
+
+
 def is_demo(src):
     """데모 단추가 **가짜 학생을 지어내는** 시안인가."""
     body = re.sub(r'<style[\s\S]*?</style>', '', src)
@@ -130,6 +149,27 @@ def main():
             noflag.append(name)
         if OLD_HUB in src:
             oldhub.append(name)
+    stale = []
+    for name, (newp, label) in SUPERSEDED.items():
+        p = os.path.join(ROOT, name)
+        if not os.path.exists(p):
+            continue
+        src = open(p, encoding='utf-8').read()
+        flag = old_flag(newp, label)
+        if flag not in src:
+            if write:
+                body = re.search(r'<body[^>]*>\n?', src)
+                src2 = OLD_RE.sub('', src)
+                body = re.search(r'<body[^>]*>\n?', src2)
+                if body:
+                    src2 = src2[:body.end()] + flag + src2[body.end():]
+                    open(p, 'w', encoding='utf-8').write(src2)
+                    wrote += 1
+                    continue
+            stale.append(name)
+    for n in stale:
+        print('   옛 판 표시 없음:', n)
+    noflag += stale
     hub_demo, hub_plain = hub_demo_paths()
     unmarked = sorted(n for n in demos if n in hub_plain)
     print('\n가짜 데이터로 도는 시안 %d장 · 띠 없는 것 %d장 · 옛 허브로 가는 R&D 화면 %d장 · '

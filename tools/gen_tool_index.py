@@ -12,8 +12,15 @@
   · `--check` 를 받는 자인지도 적는다
   · 갈래는 이름으로 가른다: gen_* 는 만드는 자, 나머지는 재는 자
 
+그리고 README 의 «지금 들어 있는 것» 표(2026-12-10)
+-----------------------------------------------
+그 표의 수(39회차 · 2310문항 · 크롭 2310장 · 강의 125편 · 화면 258장)는 손으로
+적은 것이라 석 달 넘게 낡아 있었다 — 실제는 53회차 · 3120문항 · 4020장 · 128편 ·
+307장이었다. «수는 판이 말한다» 와 같은 원칙으로, 그 표도 여기서 세어 채운다
+(README 의 `<!-- 수 -->` … `<!-- /수 -->` 사이).
+
     python3 tools/gen_tool_index.py           # 어긋난 곳
-    python3 tools/gen_tool_index.py --write   # 다시 적는다
+    python3 tools/gen_tool_index.py --write   # 다시 적는다(INDEX.md · README 의 수)
     python3 tools/gen_tool_index.py --check   # 어긋나면 빨간불 (CI용)
 """
 import ast
@@ -158,10 +165,75 @@ def build():
     return '\n'.join(out)
 
 
+COUNT_START = '<!-- 수: tools/gen_tool_index.py 가 세어 채운다 — 손으로 고치지 않는다 -->'
+COUNT_END = '<!-- /수 -->'
+GROUP_NAME = {'이전': '화올 기출', '동형': '기출동형', '산과염기': '산과염기 60제',
+              'JMChC': 'JMChC 모의고사', '화학1': '화학1 단원별', '화학2': '화학2 단원별'}
+
+
+def counts_block():
+    """README «지금 들어 있는 것» 표 — 저장소에서 센다."""
+    import collections
+    import json
+    exams = json.load(open(os.path.join(ROOT, 'exams.json'), encoding='utf-8'))
+    twins = 0
+    for path in glob.glob(os.path.join(ROOT, 'donghyung', '*.json')):
+        try:
+            d = json.load(open(path, encoding='utf-8'))
+        except (OSError, ValueError):
+            continue
+        if isinstance(d, dict) and d.get('strategy') == 'original-authored':
+            twins += len(d.get('questions') or {})
+    crops = len(glob.glob(os.path.join(ROOT, 'crops', '**', '*.png'), recursive=True))
+    lecs = len(glob.glob(os.path.join(ROOT, 'lec-[0-9][0-9][0-9]-*.html')))
+    pages = len(glob.glob(os.path.join(ROOT, '*.html')))
+    wf = workflows().get('tests.yml', '')
+    steps = [l for l in re.findall(r'^\s*run:\s*(?:node|python3)\s+.+$', wf, re.M)
+             if '--summary' not in l]
+    tools = len(glob.glob(os.path.join(ROOT, 'tools', '*.py')))
+    grp = collections.Counter(e.get('group') or '기타' for e in exams)
+    by = ' · '.join('%s %d' % (GROUP_NAME.get(g, g), n) for g, n in grp.most_common())
+    return '\n'.join([
+        COUNT_START,
+        '| | |', '|---|---|',
+        '| 시험 | **%d회차 · %d문항** |' % (len(exams), sum(int(e.get('nQ') or 0) for e in exams)),
+        '| 기출동형(새로 집필한 독자 문항) | **%d문항** |' % twins,
+        '| 문항 그림(크롭) | **%d장** |' % crops,
+        '| 개념 강의 | **%d편** |' % lecs,
+        '| 화면 | **%d장** |' % pages,
+        '| CI 검사 걸음 | **%d개** (tests.yml 세 판 합) |' % len(steps),
+        '| 자 (`tools/*.py`) | **%d개** — 차례는 `tools/INDEX.md` |' % tools,
+        '',
+        '회차 묶음 — ' + by + '.',
+        COUNT_END])
+
+
+def readme_counts(write):
+    """README 의 수 표가 저장소와 맞는가. write 면 맞춰 적는다. 돌려주는 것: 맞았나."""
+    if not os.path.exists(README):
+        return True
+    s = open(README, encoding='utf-8').read()
+    i, j = s.find(COUNT_START), s.find(COUNT_END)
+    if i < 0 or j < 0:
+        return True                      # 표가 없으면 볼 것이 없다(다른 저장소)
+    want = counts_block()
+    cur = s[i:j + len(COUNT_END)]
+    if cur == want:
+        return True
+    if write:
+        open(README, 'w', encoding='utf-8').write(s[:i] + want + s[j + len(COUNT_END):])
+        print('README.md 의 «지금 들어 있는 것» 수를 다시 적었다.')
+        return True
+    print('\nREADME.md 의 «지금 들어 있는 것» 수가 저장소와 다르다 — '
+          'python3 tools/gen_tool_index.py --write')
+    return False
+
+
 def main():
     write = '--write' in sys.argv
     check = '--check' in sys.argv
     want = build()
+    readme_ok = readme_counts(write)
 
     # ── 적어 두는 것과 막는 것은 다르다 ─────────────────────────────────
     # 아래 둘은 INDEX.md 에 **적히기만** 해서는 안 된다. 적어 두면 다음 사람이
@@ -199,7 +271,7 @@ def main():
     print('자 차례 %d줄' % n)
     if want == cur:
         print('tools/INDEX.md 가 자들과 맞는다.')
-        return 0
+        return 1 if (check and not readme_ok) else 0
     if write:
         open(OUT, 'w', encoding='utf-8').write(want)
         print('tools/INDEX.md 에 다시 적었다.')
