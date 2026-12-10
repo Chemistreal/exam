@@ -133,6 +133,26 @@ def summarize(job_json, me=None):
     return counted, failed, skipped
 
 
+def pick_job(jobs, runner, me):
+    """목록에서 **지금 이 요약을 돌리는 판**을 고른다.
+
+    러너 이름(RUNNER_NAME)이 API 의 runner_name 과 늘 같지는 않았다(12/10 첫 판에서
+    못 찾았다). 그래서 둘째 길로, 돌고 있는 판 가운데 **요약 걸음 말고는 다 끝난
+    판**을 고른다 — 요약은 맨 끝 걸음이라 그 순간 그런 판은 이 판뿐이다."""
+    running = [j for j in jobs if j.get('status') == 'in_progress']
+    by_runner = [j for j in running if runner and j.get('runner_name') == runner]
+    if len(by_runner) == 1:
+        return by_runner[0]
+
+    def at_end(j):
+        rest = [s for s in (j.get('steps') or [])
+                if s.get('name') not in ('Set up job', 'Complete job', me)
+                and not (s.get('name') or '').startswith('Post ')]
+        return rest and all(s.get('status') == 'completed' for s in rest)
+    ends = [j for j in running if at_end(j)]
+    return ends[0] if len(ends) == 1 else None
+
+
 def self_test():
     """③ 참·거짓 예시. 틀리면 요약이 거짓말을 한다."""
     errs = []
@@ -148,6 +168,16 @@ def self_test():
     n, f, s = summarize(job, me='결과 요약')
     if (n, f, s) != (4, ['시험끼리 겹치는 문항'], ['오프라인 캐시']):
         errs.append('summarize 가 틀렸다: %r' % ((n, f, s),))
+    other = {'name': 'test', 'status': 'in_progress', 'runner_name': 'X', 'steps': [
+        {'name': '원점수 채점 규칙', 'status': 'completed'}, {'name': '오프라인 캐시', 'status': 'in_progress'},
+        {'name': '결과 요약', 'status': 'pending'}]}
+    quick = {'name': '빠른 판', 'status': 'in_progress', 'runner_name': 'Y', 'steps': [
+        {'name': 'Set up job', 'status': 'completed'}, {'name': '원점수 채점 규칙', 'status': 'completed'},
+        {'name': '결과 요약', 'status': 'queued'}, {'name': 'Post Run actions/checkout@v4', 'status': 'pending'}]}
+    if (pick_job([other, quick], 'Z', '결과 요약') or {}).get('name') != '빠른 판':
+        errs.append('러너 이름이 안 맞을 때 끝에 다다른 판을 못 골랐다')
+    if (pick_job([other, quick], 'X', '결과 요약') or {}).get('name') != 'test':
+        errs.append('러너 이름이 맞는 판을 못 골랐다')
     good = ('jobs:\n  a:\n    steps:\n      - uses: actions/checkout@v4\n'
             '      - name: 하나\n        if: ${{ !cancelled() }}\n        run: python3 tools/x.py\n'
             '      - name: 결과 요약\n        if: ${{ always() }}\n        run: python3 tools/ci_steps.py --summary\n')
@@ -189,12 +219,13 @@ def write_summary():
     except Exception as e:                      # noqa: BLE001 — 요약은 덤이다
         print('::warning title=결과 요약::걸음 결과를 못 읽었다 (%s) — 판정은 그대로다' % e)
         return 0
-    mine = [j for j in data.get('jobs', []) if j.get('runner_name') == runner]
-    if not mine:
-        print('::warning title=결과 요약::이 판을 목록에서 못 찾았다 — 판정은 그대로다')
+    me = os.environ.get('SUMMARY_STEP', '결과 요약')
+    job = pick_job(data.get('jobs', []), runner, me)
+    if not job:
+        seen = ', '.join('%s(%s)' % (j.get('name'), j.get('runner_name')) for j in data.get('jobs', []))
+        print('::warning title=결과 요약::이 판을 목록에서 못 찾았다(%s · 나 %s) — 판정은 그대로다' % (seen, runner))
         return 0
-    job = mine[0]
-    n, failed, skipped = summarize(job, me=os.environ.get('SUMMARY_STEP', '결과 요약'))
+    n, failed, skipped = summarize(job, me=me)
     lines = ['### %s — 걸음 %d개 가운데 실패 %d개' % (job.get('name'), n, len(failed)), '']
     if failed:
         lines += ['- ✗ ' + f for f in failed]
