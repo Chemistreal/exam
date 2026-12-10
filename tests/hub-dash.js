@@ -254,6 +254,40 @@ const SHEET = {
   chk('화면 안으로 들어온다', go.top != null && go.top >= 0 && go.top < go.vh,
     go.top + 'px (창 ' + go.vh + ')');
 
+  /* ── 못 읽은 것을 «없다» 고 말하지 않는다 (2026-12-10 점검 exam-hub-2) ──────
+     미응시 창구가 대답을 안 하는데 재시도 0명이면 «남은 일이 없습니다. 이번 주
+     몫은 끝났습니다» 가 떴다. 선생님은 그것을 «할 일 없음» 으로 읽고 닫는다. */
+  console.log('\n── 미응시 창구가 대답을 안 할 때 ──');
+  const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const QUIET = Object.assign({}, SHEET, { pending: [] });
+  await ctx2.route('**://script.google*.com/**', r => {
+    const u = new URL(r.request().url());
+    const cb = u.searchParams.get('callback');
+    const act = u.searchParams.get('action') || '';
+    const want = (u.searchParams.get('want') || '').split(',').filter(Boolean);
+    if (act === 'absentees') return r.abort();                     // 이 창구만 죽어 있다
+    const parts = {}; want.filter(w => w !== 'absentees').forEach(w => { parts[w] = QUIET; });
+    const body = JSON.stringify(Object.assign({}, QUIET, { parts: parts }));
+    return r.fulfill({ status: 200, contentType: cb ? 'text/javascript' : 'application/json',
+      body: cb ? cb + '(' + body + ');' : body });
+  });
+  const q = await ctx2.newPage();
+  q.on('pageerror', e => errs.push(String(e).slice(0, 110)));
+  await q.goto(`http://localhost:${PORT}/hub.html`, { waitUntil: 'domcontentloaded', timeout: 40000 });
+  if (await q.$('#gateIn')) { await q.fill('#gateIn', '0000'); await q.click('#gateGo'); }
+  await q.waitForFunction(() => /못 읽었습니다/.test((document.getElementById('heroSay') || {}).textContent || ''),
+    null, { timeout: 30000 }).catch(() => {});
+  const dead = await q.evaluate(() => ({
+    say: (document.getElementById('heroSay') || {}).textContent || '',
+    todo: (document.getElementById('todo') || {}).textContent || '',
+    btn: !!document.querySelector('#heroSay [data-reread="absentees"]'),
+  }));
+  chk('«남은 일이 없습니다» 라고 하지 않는다', !/남은 일이 없습니다/.test(dead.say), dead.say.slice(0, 60));
+  chk('미응시를 못 읽었다고 머리판 안에 적는다', /미응시를 아직 못 읽었습니다/.test(dead.say), dead.say.slice(0, 60));
+  chk('그 자리에 «다시 부르기» 가 있다', dead.btn);
+  chk('«오늘 할 일» 도 «남은 것이 없습니다» 라고 하지 않는다', !/남은 것이 없습니다/.test(dead.todo), dead.todo.slice(0, 60));
+  await ctx2.close();
+
   console.log('\n' + (errs.length ? 'JS 오류: ' + errs.slice(0, 3).join(' | ') : 'JS 오류 없음'));
   if (errs.length) fail++;
 

@@ -194,6 +194,9 @@ button.hn:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 .hero__bar{flex:1;min-width:210px}
 .hero__say{margin:12px 0 0;font-size:13px;color:var(--ink-2);line-height:1.6}
 .hero__say b{color:var(--ink)}
+.hero__say b.bad{color:var(--ms-ink,#8a2f1d)}
+.hero__say .dim{color:var(--muted)}
+.hero__say button.lnk{border:0;background:none;padding:0;font:inherit;color:var(--teal);text-decoration:underline;cursor:pointer}
 @media (prefers-reduced-motion:reduce){
   .hn,.hero__ring i{transition:none}
   .hn.bad.on::before,.hn.warn.on::before{animation:none}
@@ -942,7 +945,8 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
     <section id="mergeWrap" hidden>
       <h2>합쳐야 할 이름</h2>
       <p class="hint">한 학생이 두 이름으로 저장돼 있습니다. 이대로 두면 <b>성적표에서 회차가 갈라져</b>
-        응시한 회차가 빠진 것처럼 보입니다. 파이널의 <b>명단 관리 ⚙</b> 에서 합치세요.</p>
+        응시한 회차가 빠진 것처럼 보입니다. 파이널의 <b>명단 관리 ⚙</b> 에서 합치세요.
+        <button type="button" class="mini" data-openroster="1">명단 관리 열기 →</button></p>
       <div class="list" id="mergeList"></div>
     </section>
     <!-- 참고 — 오늘 할 일이 아니다. 그래서 할 일 **뒤**에 둔다.
@@ -962,7 +966,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
       <div id="rndNote"></div>
       <div class="scroll"><table id="rndTable"><thead><tr>
         <th scope="col">회차</th><th scope="col">채점</th><th scope="col">평균</th><th scope="col">최고</th><th scope="col">마지막 채점</th><th scope="col">안 본 학생</th><th scope="col">비율</th>
-      </tr></thead><tbody><tr><td colspan="6" class="spin">불러오는 중…</td></tr></tbody></table></div>
+      </tr></thead><tbody><tr><td colspan="7" class="spin">불러오는 중…</td></tr></tbody></table></div>
     </section>
   </div>
 
@@ -1271,9 +1275,22 @@ function normGrade(s){ const m=String(s==null?'':s).match(/\d+/); return m?m[0]:
    한쪽을 모를 때는 학교로 가르지 않는다 — 모르는 것이지 다른 것이 아니다. */
 function schoolCore(s){ return normSchool(s).replace(/(중|고|초)$/,''); }
 function schoolType(s){ const m=normSchool(s).match(/(중|고|초)$/); return m?m[1]:''; }
+/* ── «같은 학교» 규칙을 DT 와 맞춘다 (2026-12-10 점검 journey-1) ──────────────
+   DT 서버(schoolAkin_)와 pending.html(gAkin)은 2026-11-14 선생님 결정으로
+   **포함 관계**도 같은 학교로 본다 — 문원중 ⊂ 과천문원중, 수내중 ⊂ 수내중2,
+   수내중 ⊂ 서울수내중(짧은 쪽이 세 글자 이상일 때). 허브만 몸통이 똑같아야
+   같다고 봐서, DT 가 한 사람으로 묶은 학생을 둘셋으로 보고 재시·오개념 줄이
+   상담지에서 빠졌다. 이제 같은 규칙을 쓴다.
+   ⚠ 허브의 뜻 하나는 그대로 둔다: 한쪽이 **비어 있으면 모르는 것**이지 다른
+     학교가 아니다(DT 는 빈칸이면 다르다고 본다 — 저쪽은 학생키를 짓는 자리라서다).
+   규칙을 고치면 tests/hub.js 의 «학교 짝 표» 와 DT 의 두 사본을 같이 고친다. */
 function schoolAkin(a, b){
   const x=schoolCore(a), y=schoolCore(b);
   if(!x || !y) return true;
+  const na=normSchool(a), nb=normSchool(b);
+  if(na === nb) return true;
+  const sh = na.length <= nb.length ? na : nb, lo = na.length <= nb.length ? nb : na;
+  if(sh.length >= 3 && lo.indexOf(sh) >= 0) return true;      // 지역 접두·숫자 꼬리
   if(x !== y) return false;
   const ta=schoolType(a), tb=schoolType(b);
   return !ta || !tb || ta===tb;
@@ -1487,20 +1504,40 @@ function readOnce(app, action, shape, force, extra){
   const c = DT_CACHE[key] || (DT_CACHE[key] = {at:0, val:null, inflight:null});
   if(c.inflight) return c.inflight;                                  // 이미 묻고 있다
   if(!force && c.val && (Date.now()-c.at) < DT_TTL) return Promise.resolve(c.val);
+  /* ── 실패한 창구는 물러섰다가 다시 묻는다 (2026-12-10 점검 exam-hub-8) ──────
+     창구가 25초 걸리면 허브는 12초에 끊고, 창에 돌아올 때마다(focus·storage)
+     또 물었다 — 104초에 같은 무거운 실행이 8번, 학생이 온라인 응시를 내는 그
+     DT 서버에. 실패가 이어지면 1분 → 5분 → 15분 물러서고, 그 사이는 옛 값(있으면)
+     이나 실패로 바로 답한다. «다시 부르기»(force)는 물러섬을 건너뛴다. */
+  if(!force && c.fails && c.failAt){
+    const wait = c.fails >= 3 ? 15*60e3 : (c.fails === 2 ? 5*60e3 : 60e3);
+    if(Date.now() - c.failAt < wait)
+      return c.val ? Promise.resolve(c.val) : Promise.reject(new Error(c.err || '실패'));
+  }
   /* 곁들임(토큰 등)을 받되 창구는 여기 하나뿐이다 — 부르는 곳이 늘면 무엇을
      읽고 있는지 세는 검사가 뜻을 잃는다. */
   c.inflight = askOnce(app, action, extra).then(function(d){
     if(!d || !d.ok) throw new Error((d&&d.error)||'응답 오류');
     c.val = shape(d);
-    c.at = Date.now(); c.inflight = null; c.err = '';
+    c.at = Date.now(); c.inflight = null; c.err = ''; c.fails = 0; c.failAt = 0;
     renderConn();
     return c.val;
   }).catch(function(e){
     c.inflight = null; c.err = e.message || '실패';
-    renderConn();
+    c.fails = (c.fails|0) + 1; c.failAt = Date.now();
+    renderConn(); failRedraw(app);
     throw e;
   });
   return c.inflight;
+}
+/* 못 읽은 것도 머리판이 말해야 한다(exam-hub-2) — 성공 때만 다시 그리면
+   «불러오는 중» 이 그대로 남는다. 한 번에 몰아 다시 그린다. */
+function failRedraw(app){
+  if(app !== 'dt' || failRedraw._t) return;
+  failRedraw._t = setTimeout(function(){
+    failRedraw._t = null;
+    try{ if(document.getElementById('heroSay')) renderDash(); }catch(e2){}
+  }, 50);
 }
 function dtOnce(action, force){
   return readOnce('dt', action, function(d){
@@ -1572,7 +1609,14 @@ function dtPassed(force){
     return Array.isArray(p) ? p : ((p && p.passed) || []);
   }, force);
 }
-const DT_COURSE = { ch1:'화학Ⅰ', ch2:'화학Ⅱ', gc:'일반화학' };
+/* 과목 이름표 — DT 쪽 16곳은 ch1s 를 아는데 여기 한 벌만 몰라서, 심화반의 학습
+   상담지·반 탭·수업 문자 {과목} 에 «ch1s» 가 글자 그대로 찍혔다(2026-12-10 점검
+   journey-3). materials.json 을 받으면 그 이름(courses[].name)으로 덮는다 — 이 표는
+   그것을 못 받았을 때의 예비본이다. */
+const DT_COURSE = { ch1:'화학Ⅰ', ch1s:'화학Ⅰ 심화', ch2:'화학Ⅱ', gc:'일반화학' };
+function courseNamesFrom(mat){
+  ((mat && mat.courses) || []).forEach(function(c){ if(c && c.key && c.name) DT_COURSE[c.key] = String(c.name); });
+}
 /* 태그마다 '몇 명이 걸렸나'. 한 학생이 같은 태그를 여러 번 틀려도 한 번으로
    센다 — 안 그러면 한 아이가 되풀이해 틀린 것이 반 전체의 어려움처럼 보인다. */
 function misTally(rows, days){
@@ -1634,6 +1678,9 @@ function renderConn(){
     }
     const s = DT_CACHE[c.key];
     if(!s || (!s.val && !s.err && !s.inflight)) return chip(c.name, 'wait', '아직');
+    /* 한 번 못 읽은 창구를 다시 묻는 동안 «부르는 중» 으로 되돌리면 고장과
+       기다림이 다시 섞인다(exam-hub-8) — 몇 번째인지 적는다. */
+    if(s.inflight && !s.val && s.err) return chip(c.name, 'bad', '다시 묻는 중(' + ((s.fails|0)+1) + '번째) · ' + s.err);
     if(s.inflight && !s.val) return chip(c.name, 'wait', '부르는 중');
     if(s.err && !s.val) return chip(c.name, 'bad', s.err);
     if(s.err) return chip(c.name, 'warn', '옛 값 · '+s.err);
@@ -2064,25 +2111,34 @@ function dtSentLog(force){
    무르는 것은 그 자리에서 지우므로(sentUndo) 여기서 지울 일이 없다. */
 function seedSent(rows){
   (rows||[]).forEach(function(r){
-    SENT.add(sentKey(r.kind, r.name, r.course, r.round));
+    SENT.add(sentKey(r.kind, r.name, r.course, r.round, r.school));
   });
 }
+/* ── 학교가 붙은 열쇠도 시트에서 되읽은 표시를 찾는다 (2026-12-10 점검 exam-hub-5) ──
+   허브는 미응시 줄 열쇠에 학교를 붙이는데, 시트(DT _안내기록 · _미룸)에는 학교
+   칸이 없어 되읽은 열쇠에는 학교가 없다. 그래서 명단에 학교가 적힌 학생은
+   새로고침하면 보냄·미룸 표시가 풀리고 «개별 안내 한 번에» 가 그 학생을 다시
+   담았다 — 같은 안내가 두 번 나갈 수 있었다. 학교 없는 옛 줄은 어느 학교와도
+   맞는 것으로 읽는다(동명이인이 같은 반에 있으면 둘 다 보낸 것으로 보인다 —
+   두 번 보내는 쪽보다 낫고, DT 가 학교를 적기 시작하면 저절로 갈린다). */
+function sentBase(k){ const p = String(k||'').split('|'); return p.length > 4 ? p.slice(0,4).join('|') : String(k||''); }
+function sentHas(k){ return SENT.has(k) || SENT.has(sentBase(k)); }
 /* 잘못 눌렀으면 무를 수 있다. 보낸 표시는 로그라 언제든 지울 수 있으므로,
    5초 기다리게 하는 것보다 되돌릴 수 있게 두는 편이 낫다 — 5초는 잘못 누른
    것을 알아채기엔 짧고, 제대로 누른 사람에게는 매번 걸리적거린다. */
 function sentUndo(k){
-  return SENT.has(k) ? '<button class="mini undo" data-unsent="'+esc(k)+'">보냄 취소</button>' : '';
+  return sentHas(k) ? '<button class="mini undo" data-unsent="'+esc(k)+'">보냄 취소</button>' : '';
 }
 document.addEventListener('click', function(e){
   const b = e.target.closest ? e.target.closest('.mini[data-unsent]') : null;
   if(!b) return;
   const k = b.dataset.unsent, p = k.split('|');
-  SENT.delete(k);
+  SENT.delete(k); SENT.delete(sentBase(k));
   const row = b.closest('.row,.trk__i'); if(row) row.classList.remove('sent');
   b.remove();
   dtPendWindow().then(function(w){
     if(typeof w.unmarkSent === 'function')
-      w.unmarkSent({ kind:p[0], name:p[1], course:p[2], round:p[3] });
+      w.unmarkSent({ kind:p[0], name:p[1], course:p[2], round:p[3], school:p[4]||'' });
   }).catch(function(){});
 });
 /* 보냄·미룸 표시를 붙여 두는 열쇠. **학교가 필요할 때만** 섞는다 —
@@ -2101,7 +2157,7 @@ function absSchool(c, j){
   return (w && w.school) || '';
 }
 function sentAttr(k){ return ' data-sk="'+esc(k)+'"'; }
-function sentCls(k){ return SENT.has(k) ? ' sent' : ''; }
+function sentCls(k){ return sentHas(k) ? ' sent' : ''; }
 
 /* ── 오늘 못 하는 줄은 미룬다 ───────────────────────────────────────
    재시 목록에 오늘 손댈 수 없는 학생이 섞여 있다. 이번 주 내내 결석이거나,
@@ -2123,7 +2179,7 @@ function dtSnoozeLog(force){
    미룬 것이 있으면 갈아 끼우는 순간 그 줄이 도로 올라온다. */
 function seedSnooze(rows){
   (rows||[]).forEach(function(r){
-    SNZ.set(sentKey(r.kind, r.name, r.course, r.round), String(r.until||''));
+    SNZ.set(sentKey(r.kind, r.name, r.course, r.round, r.school), String(r.until||''));
   });
 }
 function dayKey(off){
@@ -2133,7 +2189,7 @@ function dayKey(off){
 /* 날짜는 글자로 비교한다. ISO 차례가 곧 사전 차례라 크기 비교가 그대로 맞고,
    시간대 때문에 하루 밀릴 일이 없다. */
 function snoozedTill(k){
-  const u = SNZ.get(k) || '';
+  const u = SNZ.get(k) || SNZ.get(sentBase(k)) || '';     // 학교 없는 옛 줄도 본다(sentHas 와 같은 규칙)
   return (u && u >= dayKey(0)) ? u : '';
 }
 function isSnoozed(k){ return !!snoozedTill(k); }
@@ -2180,7 +2236,7 @@ document.addEventListener('click', function(e){
   if(!b) return;
   const kind = b.dataset.bulksnz;
   const rows = bulkRows(kind).filter(function(r){
-    return !SENT.has(r.key) && !isSnoozed(r.key); });
+    return !sentHas(r.key) && !isSnoozed(r.key); });
   if(!rows.length){ flash(b, '미룰 것이 없음'); return; }
   rows.forEach(function(r){ snoozeOne(r.key, false); });
   flash(b, rows.length+'명 미룸', true);
@@ -2214,7 +2270,7 @@ function copyBulk(btn, kind, rows){
   const orig = btn.getAttribute('data-orig') || btn.textContent;
   /* 미룬 사람은 빼고 만든다 — 오늘 안 할 사람에게 보낼 문구를 같이 만들면
      붙여 넣고 나서 손으로 지워야 한다. */
-  const left = rows.filter(function(r){ return !SENT.has(r.key) && !isSnoozed(r.key); });
+  const left = rows.filter(function(r){ return !sentHas(r.key) && !isSnoozed(r.key); });
   if(!left.length){ flash(btn, '모두 보냈습니다', true); return; }
   btn.disabled = true; btn.textContent = '준비 중…';
   dtPendWindow().then(function(w){
@@ -2231,11 +2287,11 @@ function copyBulk(btn, kind, rows){
         SENT.add(r.key);
         const p = r.key.split('|');
         if(typeof w.markSent === 'function')
-          w.markSent({ kind:p[0], name:p[1], course:p[2], round:p[3] });
+          w.markSent({ kind:p[0], name:p[1], course:p[2], round:p[3], school:p[4]||'' });
       });
       btn.disabled = false; btn.textContent = parts.length + '명 복사됨 ✓'; btn.classList.add('copied');
       [].forEach.call(document.querySelectorAll('.row[data-sk]'), function(el){
-        if(SENT.has(el.dataset.sk)) el.classList.add('sent'); });
+        if(sentHas(el.dataset.sk)) el.classList.add('sent'); });
       setTimeout(function(){ btn.textContent = orig; btn.classList.remove('copied'); }, 2400);
     };
     if(navigator.clipboard && navigator.clipboard.writeText)
@@ -2248,7 +2304,7 @@ function copyBulk(btn, kind, rows){
   });
 }
 function bulkBar(kind, rows, label){
-  const left = rows.filter(function(r){ return !SENT.has(r.key) && !isSnoozed(r.key); }).length;
+  const left = rows.filter(function(r){ return !sentHas(r.key) && !isSnoozed(r.key); }).length;
   if(rows.length < 2) return '';
   /* ── 미루기도 한 번에 ────────────────────────────────────────────
      문자는 일괄인데 **미루기는 한 명씩**이었다. 시험 주간처럼 반째로 미루는
@@ -2266,10 +2322,10 @@ function bulkBar(kind, rows, label){
 /* 한 줄씩 미루는 것과 **같은 길**로 보낸다 — 갈라 두면 한쪽만 고쳐진다. */
 function snoozeOne(k, off){
   const p = k.split('|'), until = off ? '' : dayKey(SNZ_DAYS);
-  if(off) SNZ.delete(k); else SNZ.set(k, until);
+  if(off){ SNZ.delete(k); SNZ.delete(sentBase(k)); } else SNZ.set(k, until);
   return dtPendWindow().then(function(w){
     if(typeof w.snoozeStu === 'function')
-      w.snoozeStu({ kind:p[0], name:p[1], course:p[2], round:p[3], until:until, off:off });
+      w.snoozeStu({ kind:p[0], name:p[1], course:p[2], round:p[3], school:p[4]||'', until:until, off:off });
   }).catch(function(){});
 }
 document.addEventListener('click', function(e){
@@ -2311,7 +2367,7 @@ function copyMsg(btn, make, noteId){
            않고 DT 화면에 시킨다. 못 적혀도 문자는 이미 복사돼 있다. */
         const p = row.dataset.sk.split('|');
         if(typeof w.markSent === 'function')
-          w.markSent({ kind:p[0], name:p[1], course:p[2], round:p[3] });
+          w.markSent({ kind:p[0], name:p[1], course:p[2], round:p[3], school:p[4]||'' });
       }
       setTimeout(function(){ btn.textContent = orig; btn.classList.remove('copied'); }, 1800);
     };
@@ -2409,6 +2465,19 @@ function finalNav(w, hash, then){
   w.addEventListener('hashchange', fire);
   w.location.hash = target;
 }
+document.addEventListener('click', function(e){
+  const b = e.target.closest ? e.target.closest('[data-showtab]') : null;
+  if(!b) return;
+  try{ show(b.getAttribute('data-showtab')); writeHash(); }catch(err){}
+});
+/* «합쳐야 할 이름» 에서 파이널 명단 관리로 바로 간다 (2026-12-10 점검 exam-hub-12).
+   글로만 «명단 관리에서 …» 라고 하고 단추가 없어 탭 → 단추 → 이름 찾기 세 번이었다. */
+document.addEventListener('click', function(e){
+  const b = e.target.closest ? e.target.closest('[data-openroster]') : null;
+  if(!b) return;
+  finalWindow().then(function(w){ finalNav(w, 'roster', null); show('exam'); })
+    .catch(function(err){ flash(b, err.message||'실패'); });
+});
 /* 파이널 탭에서 그 학생의 그 회차 성적표를 연다. */
 function openReport(round, btn){
   const ex = examOf(round.exam);
@@ -2684,7 +2753,7 @@ function nudges(){
   PEND_ROWS.forEach(function(r, i){
     const days = Number(r.days); if(!(days >= NDG_PEND_DAYS)) return;
     const sk = sentKey('pend', r.name, r.course, r.round);
-    if(SENT.has(sk) || isSnoozed(sk)) return;
+    if(sentHas(sk) || isSnoozed(sk)) return;
     out.push({ key: ndgKey('pend', r.name, r.course, r.round), kind: '아직 안 보냄',
       name: r.name, days: days,
       why: (DT_COURSE[r.course]||r.course)+' '+r.round+'회 재시가 '+days+'일째인데 안내를 아직 안 보냈습니다',
@@ -2781,7 +2850,9 @@ function renderNudge(){
       esc(orph.slice(0,3).map(function(o){
         return o.kind+' '+(o.round||'')+'회'+(o.school?'('+o.school+')':''); }).join(' · '))+
       ' — <b>DT 명단</b>에서 그 학생들의 <b>학교</b>를 채워 주세요'+
-      '(기록 쪽에 학교가 없으면 시트의 그 줄에 적어 주세요)</span></div>'
+      '(기록 쪽에 학교가 없으면 시트의 그 줄에 적어 주세요) '+
+      /* 글로만 «DT 명단에서» 라고 하던 것에 문을 단다(2026-12-10 점검 exam-hub-12). */
+      '<button type="button" class="mini" data-showtab="dtr">DT 명단 열기 →</button></span></div>'
     : '';
   el.hidden = !all.length && !orph.length;
   if(!all.length && !orph.length){ el.innerHTML = ''; return; }
@@ -2825,7 +2896,7 @@ document.addEventListener('click', function(e){
   renderNudge();
   dtPendWindow().then(function(w){
     if(typeof w.snoozeStu === 'function')
-      w.snoozeStu({ kind:p[0], name:p[1], course:p[2], round:p[3], until:until });
+      w.snoozeStu({ kind:p[0], name:p[1], course:p[2], round:p[3], school:p[4]||'', until:until });
   }).catch(function(){});
 });
 
@@ -3044,16 +3115,66 @@ function heroFill(parts, total, ok, snz){
 }
 /* 그림 옆에 **글로도** 적는다. 숫자를 눈으로 견주게 두지 않고, 오늘 무엇을
    먼저 할지 한 문장으로 말한다. 색이 안 보이는 사람에게는 이 줄이 본체다. */
+/* ── 못 읽은 것을 «없다» 고 말하지 않는다 (2026-12-10 점검 exam-hub-2) ──────
+   미응시 창구가 시간 초과로 못 읽혀도 ABS_ROWS 는 빈 배열이라 0명으로 셌다.
+   그래서 숫자 칸은 «…» 인데 그 밑 문장은 «남은 일이 없습니다. 이번 주 몫은
+   끝났습니다» 였다. 선생님은 아침에 그것을 «할 일 없음» 으로 읽고 닫는다.
+   창구마다 모름 / 0 / N 을 가르고, 하나라도 모르면 «없다» 를 쓰지 않는다.
+   실패 줄은 머리판 **안**에 적는다(아래쪽 연결 칩까지 안 내려가도 보이게). */
+function srcState(action){
+  const s = DT_CACHE['dt:'+action];
+  if(s && s.val) return 'ok';
+  if(s && s.err) return 'fail';            // 한 번이라도 못 읽었다(다시 묻는 중이어도)
+  return 'wait';
+}
+/* 처음 못 읽은 날을 이 브라우저에 적어 «며칠째» 를 말한다 — 읽히면 그 줄만 뺀다.
+   (셸이 쓰는 칸 FAIL_KEY · 창구 이름과 시각만 담는다 — 남의 기록이 아니다) */
+const FAIL_KEY = 'chemistreal:hub:firstfail';
+function failDays(action){
+  const st = srcState(action);
+  try{
+    const m = JSON.parse(localStorage.getItem(FAIL_KEY) || '{}') || {};
+    let dirty = false;
+    if(st === 'ok' && m[action]){ delete m[action]; dirty = true; }
+    if(st === 'fail' && !m[action]){ m[action] = Date.now(); dirty = true; }
+    if(dirty) localStorage.setItem(FAIL_KEY, JSON.stringify(m));
+    return st === 'fail' ? Math.floor((Date.now() - m[action]) / 864e5) + 1 : 0;
+  }catch(e){ return 0; }
+}
+function unknownSay(){
+  const out = [];
+  [['absentees','미응시'], ['pending','재시']].forEach(function(x){
+    const st = srcState(x[0]);
+    if(st === 'ok') return;
+    if(st === 'wait'){ out.push('<b>' + x[1] + '</b>를 불러오는 중입니다'); return; }
+    const s = DT_CACHE['dt:'+x[0]] || {}, d = failDays(x[0]);
+    out.push('<b class="bad">' + x[1] + '를 아직 못 읽었습니다</b>' +
+      '<span class="dim">(' + esc(s.err || '실패') + (s.inflight ? ' · 다시 묻는 중' : '') +
+      (d >= 2 ? ' · ' + d + '일째' : '') + ')</span> ' +
+      '<button type="button" class="lnk" data-reread="' + x[0] + '">다시 부르기</button>');
+  });
+  return out.join(' · ');
+}
+document.addEventListener('click', function(e){
+  const b = e.target.closest ? e.target.closest('[data-reread]') : null;
+  if(!b) return;
+  b.disabled = true; b.textContent = '부르는 중…';
+  const a = b.getAttribute('data-reread');
+  const go = a === 'absentees' ? dtAbsentees(true) : dtPending(true);
+  go.catch(function(){}).then(function(){ try{ renderDash(); }catch(e){} });
+});
 function heroSay(parts, total, snz){
   var by = {}; parts.forEach(function(p){ by[p.label] = p.n; });
   var miss = by['미응시'] || 0, wait = by['재시 대기'] || 0, ok = by['통과'] || 0;
   if(!total) return '반 명단을 아직 못 읽었습니다.';
-  if(!miss && !wait) return '<b>남은 일이 없습니다.</b> 이번 주 몫은 끝났습니다 — 통과 ' + ok + '명.';
+  var unk = unknownSay();
+  if(!miss && !wait) return unk ? unk + '. <span class="dim">읽기 전에는 «남은 일이 없다» 고 말하지 않습니다.</span>'
+    : '<b>남은 일이 없습니다.</b> 이번 주 몫은 끝났습니다 — 통과 ' + ok + '명.';
   var bits = [];
   if(miss) bits.push('<b>미응시 ' + miss + '명</b>');
   if(wait) bits.push('<b>재시 ' + wait + '명</b>');
   return bits.join(' · ') + ' 남았습니다. <span class="dim">위 숫자를 누르면 그 사람들 이름으로 바로 갑니다.</span>' +
-    (snz ? ' <span class="dim">(미룬 ' + snz + '명 포함)</span>' : '');
+    (snz ? ' <span class="dim">(미룬 ' + snz + '명 포함)</span>' : '') + (unk ? '<br>' + unk + '.' : '');
 }
 function renderFig(){
   const el = document.getElementById('dashFig'); if(!el) return;
@@ -3095,9 +3216,15 @@ function renderTodo(){
     return done ? !lesSentAt(c, done) : false;
   }).length;
 
+  /* 못 읽은 창구가 있으면 «남은 것이 없습니다» 라고 하지 않는다(exam-hub-2). */
+  const unread = [['absentees','미응시'], ['pending','재시'], ['names','반 명단']]
+    .filter(function(x){ return srcState(x[0]) !== 'ok'; })
+    .map(function(x){ return x[1] + (srcState(x[0]) === 'fail' ? ' 못 읽음' : ' 불러오는 중'); });
   if(!parts.length && !lesLeft){
     el.hidden = false;
-    el.innerHTML = '<b>오늘 할 일</b><span class="none">남은 것이 없습니다.</span>';
+    el.innerHTML = '<b>오늘 할 일</b>' + (unread.length
+      ? '<span class="none">아직 다 못 읽었습니다 — ' + esc(unread.join(' · ')) + '</span>'
+      : '<span class="none">남은 것이 없습니다.</span>');
     return;
   }
   el.hidden = false;
@@ -5018,8 +5145,63 @@ function conByClass(rows){
     return { n:e[1], tone:['warn','bad','ok','none'][i%4], label:e[0], key:e[0], seg:'con' };
   }).sort(function(a,b){ return b.n-a.n; });
 }
+/* ── 파이널에서 같은 개념을 틀린 학생도 함께 (2026-12-10 점검 journey-8) ──────
+   개념 탭은 «몰농도를 못 잡은 아이들을 따로 앉힌다» 는 자리인데, DT 재시의
+   오개념만 셌다. 파이널 모의고사에서 같은 개념을 틀린 학생은 빠졌다. 두 저장소는
+   이미 같은 열쇠(강의 번호)를 갖고 있다 — DT 는 오개념→강의(concept-lecture-dt.json),
+   파이널은 유형→강의(concept-lecture.json). 고른 DT 개념의 강의로 이 브라우저의
+   파이널 기록(답안)을 훑어, 그 강의에 붙는 문항을 틀린 학생을 덧붙인다. */
+let CL_EXAM = null, CL_DT = null;
+function conLecMaps(){
+  if(conLecMaps._p) return conLecMaps._p;
+  const get = function(u){ return fetch(u, {cache:'no-cache'}).then(function(r){ return r.ok ? r.json() : null; })
+                             .catch(function(){ return null; }); };
+  conLecMaps._p = Promise.all([get('concept-lecture.json'), get('../DT/concept-lecture-dt.json')])
+    .then(function(a){ CL_EXAM = (a[0] && a[0].map) || {}; CL_DT = (a[1] && a[1].map) || {}; return true; });
+  return conLecMaps._p;
+}
+/* 파이널 채점 규칙(final.html okq)과 같은 판정 — 전원정답·복수정답을 맞음으로 센다. */
+function finOk(e, q, a){
+  if(!e || !e.key || q < 1 || q > e.key.length) return true;       // 모르면 틀렸다고 하지 않는다
+  if((e.miss||[]).indexOf(q) >= 0 || (e.voided||[]).indexOf(q) >= 0) return true;
+  const m = e.multi && e.multi[q];
+  if(m && m.length >= 4) return true;
+  const k = e.key[q-1];
+  if(k === 0 || k === '' || k == null || k === 'X' || k === 'x') return true;
+  return (m ? m : [k]).indexOf(a) >= 0;
+}
+function finMissByLec(lec){
+  if(!lec || !CL_EXAM) return [];
+  const fin = FIN || (FIN = examLocal()), set = dtRosterNames(), out = [];
+  const byId = {}; (EXAMS||[]).forEach(function(e){ if(e && e.id) byId[e.id] = e; });
+  (fin.students||[]).forEach(function(st){
+    if(!inDtClass(st.name, set)) return;
+    let n = 0; const ex = {};
+    (st.rounds||[]).forEach(function(r){
+      const e = byId[r.exam]; if(!e || !Array.isArray(r.ans) || !e.type) return;
+      for(let q = 1; q <= e.key.length; q++){
+        if(String(CL_EXAM[e.type[q-1]] || '') !== String(lec)) continue;
+        if(!finOk(e, q, Number(r.ans[q-1])||0)){ n++; ex[e.title || e.id] = 1; }
+      }
+    });
+    if(n) out.push({ name: st.name, school: st.school || '', n: n, exams: Object.keys(ex) });
+  });
+  return out.sort(function(a, b){ return b.n - a.n || String(a.name).localeCompare(String(b.name), 'ko'); });
+}
+function finConLine(tag){
+  if(!CL_EXAM || !CL_DT) return '';
+  const lec = CL_DT[tag];
+  if(!lec) return '<div style="margin-top:6px;font-size:12.5px" class="dim">파이널 짝: 이 개념은 강의 번호에 아직 안 이어져 있습니다.</div>';
+  const rows = finMissByLec(lec);
+  if(!rows.length) return '<div style="margin-top:6px;font-size:12.5px" class="dim">파이널 짝 · lec-'+esc(lec)+' 문항을 틀린 학생은 이 브라우저의 파이널 기록에 없습니다.</div>';
+  return '<div class="finpair" style="margin-top:6px;font-size:12.5px"><b>파이널에서도</b> 같은 강의(lec-'+esc(lec)+') 문항을 틀린 학생 <b>'+
+    rows.length+'명</b> — '+rows.slice(0, 12).map(function(r){
+      return esc(r.name)+'<span class="dim">('+r.n+'문항)</span>'; }).join(' · ')+
+    (rows.length > 12 ? ' <span class="dim">외 '+(rows.length-12)+'명</span>' : '')+'</div>';
+}
 function renderConcept(){
   const tabs = document.getElementById('conTabs'); if(!tabs) return;
+  if(!CL_EXAM) conLecMaps().then(function(){ try{ renderConcept(); }catch(e){} });
   const head = document.getElementById('conHead'), body = document.getElementById('conList');
   /* 지금 DT 반에 없는 학생은 뺀다. 보충은 **불러 앉힐 수 있는 아이**를 세는
      일인데, 그만둔 학생이 섞여 있으면 '몰농도 일곱 명' 이 실제로는 넷이다.
@@ -5071,6 +5253,7 @@ function renderConcept(){
     (CON_CLS ? '<div class="note2"><b>'+esc(CON_CLS)+'</b> 만 보는 중 · <b>'+CON_ROWS.length+
       '명</b> <button class="mini" data-seg="con" data-segv="">전체 보기</button></div>' : '')+
     (mats ? '<div style="margin-top:6px;font-size:12.5px">보충 자료 · '+mats+'</div>' : '')+
+    finConLine(CON_PICK)+
     '<div style="margin-top:8px">'+
     (rep.length ? '<button class="mini'+(CON_REPEAT?' copied':'')+'" data-conact="repeat">'+
        (CON_REPEAT?'전체 보기':'되풀이만 '+rep.length+'명')+'</button>' : '')+
@@ -5342,6 +5525,7 @@ document.getElementById('rq').addEventListener('input', function(){ renderRounds
 const MAT_GROUPS = [
   { key:'final', label:'파이널 모의고사' },
   { key:'ch1',   label:'DT 화학Ⅰ' },
+  { key:'ch1s',  label:'DT 화학Ⅰ 심화' },
   { key:'ch2',   label:'DT 화학Ⅱ' },
   { key:'gc',    label:'DT 일반화학' },
   { key:'lec',   label:'개념강의' },
@@ -5357,7 +5541,7 @@ const MAT_TOOLS = [
   { g:'채점 · 입력', path:'scan.html',             name:'OMR 스캔 채점' },
   { g:'분석',        path:'sol-final-usnco-2026-natl-1.html', name:'USNCO 2026 Nat\'l 해설' },
   { g:'채점 · 입력', path:'weak60.html',          name:'약점 극복 60제' },
-  { g:'분석',        path:'admin.html',            name:'교사 콘솔 · 성적 분석' },
+  { g:'분석',        path:'admin.html',            name:'교사 콘솔 · 성적 분석 (옛 회차 8개 전용)' },
   { g:'분석',        path:'item-analysis.html',    name:'고전 문항분석' },   // «기준 기록에서 불러오기» 로 실제 선택 분포를 본다
   { g:'수업 준비',   path:'teaching-brief.html',   name:'수업 브리프' },
   { g:'수업 준비',   path:'test-blueprint.html',   name:'시험 설계' },
@@ -5381,7 +5565,7 @@ function dtMaterials(){
   if(DT_MAT) return Promise.resolve(DT_MAT);
   return fetch('../DT/materials.json', {cache:'no-cache'})
     .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
-    .then(function(j){ DT_MAT = j; DT_MAT_ERR=''; return j; })
+    .then(function(j){ DT_MAT = j; DT_MAT_ERR=''; try{ courseNamesFrom(j); }catch(e){} return j; })
     .catch(function(e){ DT_MAT_ERR = e.message || '실패'; throw e; });
 }
 /* 강의 목록은 목차 페이지가 원본이다. 여기 베껴 두면 강의가 늘 때 갈라진다. */
@@ -5575,14 +5759,24 @@ const FEE_PER = 160000;                 // 1인 1반 월 수업료(4주 기준) 
    이름에 시간이 없거나 3·4시간이 아니면 기본 수업료로 센다. DT 시트의 달별
    기록(feeFor_)도 같은 규칙이다. */
 const FEE_BY_HOURS = { 3: 120000, 4: 160000 };
+/* 반 이름을 넓게 읽는다(2026-12-10 점검 exam-hub-11): «일 2시-5시»(시 자) ·
+   «(토) 6-9»(괄호) · «토6–9»(긴 줄표)를 못 읽어 말없이 기본 16만원으로 셌다.
+   못 읽은 반은 수입 표에 그렇다고 적는다(hoursNote). DT 시트 feeFor_ 도 같이 넓혀야 한다. */
 function classHours(label){
-  const m = String(label||'').match(/[월화수목금토일]\s*(\d{1,2})(?::(\d{2}))?\s*[-~]\s*(\d{1,2})(?::(\d{2}))?/);
+  const m = String(label||'').match(/[월화수목금토일]\s*\)?\s*(\d{1,2})(?::(\d{2}))?\s*시?\s*[-~–—]\s*(\d{1,2})(?::(\d{2}))?/);
   if(!m) return 0;
   let h = (+m[3] + (+m[4]||0)/60) - (+m[1] + (+m[2]||0)/60);
   if(h <= 0) h += 12;                    // 10-2 는 오전 10시~오후 2시
   return h > 0 && h <= 8 ? h : 0;
 }
 function feeOf(label){ return FEE_BY_HOURS[classHours(label)] || FEE_PER; }
+/* 수입 표의 «읽은 시간» 칸 — 3·4시간이 아니면 기본 수업료로 셌다는 것을 숨기지 않는다. */
+function hoursNote(label){
+  const h = classHours(label);
+  if(FEE_BY_HOURS[h]) return { txt: (Math.round(h*10)/10) + '시간', warn: false };
+  return { txt: h ? (Math.round(h*10)/10) + '시간 → 기본 ' + wonOf(FEE_PER) + ' (확인 필요)'
+                  : '시간을 못 읽음 → 기본 ' + wonOf(FEE_PER), warn: true };
+}
 /* ── 수입 탭만 따로 잠근다 ──────────────────────────────────────────
    수입은 명단·점수와 종류가 다르다. 셸 전체 잠금(0000)은 채점하는 날 내내
    열려 있으므로, 화면을 켜 둔 채 자리를 비우거나 학생이 옆에 서 있을 때
@@ -5605,7 +5799,16 @@ function wonOf(n){ return (Math.round(n)||0).toLocaleString('ko-KR')+'원'; }
    줄어든 것은 눈에 안 띈다. 그래서 검사로 못박아 뒀다(tests/hub.js). */
 function rosterCount(){
   const list = dtClassList();
-  let seats = 0, monthly = 0; const names = new Set(), rows = [];
+  /* 실인원은 **이름+학교**로 센다(2026-12-10 점검 exam-hub-11). 이름만 세면 같은 반의
+     동명이인 둘이 한 사람이 되고, 아무도 두 반을 안 듣는데 «두 반 이상 듣는 학생이
+     있습니다» 가 떴다. 학교가 한쪽만 비었으면 같은 사람으로 본다(schoolAkin). */
+  let seats = 0, monthly = 0; const people = new Map(), rows = [];
+  const addPerson = function(nm, sc){
+    const list2 = people.get(nm) || [];
+    if(!list2.some(function(x){ return schoolAkin(x, sc); })) list2.push(sc);
+    else if(sc){ for(let i=0;i<list2.length;i++) if(!list2[i] && schoolAkin(list2[i], sc)){ list2[i] = sc; break; } }
+    people.set(nm, list2);
+  };
   list.forEach(function(c){
     const st = c.students||[], n = st.length, fee = feeOf(c.label);
     seats += n; monthly += n*fee;
@@ -5613,12 +5816,14 @@ function rosterCount(){
        객체가 오면 객체 자체를 이름으로 읽어('[object Object]') 사람 수에
        세고 있었다 — 실인원이 조용히 부풀었다. */
     st.forEach(function(x){
-      const nm = normName((x && typeof x === 'object') ? (x.name || '') : x);
-      if(nm) names.add(nm);
+      const obj = (x && typeof x === 'object');
+      const nm = normName(obj ? (x.name || '') : x);
+      if(nm) addPerson(nm, obj ? normSchool(x.school || '') : '');
     });
     rows.push({ label:c.label, course:c.course, kind:c.kind, n:n, fee:fee });
   });
-  return { rows:rows, seats:seats, heads:names.size, monthly:monthly };
+  let heads = 0; people.forEach(function(v){ heads += v.length; });
+  return { rows:rows, seats:seats, heads:heads, monthly:monthly };
 }
 function renderRosterCount(){
   const el = document.getElementById('dashRoster'); if(!el) return;
@@ -5700,11 +5905,13 @@ function renderIncome(){
   const body = document.getElementById('incBody');
   body.innerHTML = !d.rows.length
     ? '<div class="spin" style="padding:16px">반 명단을 아직 못 불러왔습니다.</div>'
-    : '<table><thead><tr><th scope="col">반</th><th scope="col">과목</th><th scope="col">인원</th><th scope="col">1인 수업료</th><th scope="col">월 금액</th></tr></thead><tbody>'+
+    : '<table><thead><tr><th scope="col">반</th><th scope="col">과목</th><th scope="col">읽은 시간</th><th scope="col">인원</th><th scope="col">1인 수업료</th><th scope="col">월 금액</th></tr></thead><tbody>'+
       d.rows.map(function(r){
+        const hn = hoursNote(r.label);
         return '<tr><td>'+esc(r.label)+'</td><td class="dim">'+esc(DT_COURSE[r.course]||r.course)+'</td>'+
+          '<td'+(hn.warn?' class="err" style="color:var(--ms-ink,#8a2f1d)"':' class="dim"')+'>'+esc(hn.txt)+'</td>'+
           '<td class="num">'+r.n+'</td><td class="num">'+wonOf(r.fee)+'</td><td class="num">'+wonOf(r.n*r.fee)+'</td></tr>';
-      }).join('')+'</tbody><tfoot><tr><td colspan="2"><b>합계</b></td>'+
+      }).join('')+'</tbody><tfoot><tr><td colspan="3"><b>합계</b></td>'+
       '<td class="num"><b>'+d.seats+'</b></td><td></td><td class="num"><b>'+wonOf(d.monthly)+'</b></td></tr></tfoot></table>';
 
   const h = document.getElementById('incHist');

@@ -219,6 +219,25 @@ function part(a) {
     chk('학교가 열쇠에 섞인다', /대청중$/.test(keys[0]), true);
     chk('열쇠가 서로 다르다', keys[0] !== keys[1], true);
 
+    /* ── 시트에서 되읽은 뒤에도 표시가 남는다 (2026-12-10 점검 exam-hub-5) ──────
+       시트(DT _안내기록·_미룸)에는 학교 칸이 없어 되읽은 열쇠에 학교가 없다.
+       그래서 학교 적힌 학생은 새로고침하면 보냄·미룸이 풀려 같은 안내가 두 번
+       나갈 수 있었다. 학교 없는 옛 줄은 어느 학교와도 맞는 것으로 읽는다. */
+    const reread = await p.evaluate((k) => {
+      SENT.clear(); SNZ.clear();
+      seedSent([{ kind: 'abs', name: '김지완', course: k.course, round: k.round }]);   // 시트 줄 — 학교 없음
+      const until = dayKey(3);
+      seedSnooze([{ kind: 'pend', name: '홍길동', course: 'ch1', round: 7, until: until }]);
+      return { sent: sentHas(k.key), cls: sentCls(k.key),
+               snz: isSnoozed(sentKey('pend', '홍길동', 'ch1', 7, '휘문중')),
+               withSchool: (function(){ SENT.clear(); seedSent([{ kind: 'abs', name: '김지완', course: k.course, round: k.round, school: '내정중' }]);
+                 return [sentHas(sentKey('abs', '김지완', k.course, k.round, '내정중')), sentHas(sentKey('abs', '김지완', k.course, k.round, '대청중'))]; })() };
+    }, { key: keys[0], course: (await p.evaluate(() => ABS_ROWS[0].course)), round: (await p.evaluate(() => ABS_ROWS[0].round)) });
+    chk('학교 없는 시트 줄로도 학교 적힌 학생의 «보냄» 이 남는다', reread.sent, true);
+    chk('그 줄에 보냄 표시가 붙는다', reread.cls, ' sent');
+    chk('미룸도 되읽은 뒤에 남는다', reread.snz, true);
+    chk('시트가 학교를 적어 주면 그 학교만 보냄이다', reread.withSchool, [true, false]);
+
     /* ── 명단이 아직 한 명일 때 ──────────────────────────────────────
        시트에는 `대청중-김지완`·`내정중-김지완` 두 사람이 진작 갈려 있는데
        명단만 한 명이었다. 명단을 고치기 전에도 남의 기록이 붙으면 안 된다 —

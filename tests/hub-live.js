@@ -1224,7 +1224,7 @@ async function settled(p, label, fn, arg, ms) {
     const chips = await p.evaluate(() =>
       [].map.call(document.querySelectorAll('#matTabs .chip'), e => e.textContent));
     console.log('  ' + JSON.stringify(chips));
-    chk('갈래가 여섯', chips.length, 6);
+    chk('갈래가 일곱(화학Ⅰ 심화 포함)', chips.length, 7);
     chk('파이널이 먼저', /^파이널 모의고사/.test(chips[0]), true);
 
     const ch2 = await p.evaluate(async () => {

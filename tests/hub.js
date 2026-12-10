@@ -84,7 +84,7 @@ vm.runInContext([
   cut('isExamClass'),
   cut('esc'), cut('stackBar'), cut('legendOf'), cut('donut'), cut('histo'), cut('dotsOf'),
   cut('dtClassList'), cut('finFor'), cut('classRows'), cut('clsCounts'),
-  cut('sentKey'), cut('absSchool'), cut('bulkBar'), cut('readHash'), cut('deltaOf'), cut('dayCounts'),
+  cut('sentKey'), cut('sentBase'), cut('sentHas'), cut('absSchool'), cut('bulkBar'), cut('readHash'), cut('deltaOf'), cut('dayCounts'),
   cut('rosterCount'), cut('wonOf'),
   cut('dayKey'), cut('snoozedTill'), cut('isSnoozed'), cut('snzCls'), cut('snzBtn'),
   cut('viewName'), cut('prMis'), cut('median'), cut('madOutliers'), cut('ndgKey'), cut('nudges'), cut('snzBar'), cut('conEntry'), cut('conPut'), cut('conHits'), cut('conTags'),
@@ -217,6 +217,9 @@ console.log('\n── 셸이 남의 데이터를 건드리지 않는다 ──')
                 사라지는 것을 유일한 사본으로 두면 안 된다.
                 저장소에는 안 넣는다(공개 저장소라 수업 내용과 전화번호가
                 그대로 인터넷에 남는다).
+       FAIL_KEY  창구를 **처음 못 읽은 때**(창구 이름 → 시각). 머리판이 «미응시를
+                3일째 못 읽었습니다» 처럼 며칠째인지 말하려고 둔다(2026-12-10 점검
+                exam-hub-2). 이름은 안 들어가고, 지워도 잃는 것은 «며칠째» 한 마디뿐이다.
        NDG_SEEN_KEY  넛지를 **본 적이 있는가**. 오늘 띄운 줄 가운데 몇 개가
                 이미 봤던 것인지 한 줄로 알려 주려고 둔다 — 같은 줄을 매일
                 다시 들이밀고 있으면 그 줄이 쓸모없다는 뜻이라, 그 사실이
@@ -225,9 +228,9 @@ console.log('\n── 셸이 남의 데이터를 건드리지 않는다 ──')
                 버린다. 지워도 잃는 것은 "몇 건 봤다" 한 줄뿐이다.
 
      앱 자료(파이널 기록·DT 명단)를 쓰는 것은 여전히 금지다. 아래 검사들이 본다. */
-  chk('쓰는 곳은 적어 둔 다섯 칸뿐',
+  chk('쓰는 곳은 적어 둔 여섯 칸뿐',
       (CODE_ONLY.match(/localStorage\.setItem\(\s*([A-Za-z_$][\w$]*)/g) || []).sort(),
-      ['localStorage.setItem(KEY', 'localStorage.setItem(LES_KEY',
+      ['localStorage.setItem(FAIL_KEY', 'localStorage.setItem(KEY', 'localStorage.setItem(LES_KEY',
        'localStorage.setItem(NDG_SEEN_KEY',
        'localStorage.setItem(PAL_KEY', 'localStorage.setItem(VIEW_KEY']);
   /* 넛지 기록은 이름을 담지 않는다 — 담기 시작하면 "지워도 되는 취향" 이
@@ -1015,8 +1018,9 @@ console.log('\n── 자료는 실제로 있는 것만 건다 ──');
       /['"](munje|haeseol|omr)_['"]?\s*\+|['"](munje|haeseol|omr)_\$\{/.test(CODE_ONLY), false);
   chk('못 읽으면 이유를 적는다', /materials\.json\)을 못 읽었습니다/.test(body), true);
   chk('강의 목차도 베끼지 않고 읽는다', /fetch\('lecture-index\.html'/.test(body), true);
-  chk('갈래가 여섯', ((body.match(/const MAT_GROUPS = \[([\s\S]*?)\];/)||['',''])[1]
-      .match(/key:'/g)||[]).length, 6);
+  /* 일곱 — 화학Ⅰ 심화(ch1s)가 2026-12-10 에 들어왔다(journey-3). */
+  chk('갈래가 일곱', ((body.match(/const MAT_GROUPS = \[([\s\S]*?)\];/)||['',''])[1]
+      .match(/key:'/g)||[]).length, 7);
 
   /* 도구 목록은 손으로 적은 유일한 곳이다. 그 파일이 실제로 있는지 본다 —
      페이지 이름이 바뀌거나 지워지면 셸에서 404 로 이어진다. */
@@ -1087,6 +1091,18 @@ console.log('\n── 반별 인원 · 수입 ──');
   chk('명단이 없으면 0', (function(){ ctx.DT_CACHE = {}; const x = ctx.rosterCount();
     return [x.seats, x.heads, x.monthly]; })(), [0, 0, 0]);
   chk('돈은 세 자리마다 끊는다', ctx.wonOf(160000), '160,000원');
+  /* 2026-12-10 점검 exam-hub-11 — 동명이인은 두 사람, 반 이름은 넓게 읽는다. */
+  chk('같은 반 동명이인(학교 다름)은 두 사람', (function(){
+    ctx.DT_CACHE = { 'dt:names': { val: Object.assign([], { classes:[
+      { label:'X', course:'ch1', students:[{name:'가짜',school:'가나중'},{name:'가짜',school:'다라중'},{name:'마'}] },
+      { label:'Y', course:'ch2', students:[{name:'가짜',school:'가나중학교'},{name:'마',school:''}] }] }) } };
+    const x = ctx.rosterCount(); return [x.seats, x.heads]; })(), [5, 3]);
+  chk('«시» 자 · 괄호 · 긴 줄표도 읽는다',
+      ['화학2 일 2시-5시', '화학1 (토) 6-9', '화학1 토6–9', '화학1 토 6 - 10'].map(ctx.classHours), [3, 3, 3, 4]);
+  vm.runInContext(cut('hoursNote'), ctx);
+  chk('못 읽은 반은 그렇다고 적는다', ctx.hoursNote('화학1심화반').warn, true);
+  chk('3·4시간이 아니면 확인 필요라고 적는다', /확인 필요/.test(ctx.hoursNote('화학1 토2-5:30').txt), true);
+  chk('읽은 반은 경고를 안 단다', ctx.hoursNote('화학1 토6-9').warn, false);
 
   /* 추정을 결산으로 읽으면 사고가 난다 — 화면이 그렇게 말해야 한다. */
   chk('추정이라고 적는다', /추정치입니다\. 실제 수납·미납은 반영되지 않습니다/.test(SRC), true);
@@ -1221,7 +1237,7 @@ console.log('\n── 보낸 것은 눈에서 내려간다 ──');
   chk('무르는 길이 있다', /function sentUndo\(k\)/.test(body) &&
       /w\.unmarkSent\(/.test(body), true);
   chk('보낸 줄에만 무르기가 뜬다',
-      /return SENT\.has\(k\) \? '<button class="mini undo"/.test(body), true);
+      /return sentHas\(k\) \? '<button class="mini undo"/.test(body), true);
   /* ⚠ 앱스크립트는 실행을 한 줄로 세운다. 그래서 꾸미는 창구는 급한 것이
      끝난 뒤에 부른다 — 이건 그대로다.
 
@@ -1287,7 +1303,7 @@ console.log('\n── 안 한 것이 떠오르게 (넛지) ──');
       ctx.nudges().some(function(x){ return x.name==='김마루'; }), true);
 
   /* '무시' 는 미루기를 그대로 쓴다 — 새로 저장할 곳을 만들지 않는다. */
-  chk('무시는 미루기를 쓴다', /w\.snoozeStu\(\{ kind:p\[0\], name:p\[1\], course:p\[2\], round:p\[3\], until:until \}\)/.test(body), true);
+  chk('무시는 미루기를 쓴다', /w\.snoozeStu\(\{ kind:p\[0\], name:p\[1\], course:p\[2\], round:p\[3\], school:p\[4\]\|\|'', until:until \}\)/.test(body), true);
   chk('무시한 것은 내려간다', (function(){
     const k = ctx.ndgKey('pend', '최나래', 'ch1', 12);
     ctx.SNZ.set(k, ctx.dayKey(7));
@@ -1690,7 +1706,7 @@ console.log('\n── 오늘 못 하는 줄은 미룬다 ──');
 
   /* 오늘 안 할 사람 문구를 같이 만들면 붙여 넣고 손으로 지워야 한다. */
   chk('일괄에서도 미룬 사람은 뺀다',
-      /!SENT\.has\(r\.key\) && !isSnoozed\(r\.key\)/.test(body), true);
+      /!sentHas\(r\.key\) && !isSnoozed\(r\.key\)/.test(body), true);
   chk('남은 수에서도 뺀다',
       ctx.bulkBar('pend', [{key:k},{key:'x'}], 'y').indexOf('남은 <b>1명') >= 0, true);
   ctx.SNZ.clear();
@@ -1725,7 +1741,7 @@ console.log('\n── 여덟 명이면 여덟 번 눌렀다 ──');
 {
   const body = SRC.split('<script>')[1] || '';
   chk('한 번에 만드는 길이 있다', /function copyBulk\(btn, kind, rows\)/.test(body), true);
-  chk('이미 보낸 사람은 뺀다', /!SENT\.has\(r\.key\) && !isSnoozed\(r\.key\)/.test(body), true);
+  chk('이미 보낸 사람은 뺀다', /!sentHas\(r\.key\) && !isSnoozed\(r\.key\)/.test(body), true);
   chk('누구 것인지 머리를 붙인다', /'── ' \+ r\.name \+ ' ──/.test(body), true);
   /* 문구 규칙이 낱개와 일괄 두 곳에 흩어지면 갈라지고, 학부모는 같은 상황에서
      서로 다른 문자를 받는다. */
@@ -2028,6 +2044,64 @@ console.log('\n── 인원·수입은 파이널 반까지 센다 ──');
       /r\.kind==='exam' \? '파이널'/.test(body2), true);
   /* 카드 이름도 맞아야 한다 — 이제 DT 반만 세는 것이 아니다. */
   chk('카드 이름이 반 명단이다', /'반 명단'/.test(body2), true);
+}
+
+console.log('\n── 학교 짝 표 — DT 와 같은 규칙 (2026-12-10 점검 journey-1 · journey-9) ──');
+{
+  /* DT 서버·pending 은 포함 관계(문원중 ⊂ 과천문원중 · 수내중 ⊂ 수내중2)를 같은 학교로
+     보는데 허브만 몸통이 똑같아야 같다고 봐서, DT 가 한 사람으로 묶은 학생이 허브에서
+     둘셋으로 갈렸다. 저장소를 넘는 사본은 이 표로 묶는다. */
+  const PAIRS = [['수내중', '수내중2', true], ['문원중', '과천문원중', true], ['서울수내중', '수내중', true],
+                 ['휘문', '휘문중', true], ['휘문중학교', '휘문중', true], ['대곡중', '대곡고', false],
+                 ['대청중', '내정중', false], ['두레중', '과천두레중', true]];
+  PAIRS.forEach(([a, b, want]) => chk('허브: ' + a + ' ~ ' + b, ctx.schoolAkin(a, b), want));
+  chk('허브: 빈칸은 «모름» 이라 붙인다(허브만의 뜻)', ctx.schoolAkin('', '휘문중'), true);
+  /* DT 저장소가 옆에 있으면(손으로 돌릴 때) DT 서버 사본과 같은 답을 내는지 본다. */
+  const dtGs = [path.join(ROOT, '..', 'DT', 'apps-script.gs'), path.join(ROOT, '..', 'dt', 'apps-script.gs')]
+    .filter(f => fs.existsSync(f))[0];
+  if (dtGs) {
+    const g = fs.readFileSync(dtGs, 'utf8');
+    const pick = n => { const a = g.indexOf('function ' + n + '('); if (a < 0) return ''; let d = 0, j = g.indexOf('{', a);
+      for (; j < g.length; j++) { if (g[j] === '{') d++; else if (g[j] === '}' && --d === 0) break; } return g.slice(a, j + 1); };
+    const dctx = vm.createContext({ String });
+    vm.runInContext(['schoolCore_', 'schoolType_', 'schoolAkin_'].map(pick).join('\n'), dctx);
+    const diff = PAIRS.filter(([a, b]) => vm.runInContext('schoolAkin_(' + JSON.stringify(a.replace(/중학교$/, '중')) + ',' +
+      JSON.stringify(b.replace(/중학교$/, '중')) + ')', dctx) !== ctx.schoolAkin(a, b)).map(x => x[0] + '~' + x[1]);
+    chk('DT 서버 사본과 같은 답을 낸다(빈칸 제외)', diff, []);
+  }
+}
+
+console.log('\n── 개념 탭: 파이널에서 같은 개념을 틀린 학생 (2026-12-10 점검 journey-8) ──');
+{
+  vm.runInContext(cut('finOk') + '\n' + cut('finMissByLec'), ctx);
+  vm.runInContext("var CL_EXAM = {'몰농도':'040','%농도':'043'}; var EXAMS = [{ id:'x1', title:'가짜 회차', key:[1,2,3,4], multi:{4:[3,4]}, miss:[], type:['몰농도','몰농도','%농도','몰농도'] }];", ctx);
+  ctx.FIN = { students: [
+    { name:'가짜갑', school:'가나중', rounds:[{ exam:'x1', ans:[2,2,3,3] }] },    // 1번 틀림 · 4번은 복수정답이라 맞음
+    { name:'가짜을', school:'가나중', rounds:[{ exam:'x1', ans:[1,2,4,4] }] },    // 몰농도는 다 맞음
+  ] };
+  ctx.DT_CACHE = {};                                                             // 명단을 모르면 거르지 않는다
+  const r = vm.runInContext("finMissByLec('040')", ctx);
+  chk('같은 강의 문항을 틀린 학생만 선다', r.map(x => x.name), ['가짜갑']);
+  chk('복수정답은 맞음으로 센다', r[0] && r[0].n, 1);
+  chk('다른 강의 문항은 안 센다', vm.runInContext("finMissByLec('043')", ctx).map(x => x.name), ['가짜을']);
+}
+
+console.log('\n── 과목 이름표에 화학Ⅰ 심화가 있다 (2026-12-10 점검 journey-3) ──');
+{
+  /* 허브 한 벌만 ch1s 를 몰라 심화반 상담지·반 탭·수업 문자에 «ch1s» 가 찍혔다. */
+  const body = SRC.split('<script>')[1] || '';
+  const m = body.match(/const DT_COURSE = (\{[^}]*\});/);
+  let C = {}; try { C = Function('return ' + (m && m[1]))(); } catch (e) {}
+  chk('예비 표에 ch1s 가 있다', C.ch1s, '화학Ⅰ 심화');
+  chk('자료 탭 갈래에 ch1s 가 있다', /\{ key:'ch1s',\s+label:'DT 화학Ⅰ 심화' \}/.test(body), true);
+  chk('materials.json 의 이름으로 덮는다', /courseNamesFrom\(j\)/.test(body), true);
+  /* DT 저장소가 옆에 있으면(손으로 돌릴 때) 과목 키가 다 이름표에 있는지 본다. */
+  const matP = [path.join(ROOT, '..', 'DT', 'materials.json'), path.join(ROOT, '..', 'dt', 'materials.json')]
+    .filter(f => fs.existsSync(f))[0];
+  if (matP) {
+    const keys = (JSON.parse(fs.readFileSync(matP, 'utf8')).courses || []).map(c => c.key);
+    chk('DT materials.json 의 과목 키가 이름표에 다 있다', keys.filter(k => !C[k]), []);
+  }
 }
 
 console.log(fail ? `\n${fail}개 실패` : '\n모두 통과');

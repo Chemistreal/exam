@@ -445,7 +445,7 @@ catch (e) {
         문자가그걸쓴다: /copyBulk\(b, b\.dataset\.bulk, bulkRows\(b\.dataset\.bulk\)\)/.test(src),
         미루기도그걸쓴다: /data-bulksnz[\s\S]{0,400}bulkRows\(kind\)/.test(src),
         /* 이미 보낸 것을 미루면 목록에서 사라져 보낸 사실을 확인할 자리가 없어진다. */
-        남은것만: /bulkRows\(kind\)\.filter\(function\(r\)\{\s*return !SENT\.has\(r\.key\) && !isSnoozed\(r\.key\)/.test(src),
+        남은것만: /bulkRows\(kind\)\.filter\(function\(r\)\{\s*return !sentHas\(r\.key\) && !isSnoozed\(r\.key\)/.test(src),
         /* 낱개와 일괄이 같은 길로 나간다 — 갈라 두면 한쪽만 고쳐진다. */
         같은길: (src.match(/snoozeOne\(/g) || []).length >= 3,
       };
