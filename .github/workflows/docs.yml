@@ -30,20 +30,23 @@ concurrency:
 
 jobs:
   docs:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
+        if: ${{ !cancelled() }}
         with:
           python-version: '3.11'
       - name: CI 가 부르는 자가 여기서 돌 수 있다
+        if: ${{ !cancelled() }}
         timeout-minutes: 3
         run: python3 tools/ci_deps.py --check
       # 2026-08-10, 선생님 — "docs/… 라고만 적지말고 링크를 해줘야 읽어".
       # 파일 이름만 적어 두면 휴대폰에서는 그냥 글자다. 그리고 걸어 놓고
       # **안 열리는** 링크는 안 건 것만 못하다 — 열릴 줄 알고 눌렀다가 빈손이 된다.
       - name: 적어 둔 문서 이름이 눌러서 열린다
+        if: ${{ !cancelled() }}
         timeout-minutes: 3
         run: python3 tools/doc_links.py --check
       # 2026-08-11, 선생님 결정 #45 — 자물쇠 표(README)가 실제 자와 맞는지는
@@ -54,5 +57,13 @@ jobs:
       #   **README 만 고친 커밋에서는 영영 안 돈다** — 거는 자리가 틀리면
       #   걸어도 안 돈다. 두 판에 다 건다.
       - name: 자 차례와 자물쇠 표가 실제 자와 맞는다
+        if: ${{ !cancelled() }}
         timeout-minutes: 3
         run: python3 tools/gen_tool_index.py --check
+      # 판 끝 — 무엇이 몇 개 깨졌는지 실행 요약 맨 위에 적는다(판정은 안 한다).
+      - name: 결과 요약
+        if: ${{ always() }}
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/ci_steps.py --summary

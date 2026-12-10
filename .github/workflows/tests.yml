@@ -13,10 +13,14 @@ on:
   # YAML 앵커(&/*)는 GitHub Actions 에서 되기도 안 되기도 해서 쓰지 않는다.
   push:
     branches: [main]
+    # backup/ 는 앱스크립트가 새벽마다 올리는 자동 백업이다(사람이 안 고친다).
+    # 그 커밋마다 세 판(약 20분)이 돌았는데 바뀐 것은 백업 파일 하나뿐이었다.
+    # 아래 하루 한 번 정기 판이 그 아침에 어차피 같이 본다 — 빼도 안 보는 날은 없다.
     paths-ignore:
       - '**.md'
       - 'docs/**'
       - 'LICENSE'
+      - 'backup/**'
   pull_request:
     paths-ignore:
       - '**.md'
@@ -44,6 +48,27 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  # ── 앞 걸음이 실패해도 뒤 걸음은 끝까지 돈다 (2026-12-10) ─────────────
+  # GitHub 은 걸음을 한 줄로 세우고, 한 걸음이 실패하면 **뒤 걸음을 전부
+  # 건너뛴다.** 9/12 무렵부터 석 달 동안 test 판은 95번째(겹치는 문항)에서,
+  # 빠른 판은 8번째(서비스워커)에서, docx 판은 8번째에서 멈췄다. 그 뒤의 검사
+  # 여든여덟 개 — «공개 저장소에 학생 실명이 없다» · «크롭에 정답이 인쇄돼
+  # 나가지 않는다» · «학부모가 걷는 길» 까지 — 가 한 번도 안 돌았고, 그 사이
+  # 무엇이 새로 깨져도 빨간불 색은 그대로였다. 8/10 에 «여섯 번 가운데 여섯 번
+  # 빨간불인데 아무도 안 봤다» 고 적은 일이 모양만 바꿔 되풀이됐다.
+  #
+  # 그래서 checkout 뒤의 **모든 걸음**에 `if: ${{ !cancelled() }}` 를 단다.
+  # 실패한 걸음은 그대로 빨간 X 로 남고 판도 빨간불이지만, 나머지는 다 돌아
+  # 저마다 결과를 낸다. 판 맨 끝의 «결과 요약» 이 «걸음 N개 가운데 실패 M개»
+  # 와 실패한 걸음 이름을 실행 요약 맨 위에 적는다.
+  # ⚠ 새 걸음을 붙일 때 이 줄을 빠뜨리면 `tools/ci_steps.py --check` 가 막는다.
+  #
+  # ── 러너 판을 못박는다 ────────────────────────────────────────────────
+  # `ubuntu-latest` 는 GitHub 이 정한 날 저절로 바뀐다. 2026-10-19 부터 26.04 로
+  # 옮겨 가면서 LibreOffice 가 24.2 → 26.2 로 바뀌었고, 사람 커밋이 하나도 없던
+  # 10/26 에 «성적표 Word — 장이 밀리지 않는다» 가 빨간불이 됐다. «어느 날 저절로
+  # 깨지는» 일을 막으려고 판을 이름으로 적는다. 판을 올릴 때는 docx 판을 먼저
+  # 돌려 장 수·여유를 다시 잰다.
   # ── 빠른 판 ──────────────────────────────────────────────────────────
   # 2026-08-11, 선생님 결정 #44 — *"판이 12분이라 실패를 늦게 안다"*.
   #
@@ -63,28 +88,41 @@ jobs:
   #   경계하는 것이 «안 돌린 것을 초록으로 세는 것» 이다.
   quick:
     name: 빠른 판 (파일만 · 브라우저 없음)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
+        if: ${{ !cancelled() }}
         with:
           python-version: '3.11'
       - name: CI 가 부르는 자가 여기서 돌 수 있다
+        if: ${{ !cancelled() }}
         run: python3 tools/ci_deps.py --check
+      # 앞 걸음이 실패하면 뒤 걸음이 통째로 건너뛰어지던 석 달(9/12~12/10)을
+      # 되풀이하지 않게 한다 — 새 걸음에 if: ${{ !cancelled() }} 가 빠지면 걸린다.
+      - name: 앞 걸음이 실패해도 뒤 걸음이 끝까지 돈다
+        if: ${{ !cancelled() }}
+        run: python3 tools/ci_steps.py --check
       - name: 화면 안 자바스크립트가 안 깨졌다
+        if: ${{ !cancelled() }}
         run: python3 tools/js_syntax.py --check
       - name: 자가 참·거짓 예시를 맞힌다
+        if: ${{ !cancelled() }}
         run: python3 tools/lie_check.py --check
       - name: 자 차례와 자물쇠 표가 실제 자와 맞는다
+        if: ${{ !cancelled() }}
         run: python3 tools/gen_tool_index.py --check
       - name: 서비스워커 캐시 이름이 화면 내용과 맞는다
+        if: ${{ !cancelled() }}
         run: python3 tools/gen_sw_version.py --check
       - name: 모든 시험에 기준 기록(연도누적 인원)이 있다
+        if: ${{ !cancelled() }}
         run: python3 tools/cohort_cover.py --check
       # 2026-11-22, 선생님 — 새 회차(총괄평가 심화반)는 같은 범위 시험 응시자와 석차를 합산한다.
       # 합친 기준 기록이 exams.json 의 rankWith 와 그 회차들의 기록에서 벗어나면 빨간불.
       - name: 합산한 석차 모집단이 정본(rankWith)과 맞다
+        if: ${{ !cancelled() }}
         run: python3 tools/gen_pool_cohort.py --check
       # 2026-08-11, 선생님 결정 #46 — 해설 검수 상태가 넷으로 갈려 있는데
       # **아무도 안 세고 있었다.** 재어 보니 2,310문항 중 1,620·240·223·127 이고,
@@ -92,6 +130,7 @@ jobs:
       # 흩어져 있으면 언젠가 할 일이지만, 회차로 몰려 있으면 한 회차씩 끝낼 일이다.
       # 이 자는 **뒤로 가는 것만** 막는다 — 줄어드는 것은 언제나 반긴다.
       - name: 해설 검수가 뒤로 가지 않았다
+        if: ${{ !cancelled() }}
         run: python3 tools/verify_status.py --check
       # 2026-08-11, 선생님 결정 #38 — DT 에만 있던 자를 여기로 옮겼다.
       # 옮겨 대 보니 **여기도 같았다**: 화면·책·Word 세 자리가 위치만 말하고
@@ -99,37 +138,55 @@ jobs:
       # ⚠ 낱말로 말맛을 재지 않는다(DT 쪽에서 그러다 부정문에 뒤집혔다).
       #   재는 것은 **구조** 하나 — 위치를 말한 자리에 다음 걸음이 같이 있는가.
       - name: 위치를 말하면 다음 걸음도 같이 말한다
+        if: ${{ !cancelled() }}
         run: python3 tools/report_msg.py --check
       - name: 낡으면 안 되는 자료가 캐시 먼저로 잡혀 있지 않다
+        if: ${{ !cancelled() }}
         run: python3 tools/sw_freshness.py --check
       - name: 개인 성적 화면이 검색에 열려 있지 않다
+        if: ${{ !cancelled() }}
         run: python3 tools/noindex.py --check
       - name: 모든 화면에 문이 있다
+        if: ${{ !cancelled() }}
         run: python3 tools/page_doors.py --check
       - name: 배포 한도에 여유가 있다
+        if: ${{ !cancelled() }}
         run: python3 tools/pages_budget.py --check
       # 강의록의 확인 문제가 개념 표와 맞는지. 사람이 표를 고치면 강의록도
       # 같이 고쳐야 하는데, 안 고치면 학생이 보는 것과 표가 갈라진다.
       - name: 강의록의 확인 문제가 개념 표와 맞는다
+        if: ${{ !cancelled() }}
         run: python3 tools/lecture_quiz.py --check
       # 브라우저 검사가 학원의 **진짜 시트**를 건드리지 않는다. 안 막힌 검사가
       # 채점하면 시트에 «무응답점검» 같은 이름이 쌓인다(2026-08-12 에 실제로).
       - name: 검사가 학원 시트를 건드리지 않는다
+        if: ${{ !cancelled() }}
         run: python3 tools/test_nosheet.py --check
       # 다시 보내도 시트에 줄이 안 는다. 이것이 깨지면 7월 기록이 오늘 날짜로
       # 바뀌어 «시험 안 봤는데 왜 올라가 있어?» 가 된다(2026-08-12).
       - name: 다시 보내도 줄이 늘지 않는다
+        if: ${{ !cancelled() }}
         run: node tests/resend-idempotent.js
       # weak60.html 은 final.html 의 채점 규칙을 **그대로 옮겨 쓴다**(바깥 .js 를
       # 안 걸기 때문이다 — 첫 그림이 늦는다). 옮겨 쓴 것은 갈라진다. 갈라지면
       # 같은 학생이 두 화면에서 다른 점수를 받는다 — 복수정답이 걸린 문항
       # 하나에서만 나므로 눈으로는 못 찾는다. 두 파일을 맞대어 본다.
       - name: 60제 자리가 성적표의 채점 규칙과 갈리지 않았다
+        if: ${{ !cancelled() }}
         run: node tests/weak60-shared.js
+      # 판 끝 — 무엇이 몇 개 깨졌는지 실행 요약 맨 위에 적는다(판정은 안 한다).
+      - name: 결과 요약
+        if: ${{ always() }}
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/ci_steps.py --summary
 
   test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    runs-on: ubuntu-26.04
+    # 앞 걸음이 실패해도 뒤가 다 도므로(위) 가장 긴 날도 끝까지 돌 시간을 준다.
+    # 8/23 초록 판이 149걸음에 14분 반이었다 — 지금은 175걸음이다.
+    timeout-minutes: 45
     # 브라우저 검사가 '조용히 건너뜀' 으로 빠져나가지 못하게 한다. 아래에서
     # playwright 를 깔고, 못 찾으면 검사들이 0 이 아니라 1 로 끝난다.
     env:
@@ -152,9 +209,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
+        if: ${{ !cancelled() }}
         with:
           node-version: 22
       - uses: actions/setup-python@v5
+        if: ${{ !cancelled() }}
         with:
           python-version: '3.11'
       # wrongbook-assets.py 가 크롭 PNG 2400장이 실제로 열리는지 확인할 때 쓴다.
@@ -171,6 +230,7 @@ jobs:
       #   "재는 것과 막는 것은 다르다" 의 한 칸 앞 — **돌 수 있는 것과 걸어 둔 것은
       #   다르다.** 이 자를 맨 앞에 둬서 그것부터 본다.
       - name: CI 가 부르는 자가 여기서 돌 수 있다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/ci_deps.py --check
       # ⚠ numpy·lxml 은 `crop_align.py` 가 **직접** 안 쓴다. 그 안에서 부르는
@@ -178,6 +238,7 @@ jobs:
       #   판은 `ModuleNotFoundError: numpy` 로 죽었다 — ci_deps 가 파일 하나만
       #   열고 그 안이 부르는 자를 안 따라갔기 때문이다. 지금은 따라간다.
       - name: Pillow · PyMuPDF · numpy · lxml 설치
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 -m pip install --quiet Pillow PyMuPDF numpy lxml
 
@@ -186,12 +247,14 @@ jobs:
       # **매번 조용히 건너뛰고 초록불** 이었다 — 통합 셸의 실제 브라우저 검사는
       # 한 번도 CI 에서 돈 적이 없다. 초록불이 거짓말을 하면 검사는 없느니만 못하다.
       - name: playwright 설치
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: npm install --prefix tests
       # `--with-deps` 가 apt 를 부른다. 아래 docx 잡의 LibreOffice 설치와 같은
       # 까닭으로 두 번 죽었다(2026-08-18·19, 각각 10분 타임아웃). 러너에 박힌
       # azure 거울이 응답을 안 한다 — 되는 거울로 갈아 끼우고 들어간다.
       - name: apt 거울 갈아 끼우기 (azure 가 느릴 때가 있다)
+        if: ${{ !cancelled() }}
         run: |
           # 러너는 `file:/etc/apt/apt-mirrors.txt` 미러리스트를 본다 — 아래
           # docx 잡의 같은 걸음에 적어 둔 까닭과 같다.
@@ -202,6 +265,7 @@ jobs:
       # `--with-deps` 도 apt 를 부르므로 위와 같은 덫에 걸린다 — 멈춘 첫 판이
       # 걸음 천장을 다 쓰면 「다시 해 본다」가 영영 안 온다. 판마다 자른다.
       - name: chromium 설치
+        if: ${{ !cancelled() }}
         timeout-minutes: 16
         run: |
           for try in 1 2 3; do
@@ -219,6 +283,7 @@ jobs:
       # 설치하며 파일을 한꺼번에 받아 갈 때 화면의 요청과 엉켜 서로를 기다린다.
       # 오프라인 검사가 그것 때문에 CI 를 40분 붙들고 있었다. 여러 줄로 받는다.
       - name: 정적 서버 (검사용)
+        if: ${{ !cancelled() }}
         timeout-minutes: 3
         run: |
           nohup python3 -c 'from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer; ThreadingHTTPServer(("",8931),SimpleHTTPRequestHandler).serve_forever()' >/dev/null 2>&1 &
@@ -230,18 +295,21 @@ jobs:
 
       # ── 채점 ──────────────────────────────────────────────
       - name: 원점수 채점 규칙
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/final-score.js
       # 오답 −1 인 회차에서 비우면 0점, 찍고 틀리면 −1점이다. 채점은 갈라 세고
       # 있었는데 **화면만 둘을 '틀린 문항' 으로 묶어** 보여 주고 있었다.
       # (2026-08-10, 선생님이 짚으셨다)
       - name: 무응답과 오답을 갈라 적는다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/blank-vs-wrong.js
       # 「분자간인력 1/1 · 100%」 이 아무 딱지 없이 나오니 "성취도 100인데 왜
       # 강점이 아니냐" 가 됐다. 규칙(문항 2개 이상만 판정)은 맞았는데 그 규칙이
       # 화면 어디에도 없었다. (2026-08-10, 선생님이 짚으셨다)
       - name: 판정 기준이 적혀 있다 · 오답 노트가 유형으로 묶인다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/area-verdict.js
       # 2026-08-10, 선생님 — "인문학적으로도 접근해줘". 26/60 학생의 성적표를
@@ -249,90 +317,117 @@ jobs:
       # 정하셨다(B10~B15). 글의 좋고 나쁨은 사람이 본다 — 이 자는 **정해 둔
       # 여섯이 되돌아가지 않는지**만 본다. 숫자가 그대로인지도 같이 본다.
       - name: 성적표가 사람에게 말하는 방식 (B10~B15)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/report-voice.js
       - name: 학생제출 ↔ 교사용 동기화
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/final-submit-sync.js
 
       # ── 데이터 정합성 ─────────────────────────────────────
       - name: 통계 풀 병합 · 동형문제 세트
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/final-cohort-alias.js
       - name: 시트 동기화 시험 제목 표
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/appsscript-sync.js
       - name: 성적표 문자 문장 다양화
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/message-variety.js
       - name: 전원정답 문항 (답을 안 써도 정답 · 분모에서 안 뺀다)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/allcorrect.js
       - name: 갈라진 이름표 (응시했는데 안 한 것처럼 보이는 회차)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/split-name.js
       - name: 응시 이력 (브라우저가 아니라 학생에게 붙는다)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/history.js
       - name: 연도누적 총석차 · 당해년도 반석차
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/rank-year.js
       - name: 깃허브 자동 저장 (이름 대신 코드 · 손으로 넣은 기준을 안 덮는다)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/backup-gs.js
       - name: 시트 수정 창구 (지목한 행만 바뀐다)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/sheet-edit.js
       - name: 되부를 함수 이름 (JSONP 로 남의 코드가 안 실린다)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/jsonp-callback.js
       - name: 관리 열쇠 (켜도 이미 보낸 링크가 안 죽는다)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/admin-token.js
       - name: 창구가 점수를 다시 센다 (화면 채점 규칙과 같은가)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/server-regrade.js
       - name: 창구의 정답표가 exams.json 과 맞는다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/gen_gas_keys.py
       - name: 공개 백업으로 남의 성적표 링크를 못 짓는다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/backup-shape.js
       - name: 시트 석차 재계산 (나중 학생이 앞사람 인원을 늘린다)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/rank-recompute.js
       - name: 석차 모집단 합산 (같은 범위 시험 응시자와 합친다 · 한 학생은 한 번)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/rank-pool.js
       - name: 또래 정답률 모집단 (기준 기록을 합쳐 센다)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/peer-rate.js
       - name: 시험 제목 표가 시험 목록과 일치
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/gen_exam_titles.py
       - name: 기준 코호트 표가 시험 목록·기준 기록과 일치
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/gen_gas_cohort.py
       - name: 문자 범위 문구가 시험 목록·영역 데이터와 일치
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/gen_gas_msgexams.py
       - name: 동형문제 자산 (전 시험 전 문항)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tests/wrongbook-assets.py
       - name: 표기 · 정답 분포 · 문항 형식
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/dh_lint.py
       - name: 개념 색인이 문항 데이터와 일치
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/gen_pool_index.py --check
       # exams.json 이 늦게 와도 앱이 죽지 않도록 파일 안에 심어 둔 예비본.
       # 손으로 고치는 사본이 아니라 exams.json 에서 생성한 것이라, 어긋나면 빨간불.
       - name: 회차 자료 링크 (문제지·해설이 실제로 있다)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/exam-assets.js
       # 눈으로 보면 "좀 흐린가?" 로 끝나고 흐린 채로 남는다. 숫자로 박아 둔다.
       # (--muted 가 셸에서는 고쳐졌는데 파이널에는 옛 값이 남아 갈렸던 적이 있다)
       - name: 색 대비 · 글씨 크기 (두 앱이 갈리지 않게)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/contrast.js
       # 위 검사는 파이널·셸 두 장만 본다. 화면은 261장이다 — 나머지 259장은
@@ -341,12 +436,14 @@ jobs:
       #   내므로, **결함이 몇 장이 걸리든 초록불**이었다. 재는 것과 막는 것은
       #   다르다. DT 저장소에서 같은 자리가 152장을 걸어 놓고도 초록불이었다.
       - name: 화면 전수 검수 (대비 · 글씨 · 안전장치)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/audit_pages.py --check
       # 낭독기는 이름 없는 입력칸을 그냥 '편집' 이라고 읽는다 — 열 칸이
       # 나란히 있으면 열 번 다 '편집' 이다. 눈에 보이는 <label> 이 이미
       # 있는데 이어지지 않은 자리는 사람 판단 없이 이어 줄 수 있다.
       - name: 입력칸에 이름이 붙어 있다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/input_labels.py --check
       # kmchc/분석_v2.html 은 표 머리에 `scope="col"` 을 붙이던 손질이 큰따옴표로
@@ -354,6 +451,7 @@ jobs:
       # 첫 줄에서 죽어 통째로 아무 일도 안 했다. 파일만 보면 멀쩡했고 검사도 다
       # 통과했다 — 아무도 그 화면을 안 열어 봤기 때문이다. 이제 기계가 연다.
       - name: 화면 안 자바스크립트가 안 깨졌다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/js_syntax.py --check
       # 해설지 77장 중 52장이 26쌍의 복사본이다(바이트 단위로 같다 · 1.64MB).
@@ -362,6 +460,7 @@ jobs:
       # 어느 쪽을 연 학생이 틀린 해설을 보는지는 그때 가서도 모른다.
       # 지우지는 않는다(어느 이름을 남길지는 선생님이 정한다). 갈라지는 것만 막는다.
       - name: 같은 화면 두 벌이 갈라지지 않았다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/dupe_pages.py --check
       # 팔레트가 261번 따로 적혀 있었고, 그러는 동안 값이 갈라졌다 —
@@ -369,6 +468,7 @@ jobs:
       # 한 장씩 보면 다 멀쩡하고, 나란히 놓을 일이 없으니 아무도 몰랐다.
       # 이제 한 곳(tools/theme.py)에서 찍어 넣고, 어긋난 장이 있으면 막는다.
       - name: 모든 화면이 같은 옷을 입고 있다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/theme.py --check
       # 그 옷에는 그림이 두 겹 깔린다(머리띠 문양 · 여백의 벤젠 고리).
@@ -376,6 +476,7 @@ jobs:
       # 아무리 진해도 초록불이다. 그래서 **화면을 찍어 화소를 읽는다.**
       # 이 검사를 만들면서 원래 있던 대비 미달 여섯 자리가 드러나 같이 고쳤다.
       - name: 그림 위에서도 글씨가 읽힌다 (실제 브라우저)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/theme.js
       # 낱개 검사는 저마다 한 화면의 한 가지 일을 본다. 그런데 화면이
@@ -383,6 +484,7 @@ jobs:
       # 어긋나면 그 아래가 통째로 안 돌아가는데, 파일은 멀쩡히 있고 링크도
       # 살아 있어서 정적 검사는 전부 초록불이다. 258장을 다 열어 본다.
       - name: 화면 258장이 조용히 열린다 (실제 브라우저)
+        if: ${{ !cancelled() }}
         timeout-minutes: 10
         run: node tests/page-health.js
       # 화학1 일6-10 반에 김지완(내정중)·김지완(대청중) 두 학생이 있다.
@@ -392,6 +494,7 @@ jobs:
       #   그 값이 순수한 이름인지 여기서 못박는다(객체가 들어가면 학부모에게
       #   '[object Object] 학생' 이라고 나간다).
       - name: 같은 반 동명이인이 갈린다 (문자는 이름만)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/dupe-name.js
       # 2026-08-05, JMChC 11회를 열 명 이어서 채점했는데 셋이 사라졌다
@@ -400,6 +503,7 @@ jobs:
       # 진행하게 되어 있었다 — 채점이 몰리자 **뒤늦게 끝난 옛 사진**이
       # 그 사이에 들어온 줄을 덮었다. 되쓰기 직전에 줄 수를 견줘 막는다.
       - name: 채점이 몰려도 방금 저장한 줄이 안 사라진다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/concurrent-save.js
       # 3D 는 걷어냈다(2026-08-14, 선생님 결정 — «맥거핀»). 그 자리에 **CSS 가
@@ -408,11 +512,13 @@ jobs:
       # 버려 `.pane{display:none}` 이 날아갔다 — 탭 열두 개가 한꺼번에 펼쳐졌다.
       # 자바스크립트는 보면서 CSS 는 아무도 안 보고 있었다.
       - name: 화면 CSS 가 닫혀 있다
+        if: ${{ !cancelled() }}
         run: python3 tools/css_syntax.py --check
       # 허브 첫 화면. 여기서 재는 것은 «보기 좋은가» 가 아니라 **같은 것을 두
       # 번 말하지 않는가**와 **누르면 갈 데가 있는가** 다. 「미응시 4」 라는 한
       # 숫자가 여섯 자리에 나오고 있었고, 3D 는 그중 다섯째 사본이었다.
       - name: 허브 — 한 숫자는 한 자리에 (실제 브라우저)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/hub-dash.js
       # 해설지·문제지는 화면으로도 보지만 **종이로 나가는 것이 본업**이다.
@@ -424,13 +530,16 @@ jobs:
       # 종이에서는 강의록 제목이 통째로 안 보였다 — 125장 전부, 절 번호
       # 601곳. 화면으로 보면 멀쩡하니 아무도 몰랐다.
       - name: 인쇄해서 쓰는 화면에 인쇄 규칙이 있다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/print_styles.py --check
       - name: 통합 셸 (명단 합치기 · 회차 집계 · 남의 데이터를 안 건드린다)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/hub.js
       # 브라우저가 없으면 저절로 건너뛴다(파이널 앱과 맞물리는 자리를 본다)
       - name: 통합 셸 · 실제 브라우저
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/hub-live.js
       # 앱스크립트는 실행을 **한 줄로 세운다** — 몇 번 부르나가 곧 얼마나
@@ -439,6 +548,7 @@ jobs:
       # 숫자가 도로 늘면 여기서 걸린다. 묶음 창구가 없는 옛 배포에서도
       # 화면이 사는지(하나씩 다시 묻는 길) 같이 본다.
       - name: 통합 셸이 창구를 몇 번 두드리나
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         env:
           PORT: '8934'
@@ -450,6 +560,7 @@ jobs:
       # ⚠ 마우스 화면은 그대로여야 한다. 거기까지 키우면 한 화면에 들어가던
       #   목록이 밀려난다 — 그건 고치는 것이 아니라 망치는 것이다.
       - name: 휴대폰에서 허브가 눌린다 (마우스 화면은 그대로)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         env:
           PORT: '8936'
@@ -460,6 +571,7 @@ jobs:
       # 안 먹고 Tab 을 열두 번 눌러야 탭 줄을 지난다) · aria-live 0개(바뀌는 숫자를
       # 낭독기가 모른다).
       - name: 허브를 키보드와 낭독기로 쓸 수 있다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         env:
           PORT: '8938'
@@ -468,6 +580,7 @@ jobs:
       # 값은 여섯 달 뒤에 아무도 다시 안 잰다 — 좋아졌는지 나빠졌는지 모르는 채로
       # 계획만 남는다. 글에서 알 수 있는 것만 빠르게 다시 잰다(브라우저 안 띄운다).
       - name: 허브가 잰 값에서 되돌아가지 않았다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/hub_audit.py --check
       # 앱스크립트는 실행을 한 줄로 세운다. 창구 호출 수는 곧 기다리는 시간이고,
@@ -476,6 +589,7 @@ jobs:
       # 열 번을 네 번으로 줄여 뒀는데, 되돌아가는 줄은 한 줄이고 화면은 멀쩡해
       # 보인다. 숫자로 박는다.
       - name: 허브가 창구를 몇 번 두드리는가
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         env:
           PORT: '8940'
@@ -485,6 +599,7 @@ jobs:
       # 틀렸다. 매번 사람이 손으로 알아냈다. 자마다 맞혀야 할 참·거짓 예시를
       # 붙여 두고, 자를 고치다가 넓히거나 좁히면 여기서 걸리게 한다.
       - name: 자가 참·거짓 예시를 맞힌다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/lie_check.py --check
       # 이 앱은 **채점을 하는 앱**이라 창구가 죽어도 그 자리에서 채점이 끝나야
@@ -493,6 +608,7 @@ jobs:
       # 한다. 새 칸이 생기면 한 번 묻게 하고, 까닭 없이 남의 기록 이름이
       # 생기면 막는다(까닭이 있으면 FORBIDDEN_OK 에 그 까닭과 함께 적는다).
       - name: 브라우저에 남기는 칸이 적어 둔 것뿐이다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/store_ledger.py --check
       # 화면이 258장이다. 회차마다 문제지·해설·채점판이 따로 있고 그것들을
@@ -500,6 +616,7 @@ jobs:
       # **주소를 아는 사람만 열 수 있다** — 258장을 눈으로 훑을 수는 없다.
       # DT 에서 처음 세어 보니 여섯 장이 그랬고 그중 셋은 1MB 짜리였다.
       - name: 모든 화면에 문이 있다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/page_doors.py --check
       # 네 앱이 다 GitHub Pages 로 나가는데 **거기에 한도가 있다는 것을 아무도
@@ -508,6 +625,7 @@ jobs:
       # 그래서 벽이 아니라 **문턱(700MB)** 에서 켠다. 급하면 지우면 안 될 것을
       # 지우게 되므로, 고를 시간이 남아 있을 때 알린다.
       - name: 배포 한도에 여유가 있다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/pages_budget.py --check
       # 네 앱이 같은 학생을 다루는데 이름을 어떻게 **맞춰 보는지**가 갈려 있다
@@ -515,6 +633,7 @@ jobs:
       # 다듬는 방식을 바꾸는 것은 자료를 옮기는 일이라 선생님이 정할 칸이다 —
       # 정하기 전까지 이 자는 **세기만 하고 조용하다**(term_drift 와 같은 자리).
       - name: 학생 이름을 맞춰 보는 규칙이 정한 대로다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/name_key.py --check
       # 여태 아무도 **휴대폰 폭**을 안 쟀다. audit_pages 는 viewport 태그가
@@ -523,6 +642,7 @@ jobs:
       # 강의였고, 수식(span.fm)이 한 줄로 뻗어 문서가 598px 까지 벌어졌다.
       # 수식과 표는 그대로 두고 제자리에서 구르게 고쳤다.
       - name: 휴대폰 폭에서 화면이 옆으로 밀리지 않는다
+        if: ${{ !cancelled() }}
         timeout-minutes: 15
         env:
           REQUIRE_BROWSER: '1'
@@ -536,12 +656,14 @@ jobs:
       # final.html 은 이 링크를 **답안지 바로 위**에 놓는다. 채점 뒤가 아니라
       # 답을 넣기 전 화면이다.
       - name: 문제지에 답이 실려 있지 않다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/pdf_answer_leak.py --check
       # 파일 쪽만 고치면 반만 고친 것이다. 화면 쪽에도 같은 구멍이 있었다 —
       # 답안지 바로 위에 '공식 정답 PDF ↓' 를 같이 걸고 있었다. 없애는 게
       # 아니라 자리를 옮긴 것이라, 성적표에는 있는지도 같이 본다.
       - name: 답을 넣기 전 화면에 정답이 없다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         env:
           PORT: '8931'
@@ -551,6 +673,7 @@ jobs:
       # 것은 그 문장이다. 여기서는 고치지 않고 **줄어드는 것만** 막는다 —
       # 문장이 조용히 사라지면 학생이 읽던 말이 없어진 것이다.
       - name: 사람에게 하는 말이 조용히 사라지지 않았다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/msg_ledger.py --check --quiet
       # 본문이 같은 말을 두 가지로 적고 있다. `type_norm.py` 는 유형 **이름**만
@@ -559,6 +682,7 @@ jobs:
       # 어느 쪽이 맞느냐가 아니라 한 벌이냐가 문제라, 고르는 것은 선생님 몫이다.
       # 고르기 전까지 이 자는 조용하고, 고른 뒤에는 반대쪽을 막는다.
       - name: 본문 용어가 정한 표기를 지킨다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/term_drift.py --check
       # 인출(스스로 꺼내 보기)은 **맞았는지 알 수 있어야** 값을 한다. 이 저장소의
@@ -566,58 +690,69 @@ jobs:
       # 아니라 절차라서 그 쪽이 맞다. 125장 중 118장이 이미 그렇게 하고 있었고
       # 일곱 장만 빠져 있었다. 새 강의가 그 일곱 장처럼 되지 않게 막는다.
       - name: 숙제에 스스로 확인할 기준이 있다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/lec_selfcheck.py --check
       # 오개념이 세 자리에 적혀 있다 — 카탈로그 · 강의의 함정 칸 · 오답 카드.
       # 따로 자라면 "카탈로그는 아는데 강의는 말 안 해 주는" 오개념이 생긴다.
       # 실제로 다섯 개념(036·043·061·097·105)이 그랬다.
       - name: 오개념 카탈로그와 강의 함정이 같은 목록을 든다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/mis_sync.py --check
       # 한 회차 안에서 문제지와 해설이 다른 상수를 쓰면 학생이 계산을 못 맞춘다.
       # 성적표가 회차마다 쓸 수 있는 자료가 줄지 않았는지 (절이 조용히 비지 않게).
       - name: 성적표가 쓸 수 있는 자료가 줄지 않았다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/report_data.py --check
 
       # 틀린 문항에 같은 개념의 동형문제가 붙는 비율이 떨어지지 않았는지.
       - name: 동형문제가 붙는 문항이 줄지 않았다
+        if: ${{ !cancelled() }}
         timeout-minutes: 8
         run: python3 tools/twin_cover.py --check
 
       # 틀린 문항이 실제로 있는 강의로 가는지 (죽은 링크·줄어든 커버리지).
       - name: 개념강의 배선이 끊기지 않았다
+        if: ${{ !cancelled() }}
         timeout-minutes: 8
         run: python3 tools/lecture_sync.py --check
 
       # 세부개념이 개념강의로 이어지는지 (끊기거나 줄면 빨간불).
       - name: 세부개념이 개념강의로 이어진다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/lecture_link.py --check || echo "::warning title=개념강의 배선 미완::세부개념→강의 표(concept-lecture.json)가 아직 안 채워졌습니다."
 
       # 석차 모집단(hist)이 index.html 의 SEEDS 에서 되찾아진 채로 남아 있는지.
       - name: 단원평가 석차 모집단이 사라지지 않았다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/gen_cohort_from_seeds.py --check
 
       # 시험지에 인쇄된 배점과 채점기가 쓰는 배점이 새로 어긋나지 않게 한다.
       - name: 배점 규칙이 시험지와 어긋나지 않는다
+        if: ${{ !cancelled() }}
         timeout-minutes: 8
         run: python3 tools/score_rule.py --check
 
       # 학생이 스스로 풀고 내는 문이 빈 방으로 열리지 않게 한다.
       - name: 학생 제출 링크가 실제로 서는 회차만 가리킨다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/submit_link.py --check
 
       # 저장소 전체 통일은 강요하지 않는다 — 회차마다 시험지 표지 값이 다르다.
       - name: 한 회차 안에서 상수가 갈리지 않는다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/const_sync.py --check
       # 진단 R&D 화면 서른둘 가운데 어떤 것은 실제 데이터로 돌고 어떤 것은
       # 데이터를 기다린다. 겉모습은 똑같다 — 표가 있고 숫자가 있고 색이 있다.
       # 시제품을 완성품처럼 보여 주면, 나중에 진짜가 와도 못 믿는다.
       - name: R&D 화면이 자기 상태를 말한다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/page_honesty.py --check
       # 시작 전에 "10분" 이라고 알면 시작하고, 모르면 미룬다. 강의는 성적표에서
@@ -625,6 +760,7 @@ jobs:
       # "지금 열면 얼마나 걸리지?" 하나다. **어림값이라고 같이 적는다.**
       # 글을 고치면 값이 어긋나므로 여기서 다시 잰다.
       - name: 강의에 적힌 읽는 시간이 글과 맞는다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/lec_readtime.py --check
       # 브라우저는 바깥 stylesheet 를 만나면 **그리기를 멈추고 기다린다.**
@@ -632,6 +768,7 @@ jobs:
       # 아무것도 없는 흰 종이다. 재어 보니 첫 그림이 13.2초였다 — 같은 망에서
       # 허브는 0.5초, 파이널은 0.6초다(둘은 이 줄이 없다). 고친 뒤 0.86초.
       - name: 바깥 글꼴이 첫 화면을 막지 않는다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/font_block.py --check
       # 성적표 링크는 **암호를 묻지 않는다**(선생님 결정 · tests/gate.js).
@@ -639,62 +776,75 @@ jobs:
       # 검색에 잡히면 보호막이 통째로 사라진다 — 아이 이름·점수·등수가
       # 검색되는 것이다. 개인 성적이 뜨는 화면만 골라 막는다(대문은 그대로).
       - name: 개인 성적 화면이 검색에 열려 있지 않다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/noindex.py --check
       # 규칙이 '있다' 는 것과 '실제로 안 기다린다' 는 것은 다르다. 구글이 아예
       # 대답하지 않는 망을 만들어 첫 그림을 재고, 대답하는 망에서는 글꼴이
       # 그대로 오는지도 본다 — 빠르기만 재면 '글꼴을 통째로 빼는 것' 이 만점이다.
       - name: 글꼴 창구가 죽어도 첫 화면이 뜬다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         env:
           PORT: '8935'
         run: node tests/first-paint.js
       - name: 해설 유무 표시가 해설 데이터와 일치
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/gen_exam_solflag.py
       - name: 해설지가 해설 데이터와 일치
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/gen_sol_page.py --check
       - name: 시험 목록 예비본이 exams.json 과 일치
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/gen_exam_fallback.py --check
       # 학생별 파이널(student-finals.json)은 exams.json 밖의 파생 회차라
       # 위 계약 검사들이 안 본다 — 대신 이 자가 srcmap·정답키·크롭·출처를
       # 원본 회차와 맞대어 본다.
       - name: 학생별 파이널이 원본 회차와 일치
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/gen_student_final.py --check
       # 수업 한 벌(워밍업·함정카드·진단표)이 읽는 자료. 누적 응시에서 셈한
       # 파생물이라, 응시가 늘면 다시 심어야 한다.
       - name: 수업 자료가 누적 응시와 일치
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/gen_student_packets.py --check
       # 선생님이 Word 로 올린 시험지. 크롭·정답키·답지가 서로 맞는지 본다 —
       # 한 칸이라도 밀리면 학생이 다른 문제를 보고 다른 답으로 채점된다.
       - name: 선생님 시험지가 온전하다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/ingest_teacher_exam.py --check
       # 선생님이 한글(HWPX)로 낸 학생별 변형본·실전세트. 문제 크롭 · 문제지 PDF ·
       # 답지 · 회차 정답키가 넷 다 같은 것을 가리키는지 본다.
       - name: 선생님 한글 시험지가 온전하다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/ingest_hwpx_exam.py --check
       # PDF 로 온 시험지도 같은 자로 잰다 — 두 길이 같은 곳에 들어간다.
       - name: 선생님 PDF 시험지가 온전하다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/ingest_pdf_exam.py --check
       # 단원별 여덟 회차(화학1·화학2)는 index.html 등기와 exam_*.json 두 벌로
       # 흩어져 있었다. 합칠 때 **정답이 두 곳에서 같은지** 대조하는 것이 핵심이다
       # — 성적표는 정답이 틀리면 조용히 틀리고 그 조용함이 가장 나쁘다.
       - name: 단원별 회차가 온전하다 (정답이 두 곳에서 같다)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/ingest_legacy_exam.py --check
       # 「즉시 재도전 10제」가 고르는 문항 풀. 회차·답지가 바뀌면 같이 바뀌어야
       # 한다 — 안 그러면 없는 문항을 골라 크롭이 안 뜬다.
       - name: 재도전 문항 풀이 회차·답지와 맞는다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/gen_retry_pool.py --check
       - name: 시험끼리 겹치는 문항 (기준 목록 대비 새로 생긴 것)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/dh_dupe_scan.py --cross --baseline
       # 이 저장소는 공개이고 학생은 미성년자다. 규칙은 «이름은 저장소가 아니라
@@ -706,48 +856,59 @@ jobs:
       # 오비탈 상자·첨자가 빠져 있고, 그 구멍을 원본의 구멍으로 착각하면
       # 「시험지에도 선지가 없다」 같은 틀린 판정이 나온다(실제로 아홉 문항).
       - name: 문항이 시험지 원문 크롭이다
+        if: ${{ !cancelled() }}
         timeout-minutes: 15
         run: python3 tools/crop_drawn.py --check
       - name: 보기가 빠진 크롭 (학생이 못 푸는 문항)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/crop_boki.py --check
       # 학생이 보는 것은 문제지 PDF 가 아니라 **크롭**이다. 둘은 다른 물건이라
       # 따로 세야 한다. 화올 2024 는 문항 딱지 오른쪽에 답이 까맣게 찍혀 있어
       # 크롭 예순 장이 전부 답을 보여 주고 있었다(빨간 표식만 지우고 있었다).
       - name: 크롭에 정답이 인쇄돼 나가지 않는다
+        if: ${{ !cancelled() }}
         timeout-minutes: 10
         run: python3 tools/crop_answer_leak.py --check
       # 시험지 쪽(paper-*.html)의 문항이 **원문 크롭**인가. 글자만 뽑아 만든
       # 지문은 그림·표가 빠져 아예 못 푸는 것이 섞인다.
       - name: 시험지 쪽의 문항이 원문 크롭이다
+        if: ${{ !cancelled() }}
         run: python3 tools/paper_crop.py --check
       # 「안 한 것」과 「못 하는 것」을 갈라 센다. 새로 잘린 크롭이 생기면 멈춘다.
       - name: 크롭이 새로 잘린 곳이 없다
+        if: ${{ !cancelled() }}
         timeout-minutes: 10
         run: python3 tools/crop_cut.py --check
       # 「확인 필요」를 한자리에서 보는 쪽이 답지와 어긋나지 않는가.
       - name: 확인 필요 모음이 답지와 맞는다
+        if: ${{ !cancelled() }}
         run: python3 tools/gen_review_notes.py --check
       # 「다 됐나?」 에 답하는 판. 판이 안 만들어지면 그것부터 고쳐야 한다.
       - name: 남은 일 판이 만들어진다
+        if: ${{ !cancelled() }}
         timeout-minutes: 10
         run: python3 tools/todo_status.py --check
       - name: 공개 저장소에 학생 실명이 없다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/name_guard.py --check
       # 시트에 줄은 쌓이는데 앱으로는 안 돌아오던 자리. EXAM_TITLES 는 손으로 적는
       # 표라 새 회차가 늘 빠지고, _recordRows_ 는 표에 없는 제목의 줄을 통째로
       # 버렸다 — 선생님 화면에는 «시트와 이미 같습니다» 만 떴다.
       - name: 시트에 쌓인 줄이 앱으로 돌아온다
+        if: ${{ !cancelled() }}
         run: node tests/sheet-recall.js
       # 구형 사파리에서 제출이 끊길 때를 받치는 큐. 주석으로만 지켜지고 있었다 —
       # 보내는 사이에 들어온 제출을 스냅샷이 덮어써 지우고, 큐가 넘치면 «한 번도
       # 못 보낸» 답안부터 버렸다. 여기서 실제로 경합을 일으켜 센다.
       - name: 제출한 답안이 큐에서 사라지지 않는다
+        if: ${{ !cancelled() }}
         run: node tests/pending-queue.js
       # 「즉시 재도전 10제」가 방금 푼 문항을 다시 내지 않으면서도 열 개를 채우는가.
       # 두 번 깨졌던 자리다 — 자기 문항 재출제, 그리고 그걸 막다가 생긴 문항 부족.
       - name: 재도전 10제가 방금 푼 문항을 안 낸다 · 열 개를 채운다
+        if: ${{ !cancelled() }}
         run: node tests/retry-compose.js
 
       # ── 브라우저가 있어야 하는 검사 ────────────────────────
@@ -756,6 +917,7 @@ jobs:
       # 목록에서 빠지면 아무도 안 돌린다(실제로 rank-baseline 이 그랬다) —
       # tests/run.js 가 이 목록을 그대로 읽어 로컬에서도 같은 것을 돌린다.
       - name: 석차 모집단 (기준표 + 채점 기록)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/rank-baseline.js
       # 기준 기록은 석차의 분모다. 자동 갱신이 **두 번** 이것을 지웠다 —
@@ -763,26 +925,32 @@ jobs:
       # (jmchc-1 은 46명→11명). 그 분모로 성적표가 나가고 있었다.
       # '손입력 깃발' 하나에 기댄 것이 화근이라, 이제 내용을 보고 막는다.
       - name: 자동 갱신이 못 만드는 것을 지우지 않는다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/baseline-guard.js
       - name: 성적표 Word 문서
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/docx-report.js
       - name: 오답노트 상호작용
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/wrongbook-interactive.js
       # 카드 한 장이 학생에게 말해 주는 네 가지 — 고른 번호의 해설, 흔한 실수,
       # 개념 보충, 그 개념 강의로 가는 문. 앞의 둘은 오래 한 줄로 뭉쳐 있었다.
       - name: 오답 카드가 고른 번호를 짚고 강의로 잇는다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/wrongbook-card.js
       - name: 링크 열람에 암호를 묻지 않는다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/gate.js
       # 규칙이 '있다' 는 것과 '종이에서 읽힌다' 는 것은 다르다. 실제 브라우저에
       # 인쇄 매체를 씌워 제목·절 번호가 흰 글씨가 아닌지 본다. 그리고 화면
       # 매체에서는 원래대로 흰 글씨인지도 본다 — 화면을 건드리면 안 된다.
       - name: 강의록이 종이에서 읽힌다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         env:
           PORT: '8933'
@@ -795,62 +963,75 @@ jobs:
       # 고침이 그렇게 하루를 날렸다 — 페이지에도 올라갔고 창구도 새 숫자를
       # 주는데 화면만 그대로였다. 캐시 이름을 껍데기 내용에서 짓는다.
       - name: 서비스워커 캐시 이름이 화면 내용과 맞는다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/gen_sw_version.py --check
       - name: 오프라인 캐시
+        if: ${{ !cancelled() }}
         timeout-minutes: 10
         env:
           PORT: '8932'
         run: node tests/offline.js
       - name: 웹이 원본 (열 때마다 맞추고 · 못 보낸 것은 다시 보낸다)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/web-store.js
 
       # ── 브라우저 없이 도는 나머지 ──────────────────────────
       - name: 시험 목록 예비본 (앱 안에 심어 둔 사본)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/exams-fallback.js
       - name: 선수 개념 드릴
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/prereq-drill.js
       - name: 동형 미니 시험지 · 시트 기록
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/retest-sheet.js
       - name: 강의 125장에 돌아가는 자리가 붙어 있는가
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/lec_back.py --check
       # DT 주간 성적표도 강의를 연다(?from=dt&c=…&r=…#sNN). 그때 파이널 말
       # («‹ 파이널로» · «이번 진단에서») 대신 DT 의 한 줄이 뜨는 조각이 128장에 있는가.
       - name: 강의에 DT 성적표 한 줄 조각이 붙어 있는가
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/lec_dt_banner.py --check
       # 성적표의 배선은 «03절» 처럼 절을 적어 두는데, 강의 절에 id 가 없으면
       # 링크는 첫 줄로만 연다(9분짜리 통 강의를 처음부터). 절마다 인쇄 번호와
       # 같은 id="sNN"(확인 문제는 id="q")이 달려 있고 겹치지 않는지 본다.
       - name: 강의 절마다 성적표가 열 수 있는 닻(id)이 있는가
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/lec_anchor.py --check
       # 학생은 자기 오답이 가리키는 **한 강만** 연다. 그런데 강의를 쓸 때는
       # 앞뒤를 다 아는 사람이 쓰므로 "앞에서 배운 Ka·Kb(087)" 같은 문장이
       # 나온다 — 087을 안 본 학생에게는 모르는 말을 아는 것처럼 다루는 말이다.
       - name: 강의 전수 검사 (처음 보는 학생이 알아듣는가)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/lec_audit.py --check
       # 얼개가 아니라 **글 안의 화학**을 본다 — 반응식이 실제로 맞춰져 있는가,
       # 상수가 장마다 같은가, 뼈대가 갖춰져 있는가, 표기가 안 깨졌는가.
       # 사람이 125장을 매번 훑을 수 없고, 훑어도 계수 하나는 눈에 안 잡힌다.
       - name: 강의 내용 검사 (반응식 균형 · 상수 · 뼈대)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/lec_content.py --check
       # 오답 카드는 문항별 오개념 → OMLIB 의 유형별 줄 → 영역 기본값 순으로
       # 말을 고른다. 앞엣것이 없으면 뒤엣것이 받되, 둘 다 없으면 **윗줄만 뜨고**
       # **아래가 조용히 빈다** — 한때 2220문항 가운데 981문항이 그랬다.
       - name: 오답 카드의 오개념이 비지 않는가 (문항별 2220 · 유형별 715)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/om_cover.py --check
       # '네른스트 식' 과 '네른스트식' 은 기계에게 다른 유형이다. 갈리면 통계가
       # 둘로 쪼개지고, OMLIB 에 한쪽만 넣어 두고 나머지가 빈 것을 모른다.
       - name: 같은 유형을 두 가지로 적고 있지 않은가
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/type_norm.py --check
       # 시상 컷은 회차마다 같은데 난이도는 그렇지 않다. 기준 기록으로 재면
@@ -861,12 +1042,14 @@ jobs:
       #    아래 cutAdj 가 붙어도 숫자가 그대로다. 회차 난이도를 있는 그대로
       #    보려고 남겨 둔다.
       - name: 시상 컷이 회차 난이도와 맞는가 (알림만)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/cut_fit.py
       # 위 검사가 재어 놓은 차이를 실제로 메우는 값이 exams.json 의 cutAdj 다.
       # 어려운 회차만, 기록이 쌓인 만큼만(w=N/(N+K)) 늦춘다. 손으로 고치거나
       # 기준 기록이 늘면 값이 어긋나므로 여기서 다시 셈해 맞는지 본다.
       - name: 늦춘 시상 기준(cutAdj)이 기준 기록과 맞는가
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/gen_cut_adj.py --check
       # 수상 비율에는 시험지 난이도와 응시자 실력이 섞여 있다. 11회 수상률이
@@ -874,6 +1057,7 @@ jobs:
       # 갈린다 — 뒤엣것이면 늦추는 것은 보상이 아니라 봐주기다.
       # 여러 회차를 본 학생으로 실력을 떼어 내고 시험지만 남겨 되짚는다.
       - name: 늦춘 회차가 사람이 아니라 시험지 때문에 어려웠는가
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/cut_link.py --check
       # 브라우저 검사가 "이쯤이면 됐겠지" 하고 재우면, 빠른 기계에서는 시간을
@@ -890,6 +1074,7 @@ jobs:
       # 있었고, 화올 열두 회차의 제목이 '화올 2013' 인 채로 굳어 있었다.
       # 고르는 칸에 같은 시험이 두 이름으로 뜨고, 한쪽은 빈 화면이 나온다.
       - name: 분석 화면의 회차 목록이 시험 목록과 맞는가
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/page_exams.py --check
       # '전원정답' 은 두 가지 다른 일에 붙어 있었다 — 답이 갈려 모두 인정한
@@ -897,12 +1082,15 @@ jobs:
       # '전원정답' 이라 "이건 왜 다 맞았지" 가 된다. 폐기된 것은 그렇다고
       # 적어 주되, 폐기 문항이 전원정답 처리에서 빠지면 학생이 틀린다.
       - name: 폐기된 문항이 제대로 처리돼 있는가
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/void_check.py --check
       - name: 문제지의 공식 정답률이 성한가
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/rate_check.py --check
       - name: 검사가 짐작으로 재우는 시간이 늘지 않았는가
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/blind_wait.py --check
       # 글자와 바탕의 대비. 오래도록 262장 가운데 261장이 빨간불이라
@@ -910,100 +1098,117 @@ jobs:
       # 엉뚱한 글자색을 얹어 잰 헛것이었다. 자를 고치고 진짜 모자란 넷을
       # 고쳐 0장이 되었다 — 이제 하나라도 생기면 걸린다.
       - name: 글자와 바탕의 대비가 4.5:1 아래로 안 내려가는가
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/audit_pages.py --check
       # 문항의 영역 이름이 성적표가 아는 이름이 아니면 그 문항은 처방 없이
       # 흘러간다. 화면은 멀쩡하고 점수도 맞아서 아무도 모른다 — 열다섯 문항이
       # 그랬다. 회차를 넣는 자리에서 바로 걸리게 한다.
       - name: 문항의 영역 이름을 성적표가 아는가
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/area_tag.py --check
       # 같은 문항의 정답이 두 곳에 있다 — exams.json(채점)과 answers/(해설).
       # 갈리면 학생은 맞았다고 채점된 문항의 해설에서 다른 답을 본다. 점수는
       # 맞으니 아무도 안 걸린다. jmchc-9 50번이 그랬다.
       - name: 채점하는 정답과 해설이 말하는 정답이 같은가
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/answer_sync.py --check
       # 기출동형 2490문항의 구조. 낱개로만 부를 수 있어 CI 에 못 걸었고,
       # 안 걸려 있으니 아무도 안 돌렸다 — 보기 넷이 모두 '①' 인 문항이 그대로
       # 나가 있었다(문두에 적어 둔 보기를 choices 로 옮기지 않은 자리).
       - name: 기출동형 문항의 구조가 성한가
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/dh_validate.py --all
       # 은행 파일을 집필해 놓고 DH_SETS 를 안 고치면 화면에 한 장도 안 나온다.
       # 파일은 있고 검사는 지나가고 아무도 모른다 — 그 자리를 센다.
       - name: 동형문제 은행과 DH_SETS 가 서로를 안다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/dh_absorb.py --check
       # 선지별 오답 해설이 성적표에서 «고른 ③이 왜 틀렸나» 로 뜬다. 표에 정답 번호가
       # 섞여 있으면 맞힌 학생에게 그 줄을 보여 준다 — 화면에서야 드러날 결함이라
       # 자료 쪽에서 막는다.
       - name: 선지별 오답 해설이 정답을 담고 있지 않다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/answer_fill.py --check
       # 구조가 성해도 셈이 답에 안 닿을 수 있다. 해설은 4.44 를 내놓는데 고른
       # 보기가 1.35 이면 학생은 해설을 따라가다 제가 틀린 줄 안다. 보기가
       # 숫자 넷인 문항만 골라 해설이 그 값에 닿는지 본다.
       - name: 기출동형 해설의 셈이 고른 답에 닿는가
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/dh_number.py --check
       # 해설 목차는 손으로 카드를 붙여 온 장이라, 회차를 넣어도 여기까지 오는
       # 길이 없었다. 화올 네 회차가 목차에 없었고, 전원정답 표기도 넷이
       # 빠져 있었다.
       - name: 해설 목차가 실제 회차와 맞는가
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/haeseol_index.py --check
       # '전체 파일 인덱스' 라고 적어 둔 장인데 손으로 카드를 붙여 왔다. 새
       # 화면을 만들어도 여기까지 오는 길이 없어 여덟 장이 빠져 있었고, 구획
       # 머리의 숫자도 셋이 어긋나 있었다.
       - name: 파일 인덱스가 실제 파일과 맞는가
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/start_index.py --check
       # 문제지에는 문항 딱지가 아닌 회색 상자가 섞여 있다(묶음 문두, 잘못 박힌
       # 딱지). 문항으로 세면 그 뒤 크롭이 통째로 한 칸씩 밀린다 — hwol-2018 은
       # 26번부터 서른다섯 장이 밀려 있었다. 딱지 셈과 남는 상자를 본다.
       - name: 크롭이 제 문항 자리에서 잘리는가
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/crop_align.py --check
       # Q-행렬 편집기는 유형 태그 목록을 화면 안에 통째로 품고 있는데 다시 뽑아
       # 주는 것이 없었다. 태그 160종이 목록에 아예 없어 선생님이 이을 수가
       # 없었고, 덮임 비율도 옛 분모(1860)로 셈하고 있었다.
       - name: Q-행렬 편집기의 유형 태그가 exams.json 과 맞는가
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/gen_qmatrix_tags.py --check
       # 오개념 라이브러리가 final.html 과 index.html 에 따로 적혀 있었다.
       # 같은 함수로 쓰이는데 index 쪽은 여든셋뿐이었고 두 줄은 아예 다른 말을
       # 하고 있었다. final.html 을 원본으로 두고 한 벌로 맞춘다.
       - name: 오개념 라이브러리가 두 화면에서 한 벌인가
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/gen_omlib.py --check
       # 125 개념표가 화면 스물넷에 따로 적혀 있다. 이름을 한 장에서만 고치면
       # 나머지 스물셋이 옛 이름을 든 채 남고, 학생은 같은 개념을 화면마다 다른
       # 이름으로 만난다. 강의 파일이 실제로 있는지도 같이 본다.
       - name: 125 개념표가 화면 스물넷에서 같은 말을 하는가
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/concept_table.py --check
       # index.html 의 두 코호트. 문항통계는 답이 온전한 학생만 세므로 늘
       # 영역벡터 무리 안에 있어야 한다. 뒤집히면 둘 중 하나가 낡은 것이다.
       - name: 문항통계 무리가 영역벡터 무리 안에 있는가
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/seed_stats.py --check
       # 자가 예순이다. 어느 자가 무엇을 재는지 한자리에 없으면 있는 자를 못
       # 찾고 새로 만들거나, 이미 막아 둔 결함을 다시 판다. 자마다의 설명 첫
       # 줄을 모아 차례를 만든다 — 두 벌로 적지 않는다.
       - name: tools 차례가 자들과 맞는가
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/gen_tool_index.py --check
       # 학생이 읽는 글의 과학 표기. 아래첨자·전하까지 기계로 고치려다
       # 'H2Y->HY^2-' 의 '->' 가 화살표가 아니라 음전하와 부등호인 것을 봤다.
       # 앞뒤가 정해진 곱셈 기호 한 갈래만 자물쇠로 건다.
       - name: 윗첨자 지수 앞의 곱셈 기호가 × 인가
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/sci_notation.py --check
       # 낱개 검사는 저마다 한 조각만 본다. 성적표는 시험 데이터·오답 카드·강의
       # 링크·확률이 한 화면에서 만나는 자리라, 조각이 다 멀쩡해도 합치면 깨질
       # 수 있다 — 회차를 새로 넣을 때 특히 그렇다. 그래서 전 회차를 실제로 채점한다.
       - name: 전 회차 성적표가 끝까지 나온다 (39회차 실제 채점)
+        if: ${{ !cancelled() }}
         timeout-minutes: 10
         run: node tests/report-all.js
       # 해설지 생성기는 explanationHtml 만 읽는다. 글(explanation)만 써 넣고
@@ -1013,6 +1218,7 @@ jobs:
       # 고치고 꼴을 안 고치면 성적표와 해설지가 서로 다른 말을 하는데,
       # 예전 검사는 '이미 있으니 건너뛴다' 로 지나갔다.
       - name: 해설 글이 해설지 꼴까지 갖췄는가 (낡은 꼴 포함)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/gen_expl_html.py --check
       # 답지를 정리하다 보면 '정답표 오류', '원본 렌더 누락', '최종 확정 예정'
@@ -1020,24 +1226,29 @@ jobs:
       # 적어 넣은 자리가 misconception·explanation 이라 오답 카드와 해설지에
       # 그대로 실려 나갔다 — 35문항이 그랬다. 자리는 editorNote 다.
       - name: 선생님께 남긴 메모가 학생 화면으로 새지 않는가
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/editor_note.py --check
       - name: 명단 관리 (이름 고침 · 합치기)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/roster-admin.js
       # 답안을 치는 중에 인원 응답이 도착해도 화면을 갈아엎거나 저절로
       # 저장하면 안 된다 — 2026-08-06 에 실제로 그랬다.
       - name: 채점 입력 (치는 중에 갈아엎히지 않는다)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/grading-input.js
       # 성적표에서 개념강의를 열면 돌아오는 단추가 **그 성적표**를 가리켜야
       # 한다. 목록으로 보내면 학생은 코드를 몰라 잠금 화면에 갇힌다.
       - name: 강의에서 돌아가기 (성적표로 · 목록 아님)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/lec-back.js
       # DT 성적표에서 연 강의 — «DT 화학Ⅱ 5회에서 틀린 개념입니다 · 성적표로
       # 돌아가기», 파이널 단추가 걷히고, #절이 맨 위에 오고, 주소의 글자는 화면에 안 옮긴다.
       - name: DT 성적표에서 연 강의 (한 줄 · 돌아가기)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/lec-dt-banner.js
       # 2026-08-10, 선생님 — "한번더 학부모 관점에서 모든 페이지를 검수해줘".
@@ -1054,33 +1265,41 @@ jobs:
       # ⚠ 급소 하나: «다시 풀었음» 표시가 **시트로 가면 안 된다.** 선생님께
       #   보고되는 순간 학생이 스스로 세는 자리가 아니라 숙제 검사가 된다.
       - name: 학생이 오답을 밟아 나가는 길
+        if: ${{ !cancelled() }}
         run: node tests/student-path.js
       # 강의를 듣고 나서 스스로 걸어 보는 자리. 해설이 처음부터 열려 있으면
       # 학생은 읽고 지나간다 — 그 순서를 지키는지 본다.
       - name: 강의록의 확인 문제를 학생이 푼다
+        if: ${{ !cancelled() }}
         run: node tests/lecture-quiz.js
       # 시트에 줄을 쓰면 사람이 그것을 안다 — 자동 맞춤이 조용히 다시 올리던
       # 자리(2026-08-12, «시험 안 봤는데 왜 올라가 있어?»).
       - name: 못 올렸던 기록을 다시 올리면 말한다
+        if: ${{ !cancelled() }}
         run: node tests/silent-resend.js
       # 회차 주소 서른아홉 개를 한 번에 가져가는 자리(선생님 요청 2026-08-13).
       # 한 회차라도 빠지면 그 반 학생이 답을 못 낸다. 그리고 선생님이 당신
       # 컴퓨터에서 열어 복사하면 localhost 가 딸려 가 학생은 아무 데도 못 간다.
       - name: 회차 제출 주소를 한 번에 · 본 것이 그대로 복사된다
+        if: ${{ !cancelled() }}
         run: node tests/submit-links.js
       # 내려간 회차 링크를 학생이 눌렀을 때(선생님 물음 2026-08-21, «기존에
       # 보냈던 링크는 그대로 되지?»). 말없이 전체 목록으로 떨어지면 학생은
       # 옆 사람 회차를 골라 제출하고, 그 점수는 엉뚱한 줄에 남는다.
       - name: 없어진 회차 링크는 없어졌다고 말한다
+        if: ${{ !cancelled() }}
         run: node tests/dead-link.js
       # 시험을 본 뒤 문제지·해설을 학생 손에 쥐여 주는 자리(선생님 요청
       # 2026-08-13). 답을 넣기 **전**에는 정답이 안 보여야 하고, 해설 PDF 가
       # 없는 회차 열넷에 «PDF» 라 적으면 학생은 없는 파일을 누른다.
       - name: 시험을 본 뒤 문제지·해설이 손에 들어온다
+        if: ${{ !cancelled() }}
         run: node tests/exam-materials.js
       - name: 채점하다 자리를 옮겨도 친 것이 안 날아간다
+        if: ${{ !cancelled() }}
         run: node tests/grading-lost.js
       - name: 학부모가 걷는 길 (남의 자리로 새지 않는다 · 돌아 나온다)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/parent-walk.js
       # 실제 사용자가 "취약단원 순서대로 배열해줬으면" 이라고 했다. 열어 보니
@@ -1089,6 +1308,7 @@ jobs:
       # 문항이 많은 단원이 늘 앞에 오고 통째로 모르는 단원이 뒤로 밀렸다.
       # 보여 주는 자리와 손을 대는 자리는 다르다 — 그 자리를 여기서 지킨다.
       - name: 오답 클리닉이 취약한 단원부터 나온다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/weak-first.js
       # 2026-08-10, 선생님 — "연도누적석차가 **또** 데이터가 빠진거같아".
@@ -1096,6 +1316,7 @@ jobs:
       # 갱신이 387명을 225명으로 깎은 적도 있다) 그때마다 사람이 성적표를
       # 보다가 알아챘다. 줄어드는 것을 막는 자가 없었다.
       - name: 모든 시험에 기준 기록(연도누적 인원)이 있다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/cohort_cover.py --check
       # 2026-08-10, 선생님 — "2017인데도 총인원이 11명으로 표시되니까 데이터가
@@ -1104,6 +1325,7 @@ jobs:
       # 먼저' 칸에 두고, 그 캐시가 버전이 없어 배포해도 안 지워졌다.
       # 낡은 분모는 **틀린 것처럼 보이지 않으면서 틀린다.**
       - name: 낡으면 안 되는 자료가 캐시 먼저로 잡혀 있지 않다
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/sw_freshness.py --check
       # ⚠ 문서 링크 검사는 **여기 두지 않는다.** 이 판은 paths-ignore 로
@@ -1112,23 +1334,34 @@ jobs:
       # 매일 도는 점검이 매일 같은 실패를 알리면, 사람이 알림을 안 보게 된다.
       # 알릴 것과 안 알릴 것을 가르는 규칙을 여기서 잰다(창구는 안 두드린다).
       - name: 점검 알림 (같은 소식을 두 번 말하지 않는다)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/health-quiet.js
       - name: 공유 링크 (답안 · 또래 통계)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/share-link.js
 
       # 개념 이름 오타 후보. 후보의 대부분은 둘 다 맞는 말이라(중합반응/중화반응)
       # 빨간불을 낼 수 없다 — 사람이 보고 정한다. 알림만 남긴다.
       - name: 개념 이름 오타 후보 (사람이 판단)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/label_typo.py
 
       # 떠 있는 자산은 빨간불까지 낼 일은 아니라 알림만 남긴다.
       # (지울지는 남긴 쪽과 같은 내용인지 사람이 보고 정한다)
       - name: 아무도 읽지 않는 자산
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/orphan_scan.py
+      # 판 끝 — 무엇이 몇 개 깨졌는지 실행 요약 맨 위에 적는다(판정은 안 한다).
+      - name: 결과 요약
+        if: ${{ always() }}
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/ci_steps.py --summary
 
   # ── 워드 성적표를 실제로 찍어 본다 ──────────────────────────────────
   # 선생님이 만든 파일에서 표지 다음 2쪽이 **채점일 한 줄만 있는 빈 장**
@@ -1143,7 +1376,7 @@ jobs:
   #   아예 안 도는** 일이 생긴다. 실제로 2026-08-07 에 한 검사가 멈춰 그렇게
   #   됐다. 그래서 제 판을 따로 낸다 — 나란히 돌고, 서로를 안 민다.
   docx:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 25
     env:
       REQUIRE_BROWSER: '1'
@@ -1153,6 +1386,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
+        if: ${{ !cancelled() }}
         with:
           node-version: 22
       # ⚠ 권장 패키지까지 끌어오면 자바·사전·글꼴 묶음이 딸려 와 설치가 길다.
@@ -1195,6 +1429,7 @@ jobs:
       #   것이다. 러너가 미러리스트 파일을 따로 보기 때문인데, 이제 그 파일도
       #   같이 고친다. 다만 든 것이 무엇인지는 위에 적힌 그대로다.
       - name: LibreOffice · poppler 설치
+        if: ${{ !cancelled() }}
         timeout-minutes: 20
         run: |
           # ⚠ 러너는 `file:/etc/apt/apt-mirrors.txt` 미러리스트를 본다. 여기를
@@ -1222,11 +1457,13 @@ jobs:
           done
           echo "::error::LibreOffice·poppler 를 못 깔았다"; exit 1
       - name: playwright 설치
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: npm install --prefix tests
       # `--with-deps` 도 apt 를 부르므로 위와 같은 덫에 걸린다 — 멈춘 첫 판이
       # 걸음 천장을 다 쓰면 「다시 해 본다」가 영영 안 온다. 판마다 자른다.
       - name: chromium 설치
+        if: ${{ !cancelled() }}
         timeout-minutes: 16
         run: |
           for try in 1 2 3; do
@@ -1239,6 +1476,7 @@ jobs:
           done
           echo "::error::chromium 을 못 깔았다"; exit 1
       - name: 정적 서버 (검사용)
+        if: ${{ !cancelled() }}
         timeout-minutes: 3
         run: |
           nohup python3 -c 'from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer; ThreadingHTTPServer(("",8931),SimpleHTTPRequestHandler).serve_forever()' >/dev/null 2>&1 &
@@ -1248,6 +1486,7 @@ jobs:
           done
           echo "::error::정적 서버가 뜨지 않았습니다"; exit 1
       - name: 성적표 Word — 장이 밀리지 않는다
+        if: ${{ !cancelled() }}
         timeout-minutes: 15
         run: node tests/docx-pages.js
       # 약점 60제는 세 벌로 나간다(1교시·2교시 되풀이·해설). 앞의 둘은 학생이
@@ -1255,5 +1494,13 @@ jobs:
       # 스물몇 장을 눈으로 볼 수는 없으니 찍어서 잰다. 세 갈래 판정도 화면이
       # 셈한 값이 아니라 **찍힌 종이의 낱말**을 세어 견준다.
       - name: 약점 60제 Word — 시험지에 답이 없고 판정이 맞다
+        if: ${{ !cancelled() }}
         timeout-minutes: 25
         run: node tests/weak60-docx.js
+      # 판 끝 — 무엇이 몇 개 깨졌는지 실행 요약 맨 위에 적는다(판정은 안 한다).
+      - name: 결과 요약
+        if: ${{ always() }}
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/ci_steps.py --summary

@@ -56,7 +56,10 @@ function ciSteps() {
   if (!fs.existsSync(WF)) return [];
   return (fs.readFileSync(WF, 'utf8').match(/^\s*run:\s*(node|python3)\s+.+$/gm) || [])
     .map(l => l.replace(/^\s*run:\s*/, '').trim())
-    .filter(c => !/pip install/.test(c));
+    /* `--summary` 는 검사가 아니라 CI 판 끝의 실패 표다(로컬에서는 할 일이 없다).
+       같은 자를 두 판에 거는 일이 있어(빠른 판·본 판) 한 번만 돌린다. */
+    .filter(c => !/pip install/.test(c) && !/--summary\b/.test(c))
+    .filter((c, i, a) => a.indexOf(c) === i);
 }
 
 /* ── 자물쇠 ────────────────────────────────────────────────────────

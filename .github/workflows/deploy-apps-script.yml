@@ -29,7 +29,7 @@ jobs:
   #   2026-11-16 까지 .gs 가 한 번도 자동 배포되지 않았다. 한글은 name: 에만 쓴다.
   check:
     name: 검사
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -48,7 +48,7 @@ jobs:
 
   deploy:
     needs: check
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     # 이 환경에 검토자를 넣기 전까지는 예전처럼 바로 나간다.
     environment: production
     steps:
