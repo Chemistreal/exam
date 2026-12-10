@@ -172,8 +172,8 @@ const chk = (n, got, want) => {
   chk('공유 화면 풀이는 이 기기의 다른 칸에 남는다', sp1.self, 1);
   chk('진행 막대에 «동형문제 N개 중 M개 맞힘» 이 선다', /동형문제 1개 중 1개 맞힘/.test(sp1.prog), true);
   await sp.reload({ waitUntil: 'networkidle' });
-  await sp.waitForFunction(() => document.querySelectorAll('.wb-card .wb-opts').length > 0, null, { timeout: 30000 });
-  await sp.waitForTimeout(500);
+  await sp.waitForFunction(() => document.querySelectorAll('.wb-card li.is-ok').length > 0, null, { timeout: 30000 })
+    .catch(() => {});                     // 안 되살아나면 아래 검사가 그렇다고 적는다
   const sp2 = await sp.evaluate(() => ({
     ok: document.querySelectorAll('.wb-card li.is-ok').length,
     verdict: [].slice.call(document.querySelectorAll('.wb-verdict')).filter(v => !v.hidden).length,

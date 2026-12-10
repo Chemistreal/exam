@@ -7854,21 +7854,23 @@ function openOutsideHTML(){
 function _saveBlob(blob,fn){
   var url=URL.createObjectURL(blob), a=document.createElement('a');
   a.href=url; a.download=fn; document.body.appendChild(a); a.click();
-  var keep=inAppBrowser();
-  if(keep){
-    var old=document.getElementById('saveBox'); if(old) old.remove();
-    var b=document.createElement('div'); b.id='saveBox';
-    b.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:9999;background:#fff;color:#23201b;'
-      +'border:1px solid #d9d3c4;border-radius:14px;padding:13px 15px;font-size:13.5px;line-height:1.55;box-shadow:0 10px 30px rgba(0,0,0,.18);width:min(420px,calc(100% - 32px))';
-    b.innerHTML='<b>파일을 만들었습니다</b><div style="color:#5b5f6e;font-size:12.5px;margin:3px 0 9px">카카오톡 같은 앱 안에서는 파일 저장이 막힐 수 있습니다. '
-      +'아래 «파일 열기» 로 저장하거나, 크롬·사파리로 열어 다시 눌러 주세요.</div>'
-      +'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><a href="'+url+'" download="'+esc(fn)+'" target="_blank" rel="noopener" '
-      +'style="padding:8px 12px;border-radius:9px;background:var(--teal);color:#fff;text-decoration:none;font-weight:700">파일 열기</a>'
-      +openOutsideHTML()+'<button type="button" style="margin-left:auto;border:1px solid #d9d3c4;background:#fff;border-radius:9px;padding:7px 11px;cursor:pointer" '
-      +'onclick="this.parentNode.parentNode.remove()">닫기</button></div>';
-    document.body.appendChild(b);
-  }
-  setTimeout(function(){ try{URL.revokeObjectURL(url); a.remove();}catch(e){} }, keep?180000:1500);
+  if(inAppBrowser()){ saveBoxShow(url,fn,a); return; }
+  setTimeout(function(){ try{URL.revokeObjectURL(url); a.remove();}catch(e){} },1500);
+}
+/* 앱 안이면 «파일 열기 · 다른 브라우저로 열기» 상자 — 파일 주소는 3분 살려 둔다. */
+function saveBoxShow(url,fn,a){
+  var old=document.getElementById('saveBox'); if(old) old.remove();
+  var b=document.createElement('div'); b.id='saveBox';
+  b.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:9999;background:#fff;color:#23201b;'
+    +'border:1px solid #d9d3c4;border-radius:14px;padding:13px 15px;font-size:13.5px;line-height:1.55;box-shadow:0 10px 30px rgba(0,0,0,.18);width:min(420px,calc(100% - 32px))';
+  b.innerHTML='<b>파일을 만들었습니다</b><div style="color:#5b5f6e;font-size:12.5px;margin:3px 0 9px">카카오톡 같은 앱 안에서는 파일 저장이 막힐 수 있습니다. '
+    +'아래 «파일 열기» 로 저장하거나, 크롬·사파리로 열어 다시 눌러 주세요.</div>'
+    +'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><a href="'+url+'" download="'+esc(fn)+'" target="_blank" rel="noopener" '
+    +'style="padding:8px 12px;border-radius:9px;background:var(--teal);color:#fff;text-decoration:none;font-weight:700">파일 열기</a>'
+    +openOutsideHTML()+'<button type="button" style="margin-left:auto;border:1px solid #d9d3c4;background:#fff;border-radius:9px;padding:7px 11px;cursor:pointer" '
+    +'onclick="this.parentNode.parentNode.remove()">닫기</button></div>';
+  document.body.appendChild(b);
+  setTimeout(function(){ try{ URL.revokeObjectURL(url); if(a) a.remove(); }catch(e){} }, 180000);
 }
 
 async function downloadReportDOCX(){

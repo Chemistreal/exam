@@ -227,14 +227,19 @@ catch (e) {
       { waitUntil: 'load', timeout: 40000 });
     await q.waitForFunction(() => /찾지 못했습니다|불러오는 중|연결이 계속/.test(document.body.innerText || ''),
       null, { timeout: 20000 }).catch(() => {});
-    await q.waitForTimeout(2500);         // autoSync(1.2초 뒤)가 돌 틈을 준다
+    /* 초를 세지 않는다(tools/blind_wait.py) — 자동 맞추기를 **직접 불러** 막히는지 본다.
+       sheetCall 은 <script> 를 그 자리에서 붙이므로, 막히지 않았다면 바로 셀 수 있다. */
+    const forced = await q.evaluate(() => {
+      try { autoSync(true); } catch (e) {}
+      return document.querySelectorAll('script[src*="action=all"]').length;
+    });
     const r = await q.evaluate(() => ({
       gate: !!document.getElementById('gate'),
       teacher: /명단 관리|시트에서 불러오기|학생 제출 링크|통합관리/.test(document.body.innerText || ''),
       text: (document.querySelector('#app') || {}).innerText || ''
     }));
     chk(why + ' · 선생님 단추가 안 보인다', !r.teacher, r.text.slice(0, 50).replace(/\s+/g, ' '));
-    chk(why + ' · 전체 기록(all)을 안 받는다', calls.indexOf('all') < 0, JSON.stringify(calls));
+    chk(why + ' · 전체 기록(all)을 안 받는다', calls.indexOf('all') < 0 && forced === 0, JSON.stringify(calls) + ' · 직접 부름 ' + forced);
     chk(why + ' · 무엇이 잘못됐는지 말한다',
       block ? /불러오는 중|연결이 계속/.test(r.text) : /찾지 못했습니다/.test(r.text), r.text.slice(0, 40));
     await c2.close();
