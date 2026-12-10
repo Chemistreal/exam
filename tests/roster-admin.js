@@ -410,6 +410,28 @@ const SEED = () => {
   });
   chk('다시 올리면 보낸 표로 바뀐다', repush, 0);
 
+  /* ── 채점 화면 이름 칸에서 고른다 (2026-12-10 점검 journey-4) ──────────────
+     이름·학교·학년을 매번 손으로 쳐서 «휘문중학교» 와 «휘문중» 이 다른 사람이 됐다. */
+  console.log('\n── 채점 화면 이름 칸 ──');
+  const pickName = await page.evaluate(() => {
+    localStorage.setItem(PFX + cohortKey('jmchc-9'), JSON.stringify([
+      { name: '가짜단독', school: '가나중', grade: '2', ans: [1], ts: 1 },
+      { name: '가짜동명', school: '가나중', grade: '2', ans: [2], ts: 2 },
+      { name: '가짜동명', school: '다라중', grade: '3', ans: [3], ts: 3 }]));
+    openExam('jmchc-9');
+    const opts = [].map.call(document.querySelectorAll('#nmList option'), o => o.value);
+    const nm = document.getElementById('nm');
+    nm.value = '가짜단독'; idFill();
+    const one = [document.getElementById('sch').value, document.getElementById('grd').value];
+    document.getElementById('sch').value = ''; document.getElementById('grd').value = '';
+    nm.value = '가짜동명'; idFill();
+    const two = [document.getElementById('sch').value, document.getElementById('grd').value];
+    return { list: nm.getAttribute('list'), opts: opts, one: one, two: two };
+  });
+  chk('이름 칸에 고르는 목록이 붙는다', pickName.list === 'nmList' && pickName.opts.indexOf('가짜단독') >= 0, true);
+  chk('한 사람뿐인 이름은 학교·학년을 채운다', pickName.one, ['가나중', '2']);
+  chk('동명이인이면 채우지 않는다(사람이 고른다)', pickName.two, ['', '']);
+
   chk('JS 오류 없음', errs, []);
   await browser.close();
   console.log(fail ? `\n실패 ${fail}건` : '\n전부 통과');

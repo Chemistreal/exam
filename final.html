@@ -2031,7 +2031,8 @@ function openExam(id){
    <h2 class="serif" style="margin:6px 0 2px;font-size:20px">${esc(cur.title)}</h2>
    <div class="muted">${cur.nQ}문항 · 4지선다${acList.length?` · ${acList.join(', ')}번 전원정답(답을 비워도 정답 처리)`:''}</div>
    ${examAssetsHTML(cur)}
-   <div class="idbar"><input id="nm" placeholder="이름" aria-label="이름"><input id="sch" placeholder="학교" aria-label="학교"><input id="grd" placeholder="학년" inputmode="numeric" aria-label="학년"></div>
+   <div class="idbar"><input id="nm" placeholder="이름" aria-label="이름" list="nmList" autocomplete="off" oninput="idFill()"><input id="sch" placeholder="학교" aria-label="학교"><input id="grd" placeholder="학년" inputmode="numeric" aria-label="학년"></div>
+   <datalist id="nmList">${idOptions()}</datalist>
    <div class="kbhint">답안은 키보드 숫자 <b>1–4</b>로 입력하면 자동으로 다음 칸으로 넘어갑니다. <b>←→</b> 이동 · <b>Backspace</b> 지움 · <b>Enter</b> 채점. 숫자열을 붙여넣으면 한 번에 채워집니다.</div>
    <div class="prog"><div class="prog__bar"><div class="prog__fill" id="progFill"></div></div><div class="prog__meta"><span id="progCount">0 / ${need} 입력</span><span id="progWarn" class="muted"></span></div></div>
    <div class="omrbox">${grid}</div>
@@ -2051,6 +2052,45 @@ function openExam(id){
     }catch(e){}
   }
   const f0=document.getElementById('ai_1')||document.querySelector('.ansin:not([disabled])'); if(f0)f0.focus();
+}
+/* ── 이름 칸에서 고르게 한다 (2026-12-10 점검 journey-4) ────────────────────
+   선생님이 OMR 답을 넣는 이 화면은 이름·학교·학년을 매번 손으로 쳤다. «같은 학생»
+   규칙은 세 칸이 글자까지 같아야 하므로 «휘문중학교» 와 «휘문중», «2» 와 «중2» 가
+   다른 사람이 됐다. 규칙은 그대로 두고 **입력만 고르게** 한다 — 이 브라우저의 지난
+   파이널 기록과, 통합관리 안에서 열렸으면 그 창이 쥔 DT 반 명단을 이름 목록으로 준다.
+   이름을 고르면 그 이름이 한 사람뿐일 때만 학교·학년을 채운다(동명이인은 사람이 고른다). */
+function idPeople(){
+  var out=[], seen={};
+  var add=function(n,sc,g){ n=String(n||'').trim(); if(!n) return;
+    var k=nameKey(n)+'|'+String(sc||'').replace(/\s+/g,'')+'|'+String(g||'').replace(/\D/g,'');
+    if(seen[k]) return; seen[k]=1; out.push({name:n, school:String(sc||'').trim(), grade:String(g||'').trim()}); };
+  try{ FINAL_EXAMS.forEach(function(e){ subs(e.id).forEach(function(r){ if(r) add(r.name, r.school, r.grade); }); }); }catch(e){}
+  try{
+    var P=(window.parent&&window.parent!==window)?window.parent:null;
+    var rows=P&&typeof P.dtCached==='function'?P.dtCached('names'):null;
+    (rows||[]).forEach(function(r){ add(r.name, r.school, r.grade); });
+  }catch(e){}
+  return out;
+}
+function idOptions(){
+  try{
+    return idPeople().slice(0,400).map(function(p){
+      return '<option value="'+esc(p.name)+'" label="'+esc([p.school,p.grade?p.grade+'학년':''].filter(Boolean).join(' · '))+'">';
+    }).join('');
+  }catch(e){ return ''; }
+}
+function idFill(){
+  try{
+    var nm=document.getElementById('nm'), sch=document.getElementById('sch'), grd=document.getElementById('grd');
+    if(!nm||!sch||!grd) return;
+    var k=nameKey(nm.value); if(!k) return;
+    var hit=idPeople().filter(function(p){ return nameKey(p.name)===k; });
+    var who={}; hit.forEach(function(p){ who[String(p.school).replace(/\s+/g,'')+'|'+String(p.grade).replace(/\D/g,'')]=p; });
+    var ks=Object.keys(who); if(ks.length!==1) return;      // 동명이인이면 채우지 않는다
+    var p=who[ks[0]];
+    if(!sch.value&&p.school) sch.value=p.school;
+    if(!grd.value&&p.grade) grd.value=p.grade;
+  }catch(e){}
 }
 /* 연속 채점: 채점 직후 같은 시험의 빈 입력 폼으로 돌아가 다음 학생을 바로 입력(이름 칸 포커스) */
 /* ── 다음 학생으로 이어 가기 ──────────────────────────────────────────
