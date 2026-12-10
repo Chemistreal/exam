@@ -32,6 +32,7 @@ PyMuPDF 를 설치하는 줄이 없었다. 즉 크롭이 한 칸 밀리는 것�
      ㄱ. 설치하는 줄이 있는가
      ㄴ. 그 줄이 **이 단계보다 앞에** 있는가 (뒤면 못 찾는다)
   ③ `--check` 를 가진 자를 판이 **부르기는 하는가**
+  ④ `tests/*.js` 를 판이 **부르기는 하는가** (2026-12-10 — 두 줄이 넉 달 빠져 있었다)
 
 ⚠ 빨간불이 아니라 **못 도는 것**을 잡는 자다. 검사가 통째로 안 돌면 그 아래
   자들도 다 안 돈다 — 한 줄 때문에 판 전체가 죽는다.
@@ -76,6 +77,11 @@ NEEDS_PW = re.compile(r'require\([\'"]?[^\'")]*playwright|PLAYWRIGHT_MODULE')
 # 건너뛰기를 막는 스위치. 이것이 없으면 playwright 가 없을 때 **조용히 0** 으로
 # 끝난다 — 건너뛴 것은 초록으로 세지 않는다.
 REQUIRE = re.compile(r'REQUIRE_BROWSER')
+
+
+# tests/ 에 있지만 판에 **일부러** 안 거는 것과 그 까닭. 비워 두면 다 건다.
+TESTS_NOT_IN_CI = {
+}
 
 
 def third_party(path, seen=None):
@@ -199,6 +205,20 @@ def main():
             continue
         if base not in all_ci:
             idle.append('tools/' + base)
+    # ④ `tests/*.js` 도 같다. ⚠ 2026-08-10 에 판을 합치다가 `node tests/engine-sync.js`
+    #    · `node tests/read-api.js` 두 줄이 **소리 없이 빠졌다.** 그 뒤 넉 달 동안
+    #    README 는 "갈라지면 빨간불" 이라고 적고 있었지만 판은 그 검사를 한 번도
+    #    안 불렀다(2026-12-10 점검에서 찾음). ③ 은 tools/ 만 봐서 이것을 못 잡았다.
+    #    tests/ 에 있는 검사는 **모두** 어느 판이든 불러야 한다. 일부러 안 거는 것은
+    #    TESTS_NOT_IN_CI 에 까닭과 함께 적는다.
+    for t in sorted(glob.glob(os.path.join(ROOT, 'tests', '*.js'))):
+        base = os.path.basename(t)
+        # `_` 로 시작하는 것은 다른 검사가 불러 쓰는 살림살이(흉내·마개)이고
+        # `run.js` 는 검사를 돌리는 판이다 — 혼자서는 검사가 아니다.
+        if base in TESTS_NOT_IN_CI or base.startswith('_') or base == 'run.js':
+            continue
+        if ('tests/' + base) not in all_ci:
+            idle.append('tests/' + base)
     if idle:
         bad.append('판이 **한 번도 안 부르는** 자 %d개 — 걸지 않은 자는 없는 자와 '
                    '같다:\n    %s' % (len(idle), '\n    '.join(idle)))
