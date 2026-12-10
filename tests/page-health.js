@@ -29,7 +29,8 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const BASE = 'http://127.0.0.1:8931/';
+// 다른 갈래·다른 저장소가 8931 을 쓰고 있을 수 있다 — PORT 로 바꿀 수 있게(CI 는 8931).
+const BASE = 'http://127.0.0.1:' + (process.env.PORT || 8931) + '/';
 const LANES = 4;                 // 한꺼번에 여는 창 수. 늘리면 빨라지고 시끄러워진다
 
 (async () => {
