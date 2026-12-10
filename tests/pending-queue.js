@@ -45,20 +45,21 @@ function cut(from, to) {
   return html.slice(a, b + to.length);
 }
 const SRC = cut("var PEND_KEY='exam.submit.pending.v1'",
-  'function pendStuck(){ return pendAll().filter(function(x){ return x.n>=PEND_MAX; }); }');
+  'function pendStuck(){ return pendAll().filter(function(x){ return x.n>=PEND_MAX && x.has===false; }); }');
 
-function harness(post) {
+/* has: 창구가 «있나» 에 무엇이라 답하는지. 안 주면 null(모름 — 옛 창구). */
+function harness(post, has) {
   const store = {};
   const localStorage = {
     getItem: k => (k in store ? store[k] : null),
     setItem: (k, v) => { store[k] = String(v); },
   };
-  const env = new Function('localStorage', 'Date', 'sheetPost', 'SHEET_ENDPOINT',
+  const env = new Function('localStorage', 'Date', 'sheetPost', 'sheetHas', 'SHEET_ENDPOINT',
     'navigator', 'fetch', 'Blob', 'Promise', 'setTimeout',
-    SRC.replace(/^function sheetPost[\s\S]*?\n}\n/m, '') +
+    SRC.replace(/^function sheetPost[\s\S]*?\n}\n/m, '').replace(/^function sheetHas[\s\S]*?\n}\n/m, '') +
     ';return {all:pendAll, save:pendSave, add:pendAdd, drop:pendDrop, ' +
     'flush:pendFlush, stuck:pendStuck, MAX:PEND_MAX};');
-  return env(localStorage, Date, post, '', {}, null, null, Promise, setTimeout);
+  return env(localStorage, Date, post, has || (async () => null), '', {}, null, null, Promise, setTimeout);
 }
 
 /* ── ① 보내는 사이에 제출해도 안 지워진다 ── */
@@ -127,7 +128,42 @@ function step2() {
     let tries = 0;
     for (let i = 0; i < 5; i++) tries += await R.flush();
     chk('한 답안을 네 번 보내지 않는다', tries === R.MAX, tries + '번');
-    chk('그 뒤에는 «확인 안 됨» 으로 남는다', R.stuck().length === 1);
+    chk('창구가 «모름» 이면 세 번 보낸 뒤에도 경보를 안 울린다', R.stuck().length === 0,
+      '닿았을 공산이 큰 답안에 겁주지 않는다');
+    chk('그래도 큐에는 남는다(지우지 않는다)', R.all().length === 1);
+
+    /* ── 2026-12-10 점검 exam-student-1 ── 닿은 것은 지우고, 경보는 «없다» 에만 */
+    console.log('\n── 닿은 것은 지운다 · 경보는 창구가 «없다» 고 할 때만 ──');
+    let posted = 0;
+    const H = harness(async () => { posted++; return 'sent'; }, async () => true);
+    H.add({ exam: 'D', name: '홍길동', answers: '55' });
+    await H.flush();
+    chk('창구가 «있다» 고 하면 보내지 않고 지운다', H.all().length === 0 && posted === 0,
+      '큐 ' + H.all().length + ' · 보냄 ' + posted);
+    const OK = harness(async () => 'ok', async () => null);
+    OK.add({ exam: 'E', name: '홍길동', answers: '66' });
+    await OK.flush();
+    chk('보낸 대답이 «받았다» 면 지운다', OK.all().length === 0);
+    const NO = harness(async () => 'sent', async () => false);
+    NO.add({ exam: 'F', name: '홍길동', answers: '77' });
+    for (let i = 0; i < 5; i++) await NO.flush();
+    chk('창구가 계속 «없다» 고 하면 세 번 뒤에 경보', NO.stuck().length === 1);
+    chk('경보가 뜬 것도 지우지 않는다', NO.all().length === 1);
+    const LATE = harness(async () => 'sent', (() => { let k = 0; return async () => (++k > 3); })());
+    LATE.add({ exam: 'G', name: '홍길동', answers: '88' });
+    for (let i = 0; i < 5; i++) await LATE.flush();
+    chk('늦게라도 «있다» 가 오면 지운다(경보도 사라진다)', LATE.all().length === 0 && LATE.stuck().length === 0);
+
+    console.log('\n── 성적표(final.html)도 같은 큐 코드를 쓴다 ──');
+    const fin = fs.readFileSync(path.join(ROOT, 'final.html'), 'utf8');
+    const blk = src => (src.match(/\/\* ==PEND-SHARED-BEGIN== \*\/[\s\S]*?\/\* ==PEND-SHARED-END== \*\//) || [''])[0];
+    chk('제출 화면의 큐 코드가 표지 사이에 있다', blk(html).length > 2000);
+    chk('성적표의 큐 코드가 제출 화면과 글자 그대로 같다', blk(html) === blk(fin) && !!blk(fin),
+      '고칠 때는 final-submit.html 쪽을 고치고 final.html 로 옮긴다');
+    chk('pendDrop 을 실제로 부른다(정의만 있고 안 부르던 자리)',
+      (html.match(/pendDrop\(/g) || []).length >= 3);
+    chk('성적표가 열릴 때 큐를 확인한다', /function pendBoot\(\)/.test(fin) && /pendBoot\(\)/.test(fin));
+    chk('제출 결과를 사실대로 싣는다(sm=1·2·3)', /st==='ok'\?'sm=1':\(st==='sent'\?'sm=2':'sm=3'\)/.test(html));
 
     console.log('\n── 구현이 스냅샷으로 되돌아가지 않았는가 ──');
     chk('pendFlush 가 항목마다 목록을 다시 읽는다',

@@ -294,6 +294,8 @@ function retryParse(){
     window.__retryRaw=m[1];
     var o=JSON.parse(decodeURIComponent(escape(
       atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));
+    /* 성적표가 실어 보낸 이름(옛 봉투에는 없다) — 이름칸을 미리 채운다. */
+    window.__retryName=(o&&typeof o.n==='string')?o.n.slice(0,30):'';
     if(!o||!o.k||!o.s||o.k.length!==o.s.length||!o.k.length) return null;
     if(o.k.length>60) return null;   /* 조작된 거대 봉투 — 시험은 60문항이 끝이다 */
     var n=o.k.length;
@@ -401,12 +403,56 @@ function pickHTML(){
     var LAB={'-2':'변형본 60제','-3':'실전 30제','-4':'즉시 재도전 10제','':'파이널 60제'};
     examsOf(c).forEach(function(e){
       var lab=e.short||LAB[e.id.slice(c.length)]||String(e.title||'').split(' · ')[0];
-      h+='<button class="exbtn pick" onclick="openExam(\''+e.id+'\')">'
+      h+='<button class="exbtn pick" onclick="pickOpen(\''+c+'\',\''+e.id+'\')">'
         +'<span>'+esc(lab)+'</span><small>'+(e.nQ||(e.key?e.key.length:0))+'문항</small></button>';
     });
     h+='</div></div>';
   });
   return h;
+}
+
+/* ── 이름·학교를 매번 손으로 받지 않는다 (2026-12-10 점검 exam-student-9) ──────
+   제 이름 단추로 들어와도, 성적표에서 «재도전 10제» 로 넘어와도 이름칸이
+   비어 있었다. 한 글자만 다르게 쳐도 다른 학생이 된다 — 성장 추적이 «첫 진단»
+   이 되고 명단 관리에서 손으로 합쳐야 한다.
+     · 이름 단추로 들어오면 그 이름을 넣고 잠근다(«내가 아니면» 으로 풀린다)
+     · 재도전 링크는 성적표의 이름을 실어 온다(봉투의 n)
+     · 그 밖에는 이 폰에서 마지막으로 낸 이름·학교·학년을 미리 채우고,
+       «지난번 이름입니다» 라고 밝힌다(여럿이 쓰는 기기일 수 있다)
+   학교·학년은 **같은 이름일 때만** 가져온다. */
+var LAST_ID_KEY='exam.submit.lastid.v1';
+var PICK=null;
+function pickOpen(code,id){ PICK={code:code, name:((NC&&NC[code])||{}).name||''}; openExam(id); }
+function lastId(){ try{ return JSON.parse(localStorage.getItem(LAST_ID_KEY)||'null'); }catch(e){ return null; } }
+function prefillId(){
+  var nm=document.getElementById('nm'), sch=document.getElementById('sch'), grd=document.getElementById('grd');
+  if(!nm||!sch||!grd) return;
+  var who=(PICK&&PICK.name)||window.__retryName||'', last=lastId(), from='';
+  if(!nm.value && who){ nm.value=who; from='link'; }
+  if(!nm.value && last && last.nm){ nm.value=last.nm; from='last'; }
+  if(last && last.nm && nameKey(last.nm)===nameKey(nm.value)){
+    if(!sch.value && last.sch) sch.value=last.sch;
+    if(!grd.value && last.grd) grd.value=last.grd;
+  }
+  var note=document.getElementById('idnote'); if(!note) return;
+  if(from==='link' && PICK && PICK.name){
+    nm.readOnly=true; nm.style.background='#f4f1e8';
+    note.innerHTML=esc(who)+' 학생의 시험입니다. '
+      +'<a href="#" onclick="var e=document.getElementById(\'nm\');e.readOnly=false;e.style.background=\'\';e.focus();this.parentNode.textContent=\'이름을 고쳐 쓰세요.\';return false">내가 아니면 고치기</a>';
+  } else if(from==='link'){
+    note.textContent='성적표의 이름을 가져왔습니다. 다르면 고쳐 쓰세요.';
+  } else if(from==='last'){
+    note.textContent='이 기기에서 지난번에 낸 이름입니다. 본인이 아니면 꼭 고쳐 쓰세요.';
+    note.style.color='#8a5a00';
+  }
+}
+/* 화면 제목에서 학생 코드(s1e3u232r0e5)를 뺀다 — 학생은 그 코드를 모른다. 이름을
+   알면 «(이름)의 실전 30제» 로. 시트에 적히는 시험 제목(cur.title)은 안 바꾼다 —
+   그것이 시트가 응시를 가르는 열쇠다. */
+function examTitleFor(e, who){
+  var t=String((e&&e.title)||''), m=t.match(/^(.*\S)\s*·\s*[a-z0-9]{8,}$/);
+  if(!m) return t;
+  return who ? who+'의 '+m[1] : m[1];
 }
 
 /* missing 이 오면 「그 시험을 못 찾았습니다」를 먼저 세운다. 없는 회차 링크로
@@ -522,10 +568,11 @@ function openExam(id){
       +'<input aria-label="'+q+'번 답" id="a'+q+'" inputmode="numeric" maxlength="1" oninput="onIn('+q+',this)" onkeydown="onKey(event,'+q+')"></div>';
   }
   app.innerHTML=(LOCKED?'<div class="brand">Chemistreal · 조준모 화학</div>':'<button class="back" onclick="renderList()">‹ 시험 목록</button>')
-    +'<h1 style="font-size:18px">'+esc(cur.title)+'</h1>'
+    +'<h1 style="font-size:18px">'+esc(examTitleFor(cur,(PICK&&PICK.name)||window.__retryName||''))+'</h1>'
     +((cur.srcmap&&cur.srcmap.length)||cur.crops?cropsPanel(cur):problemPanel(cur))
     +'<div id="draftnote"></div>'
     +'<div class="card"><label for="nm">이름 *</label><input class="txt" id="nm" autocomplete="off" oninput="saveDraft()">'
+    +'<div class="hint" id="idnote" style="margin:4px 0 0"></div>'
     +'<div class="row2"><div><label for="sch">학교 *</label><input class="txt" id="sch" autocomplete="off" oninput="saveDraft()"></div>'
     +'<div><label for="grd">학년</label><input class="txt" id="grd" inputmode="numeric" placeholder="예: 2" autocomplete="off" oninput="saveDraft()"></div></div></div>'
     +'<div class="card"><label>답안 (1~4)</label><div class="hint">숫자를 입력하면 다음 칸으로 넘어갑니다. 답안 숫자열을 붙여넣으면 <b>붙여넣은 칸부터</b> 순서대로 채워집니다(0은 빈칸).</div>'
@@ -533,6 +580,7 @@ function openExam(id){
     +'<div class="prog" id="prog"></div></div>'
     +'<button class="btn" id="submit" onclick="submitAns()">제출하기</button>';
   restoreDraft(id);
+  prefillId();
   updateProg(); window.scrollTo(0,0);
   /* ⚠ 자동 포커스가 화면을 이름칸까지 끌어내려, 직링크로 들어온 첫 화면이
      제목이 아니라 시험지 꼬리(54~60번)였다. 시험지가 있는 회차는 '먼저
@@ -601,20 +649,25 @@ function updateProg(){ const nQ=cur.nQ||cur.key.length; const ac=allcSet(cur); l
    「제출되었습니다」 를 띄우고 성적표까지 멀쩡히 나오는데 **시트에만 줄이
    없다.** 아무도 모른 채 한 회차가 사라진다(2026-08-21 · 기출동형 4회).
 
-   세 겹으로 막는다.
+   네 겹으로 막는다(2026-12-10 점검 exam-student-1 에서 다시 짰다).
 
-     ① navigator.sendBeacon — 「화면을 떠나도 보낸다」가 규격인 유일한 손이다
-     ② 그것이 없으면 fetch 를 **기다렸다가** 넘어간다(최대 2.5초)
-     ③ 보내기 전에 이 브라우저에 적어 두고, 다음에 이 화면을 열 때 다시 보낸다
+     ① 보내기 전에 이 브라우저에 적어 둔다(pendAdd) — 여기서 꺼져도 남는다
+     ② POST 의 **대답을 읽고** 넘어간다(최대 9초). «받았다» 면 그 자리에서 지운다
+        (pendDrop). 대답을 못 읽으면 비콘으로 한 번 더 쏜다 — 화면을 떠나도 간다
+     ③ 성적표 첫 줄이 그 결과를 사실대로 말한다 — 닿았다 / 확인하는 중 / 못 보냈다.
+        성적표(final.html)도 열릴 때 창구 `has` 로 «있나» 를 묻고, 없으면 다시 보낸다
+     ④ 다음에 이 화면이나 성적표를 열 때 남은 것을 묻고 다시 보낸다(pendFlush)
 
-   ③ 이 안전한 까닭은 시트가 같은 응시(시험+이름+답안)를 덮어쓰기 때문이다
+   다시 보내도 안전한 까닭은 시트가 같은 응시(시험+이름+답안)를 덮어쓰기 때문이다
    (AppsScript-Code.gs · tests/resend-idempotent.js). 다시 보내도 줄이 안 는다.
 
-   ⚠ 보냈다고 지우지 않는다. sendBeacon 이 참을 돌려줘도 그것은 「줄을
-   세웠다」는 뜻이지 「닿았다」는 뜻이 아니다 — no-cors 라 닿았는지는 끝내
-   알 수 없다. 그래서 세 번까지 더 보내 보고, 그 뒤로는 **지우지 않고 남겨
-   둔 채** 화면에 적어 준다. 조용히 잃는 것보다 낫다. */
-var PEND_KEY='exam.submit.pending.v1', PEND_MAX=3, PEND_TTL=21*864e5;
+   예전에는 no-cors 로 쏘고 대답을 안 읽어서, 끊겨도 «제출되었습니다» 가 떴고
+   닿은 답안에도 네 번째 열람 때 경보가 떴다. 이제 경보는 창구가 **없다고 답한**
+   것에만 뜬다. */
+/* ==PEND-SHARED-BEGIN== */
+/* (final-submit.html 과 final.html 이 **글자 그대로** 같이 쓴다 — tests/pending-queue.js 가 맞대어 본다.
+   고칠 때는 final-submit.html 쪽을 고치고 final.html 로 옮긴다.) */
+var PEND_KEY='exam.submit.pending.v1', PEND_MAX=3, PEND_TTL=21*864e5, PEND_WAIT=9000;
 function pendAll(){
   try{ return JSON.parse(localStorage.getItem(PEND_KEY)||'[]')||[]; }catch(e){ return []; }
 }
@@ -638,59 +691,148 @@ function pendSave(a){
     localStorage.setItem(PEND_KEY, JSON.stringify(a));
   }catch(e){}
 }
-function pendSig(p){ return [p.exam,p.name,p.answers].join('|'); }
+function pendSig(p){ return [p.exam,String(p.name==null?'':p.name).replace(/\s+/g,''),p.answers].join('|'); }
 function pendAdd(p){
   var a=pendAll(), sig=pendSig(p);
   a=a.filter(function(x){ return pendSig(x.p)!==sig; });
   a.push({p:p, t:Date.now(), n:0});
   pendSave(a);
 }
+/* 닿은 것이 **확인되면** 지운다. 예전에는 정의만 있고 부르는 곳이 0곳이라, 잘
+   닿은 답안도 세 번 보낸 뒤 «확인 안 됨» 으로 남아 경보를 울렸다(2026-12-10 점검). */
 function pendDrop(p){
   var sig=pendSig(p);
   pendSave(pendAll().filter(function(x){ return pendSig(x.p)!==sig; }));
 }
+function pendFind(p){
+  var sig=pendSig(p), a=pendAll();
+  for(var i=0;i<a.length;i++) if(pendSig(a[i].p)===sig) return a[i];
+  return null;
+}
+/* ── 보내고, 대답을 읽는다 ────────────────────────────────────────────────
+   'ok'   창구가 «받았다(ok:true)» 고 답했다
+   'sent' 보냈지만 대답을 못 읽었다(늦음 · 망) — 닿았을 수도 있다
+   'fail' 창구가 «못 받았다» 고 답했거나, 아예 못 보냈다
+   예전에는 no-cors 로 쏘고 대답을 안 읽었다. 그래서 망이 끊겨 한 줄도 안 닿아도
+   성적표 첫 줄이 «제출되었습니다» 였다. 앱스크립트의 POST 대답은 읽힌다(DT 가
+   같은 길로 저장 결과를 읽는다). 대답을 못 읽으면 비콘으로 한 번 더 쏜다 —
+   비콘은 화면을 떠나도 간다. 시트는 같은 응시를 덮어쓰므로 두 번 가도 줄은 안 는다. */
 function sheetPost(payload){
   var body=JSON.stringify(payload);
-  try{
-    if(navigator.sendBeacon){
-      var blob=new Blob([body],{type:'text/plain;charset=UTF-8'});
-      if(navigator.sendBeacon(SHEET_ENDPOINT, blob)) return Promise.resolve(true);
-    }
-  }catch(e){}
-  try{
-    return Promise.race([
-      fetch(SHEET_ENDPOINT,{method:'POST',mode:'no-cors',keepalive:true,
-        headers:{'Content-Type':'text/plain;charset=utf-8'},body:body})
-        .then(function(){ return true; }),
-      new Promise(function(r){ setTimeout(function(){ r(false); }, 2500); })
-    ]).catch(function(){ return false; });
-  }catch(e){ return Promise.resolve(false); }
+  function beacon(){
+    try{ if(navigator.sendBeacon) return navigator.sendBeacon(SHEET_ENDPOINT,
+      new Blob([body],{type:'text/plain;charset=UTF-8'})); }catch(e){}
+    return false;
+  }
+  if(!SHEET_ENDPOINT) return Promise.resolve('fail');
+  return new Promise(function(resolve){
+    var done=false;
+    function fin(v){ if(!done){ done=true; resolve(v); } }
+    setTimeout(function(){ fin('sent'); }, PEND_WAIT);
+    try{
+      fetch(SHEET_ENDPOINT,{method:'POST',body:body})
+        .then(function(r){ return r.json(); })
+        .then(function(j){ fin(j&&j.ok===true?'ok':'fail'); })
+        .catch(function(){ fin(beacon()?'sent':'fail'); });
+    }catch(e){ fin(beacon()?'sent':'fail'); }
+  });
 }
-/* 이 화면을 열 때 지난 답안을 한 번씩 더 보낸다.
+/* ── 시트에 그 응시가 있나 — 참 · 거짓 · null(모름) ──────────────────────────
+   창구 `has` 는 이름·답안을 이미 아는 쪽에게 «있다/없다» 만 답한다. 옛 창구는
+   `has` 를 몰라서 상태 글만 돌려준다 — 그때는 null(모름)이고, 모르는 것을
+   «없다» 로 읽지 않는다(그러면 닿은 답안에 경보가 뜬다). */
+function sheetHas(p){
+  return new Promise(function(resolve){
+    if(!SHEET_ENDPOINT || typeof document==='undefined'){ resolve(null); return; }
+    var cb='__has'+Date.now().toString(36)+Math.floor(Math.random()*1e6);
+    var sc=document.createElement('script'), done=false;
+    function fin(v){
+      if(done) return; done=true;
+      try{ delete window[cb]; }catch(e){ window[cb]=undefined; }
+      if(sc.parentNode) sc.parentNode.removeChild(sc);
+      resolve(v);
+    }
+    window[cb]=function(res){ fin(res&&res.ok===true&&typeof res.has==='boolean'?res.has:null); };
+    sc.onerror=function(){ fin(null); };
+    sc.src=SHEET_ENDPOINT+(SHEET_ENDPOINT.indexOf('?')>=0?'&':'?')+'action=has'
+      +'&exam='+encodeURIComponent(p.exam||'')+'&name='+encodeURIComponent(p.name||'')
+      +'&answers='+encodeURIComponent(p.answers||'')+'&callback='+cb;
+    (document.body||document.head).appendChild(sc);
+    setTimeout(function(){ fin(null); }, 10000);
+  });
+}
+/* 이 화면을 열 때 지난 답안을 확인하고, 시트에 없으면 다시 보낸다.
 
-   ⚠ 목록 스냅샷을 await 너머로 들고 있으면 안 된다. 보내는 사이(fetch 가
-   2.5초를 기다리는 그 창)에 학생이 새로 제출하면 pendAdd 가 쓴 항목을
-   마지막 pendSave 가 스냅샷으로 **덮어써 지운다** — 그 제출의 전송까지
-   실패했다면 답안이 흔적 없이 사라진다. 그래서 항목마다 그때의 목록을
-   다시 읽어 그 항목만 고쳐 적고(동기 — 원자적), 그 다음에 보낸다. */
+   ⚠ 목록 스냅샷을 await 너머로 들고 있으면 안 된다. 보내는 사이에 학생이 새로
+   제출하면 pendAdd 가 쓴 항목을 마지막 pendSave 가 스냅샷으로 **덮어써 지운다**.
+   그래서 항목마다 그때의 목록을 다시 읽어 그 항목만 고쳐 적고(동기 — 원자적),
+   그 다음에 보낸다.
+
+   먼저 «있나» 를 묻는다. 있으면 보내지 않고 지운다. 세 번 보낸 것(n=PEND_MAX)은
+   더 보내지 않고 묻기만 한다 — 있으면 지우고, 없으면 «없다» 를 적어 둔다.
+   경보는 그 «없다» 에만 뜬다(pendStuck). */
+var PEND_SKIP={};
 async function pendFlush(){
-  var now=Date.now();
+  var now=Date.now(), sent=0, confirmed=0;
   pendSave(pendAll().filter(function(x){ return now-(x.t||0) < PEND_TTL; }));
-  var sigs=pendAll().filter(function(x){ return x.n<PEND_MAX; })
-    .map(function(x){ return pendSig(x.p); });
-  var sent=0;
+  var sigs=pendAll().map(function(x){ return pendSig(x.p); })
+    .filter(function(s){ return !PEND_SKIP[s]; });
   for(var i=0;i<sigs.length;i++){
     var a=pendAll();
     var it=null;
     for(var j=0;j<a.length;j++) if(pendSig(a[j].p)===sigs[i]){ it=a[j]; break; }
-    if(!it||it.n>=PEND_MAX) continue;
+    if(!it) continue;
+    var h=await sheetHas(it.p);
+    if(h===true){ pendDrop(it.p); confirmed++; continue; }
+    a=pendAll(); it=null;
+    for(var k=0;k<a.length;k++) if(pendSig(a[k].p)===sigs[i]){ it=a[k]; break; }
+    if(!it) continue;
+    if(h===false) it.miss=(it.miss|0)+1;
+    it.has=h;
+    if(it.n>=PEND_MAX){ pendSave(a); continue; }
     it.n++; pendSave(a);
-    await sheetPost(it.p);
+    var r=await sheetPost(it.p);
     sent++;
+    if(r==='ok'){ pendDrop(it.p); confirmed++; }
   }
+  pendFlush.last={sent:sent, confirmed:confirmed};
   return sent;
 }
-function pendStuck(){ return pendAll().filter(function(x){ return x.n>=PEND_MAX; }); }
+/* 경보를 울릴 것 — 세 번 보냈는데 창구가 **없다고 답한** 것만. 창구가 대답을
+   못 했거나(null) 옛 창구라 모르는 것은 울리지 않는다. 닿은 답안에 «확인이 안
+   됐다» 고 겁주면 진짜 경보를 못 읽는다(2026-12-10 점검 — 네 번째 열람 때 뜨던 거짓 경보). */
+function pendStuck(){ return pendAll().filter(function(x){ return x.n>=PEND_MAX && x.has===false; }); }
+/* 경보 띠 — 건수가 **늘었을 때만** 세운다. 줄면 기억한 수도 같이 줄인다(안 그러면
+   21일이 지나 항목이 빠진 뒤의 진짜 경보가 묻힌다). [다시 보내기] 는 그 자리에서 보낸다. */
+function pendAlarm(){
+  var stuck=pendStuck(), seen=0;
+  try{ seen=+localStorage.getItem('exam.submit.stucktold.v1')||0; }catch(e){}
+  try{ localStorage.setItem('exam.submit.stucktold.v1', String(stuck.length)); }catch(e){}
+  var old=document.getElementById('pendAlarm');
+  if(!stuck.length){ if(old) old.remove(); return 0; }
+  if(stuck.length<=seen && !old) return stuck.length;
+  var bn=old||document.createElement('div');
+  bn.id='pendAlarm';
+  bn.style.cssText='position:sticky;top:0;z-index:60;background:#B04A2E;color:#fff;'
+    +'padding:11px 14px;border-radius:0 0 10px 10px;font-size:13.5px;line-height:1.55';
+  bn.innerHTML='<b>선생님께 아직 안 닿은 답안이 '+stuck.length+'건 있습니다.</b> '
+    +stuck.map(function(x){ return String(x.p.exam||''); }).filter(Boolean).slice(0,3).join(' · ')
+    +'<br><button type="button" id="pendRetry" style="margin-top:6px;padding:6px 12px;border:0;border-radius:8px;'
+    +'background:#fff;color:#8a2f1d;font-weight:700;cursor:pointer">다시 보내기</button> '
+    +'<span style="font-size:12.5px">그래도 안 되면 선생님께 카카오톡·문자로 <b>이름과 시험 이름</b>을 보내 주세요.</span>';
+  if(!old) document.body.insertBefore(bn, document.body.firstChild);
+  var b=document.getElementById('pendRetry');
+  if(b) b.onclick=function(){ b.disabled=true; b.textContent='보내는 중…'; pendRetryNow().then(function(){ pendAlarm(); }); };
+  return stuck.length;
+}
+/* 사람이 누른 다시 보내기 — 세 번 제한과 상관없이 한 번 더 보내고 다시 묻는다. */
+async function pendRetryNow(){
+  var a=pendAll();
+  a.forEach(function(x){ if(x.n>=PEND_MAX) x.n=PEND_MAX-1; });
+  pendSave(a);
+  return pendFlush();
+}
+/* ==PEND-SHARED-END== */
 
 function submitAns(){
   if(SUBMITTING) return; // 이미 제출 진행/완료 — 중복 호출 무시(제출 후 DOM 교체 전 연타 방지)
@@ -741,21 +883,24 @@ function submitAns(){
     link:withEnv(shareLink(cur,sel,nm)) };
   /* 보내기 **전에** 적어 둔다. 여기서 화면이 꺼져도 다음에 다시 보낸다. */
   pendAdd(payload);
-  toast('제출을 보냈습니다 · '+nm);
+  try{ localStorage.setItem(LAST_ID_KEY, JSON.stringify({nm:nm, sch:sch, grd:grd, t:Date.now()})); }catch(e){}
+  if(_btn) _btn.textContent='선생님께 보내는 중…';
   clearDraft(cur.id); // 제출 완료 → 임시저장 답안 삭제
 
   // 다른 회차와 동일한 전체 진단 성적표 엔진으로 바로 이어 준다.
   // 축약 showResult는 네트워크/내비게이션 예외 때만 남겨 두는 안전망이다.
-  /* 성적표 첫 줄이 「제출되었습니다」 를 말할 수 있게 표식을 싣는다 —
-     no-cors 라 전송 확인이 구조적으로 불가하니, 화면 문구가 유일한
-     안심 장치다(final.html 이 sm=1 을 읽고 배너를 그린다). */
-  const reportUrl=withEnv(shareLink(cur,sel,nm)).replace('#','#sm=1&');
-  /* 보내는 것이 끝난 **뒤에** 넘어간다. 이 한 줄이 없어서 한 회차가 시트에
+  /* 성적표 첫 줄이 **보낸 결과를 사실대로** 말하게 표식을 싣는다
+     (2026-12-10 점검 exam-student-1). 예전에는 결과와 상관없이 sm=1 이라
+     망이 끊겨도 «제출되었습니다» 가 떴다.
+       sm=1  창구가 받았다고 답했다
+       sm=2  보냈지만 대답을 못 읽었다 — 성적표가 «있나» 를 물어 확인한다
+       sm=3  못 보냈다 — 성적표가 다시 보내고, [다시 보내기] 단추를 세운다
+     보내는 것이 끝난 **뒤에** 넘어간다. 이 한 줄이 없어서 한 회차가 시트에
      닿지 못했다 — 화면은 성적표까지 멀쩡히 나오는데 줄만 없었다. */
-  sheetPost(payload).then(function(){
-    /* 지우지 않는다 — 닿았는지 알 수 없다. 다음에 이 화면을 열 때
-       한 번 더 보내고, 시트가 같은 응시를 덮어쓰므로 줄은 안 는다. */
-    try{ location.assign(reportUrl); }catch(e){ }
+  sheetPost(payload).then(function(st){
+    if(st==='ok') pendDrop(payload);          // 닿았다 — 큐에서 지운다
+    var flag=st==='ok'?'sm=1':(st==='sent'?'sm=2':'sm=3');
+    try{ location.assign(withEnv(shareLink(cur,sel,nm)).replace('#','#'+flag+'&')); }catch(e){ }
   });
   return;
   showResult(nm,sch,cur,correct,total,pct,rs,wrong);
@@ -770,7 +915,7 @@ function showResult(nm,sch,exam,correct,total,pct,rs,wrong){
   const arows=Object.keys(ag2).sort((x,y)=>(ag2[x].c/ag2[x].t)-(ag2[y].c/ag2[y].t))
     .map(d=>'<div class="arow"><span>'+esc(d)+'</span><span>'+ag2[d].c+' / '+ag2[d].t+'</span></div>').join('');
   app.innerHTML='<div class="brand">Chemistreal · 조준모 화학</div>'
-    +'<h1 style="font-size:18px">'+esc(exam.title)+' · 제출 완료</h1>'
+    +'<h1 style="font-size:18px">'+esc(examTitleFor(exam,nm))+' · 제출 완료</h1>'
     +'<div class="hint">'+esc(nm)+' · '+esc(sch)+' 학생, 선생님께 제출되었습니다.</div>'
     +'<div class="hero"><div class="tier">'+a.name+'</div>'
     +'<div class="stats">'
@@ -869,28 +1014,17 @@ async function start(){
   }
   boot();
   if(_rt && !/[?&]exam=/.test(location.search)) openExam(_rt.id);
-  /* 지난번에 못 보낸 답안이 남아 있으면 조용히 다시 보낸다. */
+  /* 지난번에 못 보낸 답안이 남아 있으면 «있나» 를 묻고, 없으면 다시 보낸다.
+     경보는 창구가 **없다고 답한** 것에만, 건수가 늘었을 때 세운다(pendAlarm).
+     '시트'·'줄' 은 선생님의 구글시트 말이고 토스트는 몇 초 뒤 사라진다 —
+     학생이 읽고 **실행할 수 있는** 말로, 화면에 남는 띠로 세운다. */
   try{
-    pendFlush().then(function(n){
-      var stuck=pendStuck();
-      /* no-cors 라 세 번 보낸 것이 실제로는 다 닿았을 공산이 크다. 매번
-         겁주면 진짜 경보를 못 읽는다 — 건수가 **늘었을 때만** 말한다. */
-      var seen=0; try{ seen=+localStorage.getItem('exam.submit.stucktold.v1')||0; }catch(e){}
-      if(stuck.length>seen){
-        /* 이 경보가 뜨는 순간이 「한 회차가 통째로 사라질 뻔한」 그 순간이다.
-           '시트'·'줄' 은 선생님의 구글시트 말이고 토스트는 몇 초 뒤 사라진다 —
-           학생이 읽고 **실행할 수 있는** 말로, 화면에 남는 배너로 세운다. */
-        try{
-          var bn=document.createElement('div');
-          bn.style.cssText='position:sticky;top:0;z-index:60;background:#B04A2E;color:#fff;'
-            +'padding:11px 14px;border-radius:0 0 10px 10px;font-size:13.5px;line-height:1.55';
-          bn.innerHTML='<b>제출 확인이 안 된 답안이 '+stuck.length+'건 있습니다.</b> '
-            +'이 화면을 닫지 말고, 선생님께 카카오톡·문자로 <b>이름과 시험 이름</b>을 보내 주세요. '
-            +'이 화면을 다시 열면 자동으로 한 번 더 전송됩니다.';
-          document.body.insertBefore(bn, document.body.firstChild);
-        }catch(e){ toast('제출 확인이 안 된 답안 '+stuck.length+'건 — 선생님께 이름과 시험 이름을 보내 주세요'); }
-        try{ localStorage.setItem('exam.submit.stucktold.v1', String(stuck.length)); }catch(e){}
-      } else if(n) toast('지난 답안 '+n+'건을 한 번 더 보냈습니다');
+    if(pendAll().length) pendFlush().then(function(n){
+      var c=(pendFlush.last||{}).confirmed|0;
+      if(!pendAlarm()){
+        if(c) toast('지난 답안 '+c+'건이 선생님께 닿은 것을 확인했습니다');
+        else if(n) toast('지난 답안 '+n+'건을 한 번 더 보냈습니다');
+      }
     });
   }catch(e){}
 }

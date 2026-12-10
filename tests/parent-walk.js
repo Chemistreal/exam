@@ -206,6 +206,86 @@ catch (e) {
     if (np) await np.close();
   }
 
+  /* ── 회차를 못 찾는 성적표 링크 (2026-12-10 점검 exam-student-2) ─────────
+     예전에는 시험 목록(선생님 콘솔)이 문고리 없이 열리고, 열자마자 전체 기록(all)
+     을 받아 그 폰에 저장했다. 학생별 회차 목록이 한 번 미끄러지거나 옛 링크를
+     열면 학부모가 그 문으로 들어왔다. */
+  console.log('\n── 회차를 못 찾는 성적표 링크 ──');
+  for (const [why, u, block] of [['없는 회차', BASE + 'final.html#r=zz.1', false],
+                                 ['학생별 목록이 안 받아짐', url, true]]) {
+    const c2 = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    const calls = [];
+    await c2.route('**://script.google.com/**', r => {
+      try { calls.push(new URL(r.request().url()).searchParams.get('action') || ''); } catch (e) {}
+      return r.abort();
+    });
+    if (block) await c2.route('**/student-finals.json*', r => r.abort());
+    const q = await c2.newPage(); q.on('pageerror', e => errs.push(String(e).slice(0, 90)));
+    /* 학생별 목록이 막힌 경우를 보려면 학생별 회차 링크가 필요하다 — 없으면 원본 회차라도
+       목록을 끊고 열어 본다(그때는 회차를 찾으므로 성적표가 뜨는 것이 맞다). */
+    await q.goto(u.replace(/#.*$/, '') + (block ? '#r=s9z9z9z9z9z9-3.1' : u.slice(u.indexOf('#'))),
+      { waitUntil: 'load', timeout: 40000 });
+    await q.waitForFunction(() => /찾지 못했습니다|불러오는 중|연결이 계속/.test(document.body.innerText || ''),
+      null, { timeout: 20000 }).catch(() => {});
+    await q.waitForTimeout(2500);         // autoSync(1.2초 뒤)가 돌 틈을 준다
+    const r = await q.evaluate(() => ({
+      gate: !!document.getElementById('gate'),
+      teacher: /명단 관리|시트에서 불러오기|학생 제출 링크|통합관리/.test(document.body.innerText || ''),
+      text: (document.querySelector('#app') || {}).innerText || ''
+    }));
+    chk(why + ' · 선생님 단추가 안 보인다', !r.teacher, r.text.slice(0, 50).replace(/\s+/g, ' '));
+    chk(why + ' · 전체 기록(all)을 안 받는다', calls.indexOf('all') < 0, JSON.stringify(calls));
+    chk(why + ' · 무엇이 잘못됐는지 말한다',
+      block ? /불러오는 중|연결이 계속/.test(r.text) : /찾지 못했습니다/.test(r.text), r.text.slice(0, 40));
+    await c2.close();
+  }
+
+  /* ── 제출 결과를 사실대로 (2026-12-10 점검 exam-student-1) ───────────────
+     예전에는 결과와 상관없이 «답안이 선생님께 제출되었습니다» 가 떴다. 이제
+     제출 화면이 sm=1(닿음)·2(확인 중)·3(못 보냄)을 싣고, 성적표가 «있나» 를 물어 바꾼다. */
+  console.log('\n── 제출 뒤 성적표 첫 줄 ──');
+  for (const [why, reply, want] of [['창구가 받았다', 'ok', /닿았습니다/],
+                                    ['망이 끊겼다', 'abort', /못 보냈습니다|확인하지 못했습니다/]]) {
+    const c3 = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    const posts = [];
+    await c3.route('**://script.google.com/**', r => {
+      const req = r.request();
+      if (req.method() === 'POST') {
+        posts.push(req.postData() || '');
+        if (reply === 'abort') return r.abort();
+        return r.fulfill({ status: 200, contentType: 'application/json',
+          headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ ok: true }) });
+      }
+      const u2 = new URL(req.url()), cb = u2.searchParams.get('callback') || '';
+      if (u2.searchParams.get('action') === 'has')
+        return r.fulfill({ status: 200, contentType: 'application/javascript',
+          body: cb + '(' + JSON.stringify({ ok: true, has: false }) + ')' });
+      return r.abort();
+    });
+    const q = await c3.newPage(); q.on('pageerror', e => errs.push(String(e).slice(0, 90)));
+    await q.goto(BASE + 'final-submit.html?exam=hwol-2017', { waitUntil: 'load', timeout: 40000 });
+    await q.waitForSelector('#nm', { timeout: 20000 });
+    await q.evaluate(() => {
+      document.getElementById('nm').value = '가짜제출'; document.getElementById('sch').value = '가나중';
+      for (let k = 1; k <= cur.nQ; k++) sel[k] = 1;
+      window.confirm = () => true;
+      submitAns();
+    });
+    await q.waitForFunction(() => /final\.html/.test(location.pathname) && !!document.getElementById('smBanner'),
+      null, { timeout: 30000 }).catch(() => {});
+    await q.waitForFunction(re => new RegExp(re).test((document.getElementById('smBanner') || {}).textContent || ''),
+      want.source, { timeout: 25000 }).catch(() => {});
+    const b = await q.evaluate(() => ({
+      t: (document.getElementById('smBanner') || {}).textContent || '',
+      q: JSON.parse(localStorage.getItem('exam.submit.pending.v1') || '[]').length
+    }));
+    chk(why + ' · 성적표 첫 줄이 사실대로 말한다', want.test(b.t), b.t.slice(0, 40));
+    chk(why + ' · 답안을 실제로 보냈다', posts.length >= 1, posts.length + '번');
+    if (reply === 'ok') chk(why + ' · 닿은 답안은 큐에서 지운다', b.q === 0, '큐 ' + b.q);
+    else chk(why + ' · 못 간 답안은 큐에 남는다', b.q === 1, '큐 ' + b.q);
+    await c3.close();
+  }
+
   console.log('\n' + (errs.length ? 'JS 오류: ' + errs.slice(0, 3).join(' | ') : 'JS 오류 없음'));
   if (errs.length) fail++;
   await browser.close();

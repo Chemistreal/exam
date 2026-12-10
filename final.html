@@ -1014,18 +1014,39 @@ let FINAL_EXAMS=[];
    따로 들고, 회차를 id 로 찾는 자리만 이 해석기를 쓴다.
    tools/gen_student_final.py 가 짓는다. */
 let STUDENT_FINALS=[];
+/* 학생별 회차 목록을 받았나. 못 받은 채로 «그런 회차 없다» 고 단정하면 안 된다 —
+   성적표 링크가 회차를 못 찾으면 예전에는 선생님 콘솔이 문고리 없이 열렸다
+   (2026-12-10 점검 exam-student-2). 제출 화면(final-submit.html)과 같은 그물이다. */
+var SF_OK=false;
 async function loadStudentFinals(){
-  var out=[];
+  var out=[], ok=true;
   /* 목록 밖의 회차가 사는 자리 둘. 하나는 자가 지은 것(student-finals.json),
      하나는 선생님이 Word 로 올린 것(teacher-exams.json). 둘 다 목록에는 안 뜨고
      직링크로만 열린다 — 계수 검사가 세는 것은 exams.json 뿐이다. */
   for(var i=0;i<2;i++){
     var f=i?'teacher-exams.json':'student-finals.json';
-    try{
-      var r=await fetch(f,{cache:'no-store'});
-      if(r.ok){ var j=await r.json(); out=out.concat((j&&j.exams)||[]); }
-    }catch(e){}
+    var got=null;
+    /* 두 번 두드리고, 그래도 안 되면 서비스워커가 쥐고 있는 사본이라도 쓴다. */
+    for(var attempt=0;attempt<2 && got===null;attempt++){
+      try{
+        var r=await fetch(f,{cache:'no-store'});
+        if(r.ok) got=(await r.json());
+      }catch(e){}
+      if(got===null && attempt===0) await new Promise(function(rs){ setTimeout(rs,600); });
+    }
+    if(got===null){
+      try{
+        if(window.caches){
+          var hit=await caches.match(f);
+          if(!hit) hit=await caches.match(new URL(f,location.href).pathname);
+          if(hit) got=await hit.json();
+        }
+      }catch(e){}
+    }
+    if(got===null){ if(!i) ok=false; continue; }   /* teacher-exams 는 없어도 정상 */
+    out=out.concat((got&&got.exams)||[]);
   }
+  SF_OK=ok;
   STUDENT_FINALS=out;
   return STUDENT_FINALS;
 }
@@ -2219,6 +2240,9 @@ async function retryMake(){
     k:take.map(function(x){ return x.k; }),
     a:take.map(function(x){ return x.a; }),
     s:take.map(function(x){ return [x.e, x.q]; }) };
+  /* 성적표의 이름을 실어 보낸다 — 제출 화면이 이름칸을 미리 채운다
+     (2026-12-10 점검 exam-student-9). 성적표 링크가 이미 이름을 싣는 것과 같다. */
+  try{ var _nm=nameKey(curName()); if(_nm) o.n=_nm.slice(0,30); }catch(e){}
   return { take:take, url: siteBase()+'final-submit.html#x='+retryB64(o) };
 }
 function retryShow(r){
@@ -4527,6 +4551,9 @@ function splitNameRecords(nm){
    채점한 회차는 시트에만 있다 — 그 사실을 성적표가 밝혀야, 빠진 회차를 보고
    "안 봤나 보다" 로 넘어가지 않는다. */
 function historyScopeNote(){
+  /* 학부모·학생이 받은 공유 성적표에는 내지 않는다 — «시트에서 불러오기» 단추는
+     그 화면에 없다(2026-12-10 점검 exam-student-4). 선생님 화면에만 낸다. */
+  if(window.__sharedReport || fShared) return '';
   return `<div style="font-size:11.5px;color:var(--muted);margin-top:7px">
     이 브라우저에 채점해 둔 기록 기준입니다. 다른 기기·브라우저에서 채점한 회차가 있으면
     시험 목록의 <b>시트에서 불러오기 ↓</b> 를 먼저 눌러 주세요.</div>`;
@@ -4555,6 +4582,10 @@ function growthSec(exam){
   /* '첫 진단입니다' 는 단언이다. 갈라진 기록이 있으면 그 단언이 틀린다 —
      먼저 그것부터 말한다. */
   const splitNote=splitNameNote(nm);
+  /* 공유 성적표에서 시트 이력을 못 받았으면(아직 안 왔거나, 관리 열쇠를 켜서 막혔거나)
+     «첫 진단입니다» 라고 단언하지 않는다 — 그 폰에는 이 성적표 한 장뿐이라 늘
+     «첫 진단» 이 된다. 칸을 접는다. 이력이 오면 다시 그린다. */
+  if(hist.length<2 && (window.__sharedReport||fShared) && nameKey(HIST_FOR)!==nameKey(nm)) return '';
   if(hist.length<2)return `<div class="sec">${secH('성장 추적 · 기준선')}${splitNote}<div class="note">${esc(nm)} 학생의 <b>${splitNote?'이 이름으로는 첫':'첫'} 진단</b>입니다. 이번 결과가 <b>기준선</b>이 되어, 다음 진단부터 영역별 <b>지난 진단 대비 성장</b>이 표시됩니다.</div>${historyScopeNote()}</div>`;
   const _at=histAt(hist,exam);
   const cur=hist[_at], prev=hist[_at>0?_at-1:1];
@@ -5291,7 +5322,246 @@ function sheetCall(params,onDone,waitMs){
   document.body.appendChild(sc);
   setTimeout(function(){ if(!done){ cleanup(); onDone({error:'시트 응답 없음(시간 초과)'}); } }, waitMs||12000);
 }
+/* ==PEND-SHARED-BEGIN== */
+/* (final-submit.html 과 final.html 이 **글자 그대로** 같이 쓴다 — tests/pending-queue.js 가 맞대어 본다.
+   고칠 때는 final-submit.html 쪽을 고치고 final.html 로 옮긴다.) */
+var PEND_KEY='exam.submit.pending.v1', PEND_MAX=3, PEND_TTL=21*864e5, PEND_WAIT=9000;
+function pendAll(){
+  try{ return JSON.parse(localStorage.getItem(PEND_KEY)||'[]')||[]; }catch(e){ return []; }
+}
+function pendSave(a){
+  try{
+    if(a.length>30){
+      /* ⚠ 넘칠 때 **무엇을 버리느냐**가 중요하다. 예전에는 `slice(-30)` 이라
+         맨 앞, 곧 **가장 오래된 것**부터 버렸는데 — 큐가 꽉 찬 상태에서 새로
+         제출하면 «한 번도 못 보낸 답안» 이 말없이 사라지고, 이미 세 번 보내
+         본 것은 남았다. 잃으면 안 되는 유일한 것을 골라서 버린 셈이다.
+         이제는 «세 번 보내 봤고 그래서 이미 포기한» 항목부터 버린다. */
+      var idx=a.map(function(_,i){ return i; });
+      idx.sort(function(p,q){
+        var sp=(a[p].n>=PEND_MAX)?1:0, sq=(a[q].n>=PEND_MAX)?1:0;
+        if(sp!==sq) return sp-sq;             /* 안 포기한 것을 먼저 남긴다 */
+        return (a[q].t||0)-(a[p].t||0);       /* 그다음은 최근 것 */
+      });
+      var keep={}; idx.slice(0,30).forEach(function(i){ keep[i]=1; });
+      a=a.filter(function(_,i){ return keep[i]; });   /* 원래 순서는 지킨다 */
+    }
+    localStorage.setItem(PEND_KEY, JSON.stringify(a));
+  }catch(e){}
+}
+function pendSig(p){ return [p.exam,String(p.name==null?'':p.name).replace(/\s+/g,''),p.answers].join('|'); }
+function pendAdd(p){
+  var a=pendAll(), sig=pendSig(p);
+  a=a.filter(function(x){ return pendSig(x.p)!==sig; });
+  a.push({p:p, t:Date.now(), n:0});
+  pendSave(a);
+}
+/* 닿은 것이 **확인되면** 지운다. 예전에는 정의만 있고 부르는 곳이 0곳이라, 잘
+   닿은 답안도 세 번 보낸 뒤 «확인 안 됨» 으로 남아 경보를 울렸다(2026-12-10 점검). */
+function pendDrop(p){
+  var sig=pendSig(p);
+  pendSave(pendAll().filter(function(x){ return pendSig(x.p)!==sig; }));
+}
+function pendFind(p){
+  var sig=pendSig(p), a=pendAll();
+  for(var i=0;i<a.length;i++) if(pendSig(a[i].p)===sig) return a[i];
+  return null;
+}
+/* ── 보내고, 대답을 읽는다 ────────────────────────────────────────────────
+   'ok'   창구가 «받았다(ok:true)» 고 답했다
+   'sent' 보냈지만 대답을 못 읽었다(늦음 · 망) — 닿았을 수도 있다
+   'fail' 창구가 «못 받았다» 고 답했거나, 아예 못 보냈다
+   예전에는 no-cors 로 쏘고 대답을 안 읽었다. 그래서 망이 끊겨 한 줄도 안 닿아도
+   성적표 첫 줄이 «제출되었습니다» 였다. 앱스크립트의 POST 대답은 읽힌다(DT 가
+   같은 길로 저장 결과를 읽는다). 대답을 못 읽으면 비콘으로 한 번 더 쏜다 —
+   비콘은 화면을 떠나도 간다. 시트는 같은 응시를 덮어쓰므로 두 번 가도 줄은 안 는다. */
+function sheetPost(payload){
+  var body=JSON.stringify(payload);
+  function beacon(){
+    try{ if(navigator.sendBeacon) return navigator.sendBeacon(SHEET_ENDPOINT,
+      new Blob([body],{type:'text/plain;charset=UTF-8'})); }catch(e){}
+    return false;
+  }
+  if(!SHEET_ENDPOINT) return Promise.resolve('fail');
+  return new Promise(function(resolve){
+    var done=false;
+    function fin(v){ if(!done){ done=true; resolve(v); } }
+    setTimeout(function(){ fin('sent'); }, PEND_WAIT);
+    try{
+      fetch(SHEET_ENDPOINT,{method:'POST',body:body})
+        .then(function(r){ return r.json(); })
+        .then(function(j){ fin(j&&j.ok===true?'ok':'fail'); })
+        .catch(function(){ fin(beacon()?'sent':'fail'); });
+    }catch(e){ fin(beacon()?'sent':'fail'); }
+  });
+}
+/* ── 시트에 그 응시가 있나 — 참 · 거짓 · null(모름) ──────────────────────────
+   창구 `has` 는 이름·답안을 이미 아는 쪽에게 «있다/없다» 만 답한다. 옛 창구는
+   `has` 를 몰라서 상태 글만 돌려준다 — 그때는 null(모름)이고, 모르는 것을
+   «없다» 로 읽지 않는다(그러면 닿은 답안에 경보가 뜬다). */
+function sheetHas(p){
+  return new Promise(function(resolve){
+    if(!SHEET_ENDPOINT || typeof document==='undefined'){ resolve(null); return; }
+    var cb='__has'+Date.now().toString(36)+Math.floor(Math.random()*1e6);
+    var sc=document.createElement('script'), done=false;
+    function fin(v){
+      if(done) return; done=true;
+      try{ delete window[cb]; }catch(e){ window[cb]=undefined; }
+      if(sc.parentNode) sc.parentNode.removeChild(sc);
+      resolve(v);
+    }
+    window[cb]=function(res){ fin(res&&res.ok===true&&typeof res.has==='boolean'?res.has:null); };
+    sc.onerror=function(){ fin(null); };
+    sc.src=SHEET_ENDPOINT+(SHEET_ENDPOINT.indexOf('?')>=0?'&':'?')+'action=has'
+      +'&exam='+encodeURIComponent(p.exam||'')+'&name='+encodeURIComponent(p.name||'')
+      +'&answers='+encodeURIComponent(p.answers||'')+'&callback='+cb;
+    (document.body||document.head).appendChild(sc);
+    setTimeout(function(){ fin(null); }, 10000);
+  });
+}
+/* 이 화면을 열 때 지난 답안을 확인하고, 시트에 없으면 다시 보낸다.
+
+   ⚠ 목록 스냅샷을 await 너머로 들고 있으면 안 된다. 보내는 사이에 학생이 새로
+   제출하면 pendAdd 가 쓴 항목을 마지막 pendSave 가 스냅샷으로 **덮어써 지운다**.
+   그래서 항목마다 그때의 목록을 다시 읽어 그 항목만 고쳐 적고(동기 — 원자적),
+   그 다음에 보낸다.
+
+   먼저 «있나» 를 묻는다. 있으면 보내지 않고 지운다. 세 번 보낸 것(n=PEND_MAX)은
+   더 보내지 않고 묻기만 한다 — 있으면 지우고, 없으면 «없다» 를 적어 둔다.
+   경보는 그 «없다» 에만 뜬다(pendStuck). */
+var PEND_SKIP={};
+async function pendFlush(){
+  var now=Date.now(), sent=0, confirmed=0;
+  pendSave(pendAll().filter(function(x){ return now-(x.t||0) < PEND_TTL; }));
+  var sigs=pendAll().map(function(x){ return pendSig(x.p); })
+    .filter(function(s){ return !PEND_SKIP[s]; });
+  for(var i=0;i<sigs.length;i++){
+    var a=pendAll();
+    var it=null;
+    for(var j=0;j<a.length;j++) if(pendSig(a[j].p)===sigs[i]){ it=a[j]; break; }
+    if(!it) continue;
+    var h=await sheetHas(it.p);
+    if(h===true){ pendDrop(it.p); confirmed++; continue; }
+    a=pendAll(); it=null;
+    for(var k=0;k<a.length;k++) if(pendSig(a[k].p)===sigs[i]){ it=a[k]; break; }
+    if(!it) continue;
+    if(h===false) it.miss=(it.miss|0)+1;
+    it.has=h;
+    if(it.n>=PEND_MAX){ pendSave(a); continue; }
+    it.n++; pendSave(a);
+    var r=await sheetPost(it.p);
+    sent++;
+    if(r==='ok'){ pendDrop(it.p); confirmed++; }
+  }
+  pendFlush.last={sent:sent, confirmed:confirmed};
+  return sent;
+}
+/* 경보를 울릴 것 — 세 번 보냈는데 창구가 **없다고 답한** 것만. 창구가 대답을
+   못 했거나(null) 옛 창구라 모르는 것은 울리지 않는다. 닿은 답안에 «확인이 안
+   됐다» 고 겁주면 진짜 경보를 못 읽는다(2026-12-10 점검 — 네 번째 열람 때 뜨던 거짓 경보). */
+function pendStuck(){ return pendAll().filter(function(x){ return x.n>=PEND_MAX && x.has===false; }); }
+/* 경보 띠 — 건수가 **늘었을 때만** 세운다. 줄면 기억한 수도 같이 줄인다(안 그러면
+   21일이 지나 항목이 빠진 뒤의 진짜 경보가 묻힌다). [다시 보내기] 는 그 자리에서 보낸다. */
+function pendAlarm(){
+  var stuck=pendStuck(), seen=0;
+  try{ seen=+localStorage.getItem('exam.submit.stucktold.v1')||0; }catch(e){}
+  try{ localStorage.setItem('exam.submit.stucktold.v1', String(stuck.length)); }catch(e){}
+  var old=document.getElementById('pendAlarm');
+  if(!stuck.length){ if(old) old.remove(); return 0; }
+  if(stuck.length<=seen && !old) return stuck.length;
+  var bn=old||document.createElement('div');
+  bn.id='pendAlarm';
+  bn.style.cssText='position:sticky;top:0;z-index:60;background:#B04A2E;color:#fff;'
+    +'padding:11px 14px;border-radius:0 0 10px 10px;font-size:13.5px;line-height:1.55';
+  bn.innerHTML='<b>선생님께 아직 안 닿은 답안이 '+stuck.length+'건 있습니다.</b> '
+    +stuck.map(function(x){ return String(x.p.exam||''); }).filter(Boolean).slice(0,3).join(' · ')
+    +'<br><button type="button" id="pendRetry" style="margin-top:6px;padding:6px 12px;border:0;border-radius:8px;'
+    +'background:#fff;color:#8a2f1d;font-weight:700;cursor:pointer">다시 보내기</button> '
+    +'<span style="font-size:12.5px">그래도 안 되면 선생님께 카카오톡·문자로 <b>이름과 시험 이름</b>을 보내 주세요.</span>';
+  if(!old) document.body.insertBefore(bn, document.body.firstChild);
+  var b=document.getElementById('pendRetry');
+  if(b) b.onclick=function(){ b.disabled=true; b.textContent='보내는 중…'; pendRetryNow().then(function(){ pendAlarm(); }); };
+  return stuck.length;
+}
+/* 사람이 누른 다시 보내기 — 세 번 제한과 상관없이 한 번 더 보내고 다시 묻는다. */
+async function pendRetryNow(){
+  var a=pendAll();
+  a.forEach(function(x){ if(x.n>=PEND_MAX) x.n=PEND_MAX-1; });
+  pendSave(a);
+  return pendFlush();
+}
+/* ==PEND-SHARED-END== */
 function sheetFetch(examId,onDone){ sheetCall({action:'list',exam:examId},onDone); }
+/* ── 학생 폰의 «아직 확인 못 한 제출» — 성적표에서도 확인하고 다시 보낸다 ──────
+   (2026-12-10 점검 exam-student-1) 제출 화면(final-submit.html)이 남긴 큐를 성적표가
+   **읽지 않았다.** 그래서 학생이 제출 화면을 다시 안 열면 못 간 답안이 그 폰에만
+   남았다. 위 «PEND-SHARED» 는 제출 화면의 큐 코드를 글자 그대로 옮긴 것이다.
+
+   성적표 첫 줄(smBanner)은 제출 화면이 실어 보낸 결과(sm=1·2·3)로 시작해서,
+   여기서 «있나» 를 물은 결과로 바뀐다 — 닿았다 / 확인하는 중 / 아직 못 보냈다.
+   선생님 PC 에는 이 큐가 비어 있어 아무 일도 안 한다. */
+function smPayloadNow(){
+  if(!cur) return null;
+  var a=[]; for(var q=1;q<=cur.nQ;q++) a.push(sel[q]||0);
+  return {exam:cur.title, name:nameKey(curName()), answers:a.join('')};
+}
+function submitBannerHTML(nm){
+  var st=window.__submitState; if(!st) return '';
+  var who=nm?' · '+esc(nm):'';
+  var box='border-radius:10px;padding:10px 14px;margin:8px 0 4px;font-size:13.5px;line-height:1.55;';
+  var btn='<button type="button" onclick="smResend(this)" style="margin-top:6px;padding:5px 12px;border:0;border-radius:8px;background:#fff;color:#8a2f1d;font-weight:700;cursor:pointer">다시 보내기</button>';
+  if(st==='ok') return '<div id="smBanner" style="'+box+'background:var(--teal);color:#fff;font-weight:600">✓ 답안이 선생님께 닿았습니다'+who+'</div>';
+  if(st==='fail') return '<div id="smBanner" style="'+box+'background:#B04A2E;color:#fff"><b>아직 선생님께 못 보냈습니다'+who+'</b><br>'
+    +btn+' <span style="font-size:12.5px">계속 안 되면 선생님께 카카오톡·문자로 이름과 시험 이름을 보내 주세요. 성적표는 그대로 보셔도 됩니다.</span></div>';
+  if(st==='unknown') return '<div id="smBanner" style="'+box+'background:#FBF3DC;color:#6b5210;border:1px solid #E5C76B"><b>답안을 보냈습니다'+who+'</b> · 선생님께 닿았는지는 아직 확인하지 못했습니다. '
+    +'이 성적표를 다시 열면 한 번 더 확인합니다.<br>'+btn.replace('#fff;color:#8a2f1d','#6b5210;color:#fff')+'</div>';
+  return '<div id="smBanner" style="'+box+'background:#FBF3DC;color:#6b5210;border:1px solid #E5C76B"><b>답안을 보냈습니다'+who+'</b> · 선생님께 닿았는지 확인하는 중…</div>';
+}
+function setSm(st){
+  window.__submitState=st;
+  var el=document.getElementById('smBanner');
+  if(el) el.outerHTML=submitBannerHTML(curName());
+}
+async function smCheck(){
+  var st=window.__submitState, p=smPayloadNow();
+  if(!st||!p||smCheck._busy) return;
+  smCheck._busy=true;
+  try{
+    var it=pendFind(p);
+    if(it) PEND_SKIP[pendSig(p)]=1;              // 아래 pendFlush 가 같은 것을 또 안 보내게
+    if(st==='ok'){ pendDrop(p); return; }
+    setSm('checking');
+    var h=await sheetHas(p);
+    if(h===true){ pendDrop(p); setSm('ok'); return; }
+    it=pendFind(p);
+    if(!it){ setSm(h===false?'fail':'unknown'); return; }
+    var r=await sheetPost(it.p);
+    if(r==='ok'){ pendDrop(it.p); setSm('ok'); return; }
+    h=await sheetHas(it.p);
+    if(h===true){ pendDrop(it.p); setSm('ok'); return; }
+    setSm(h===false?'fail':'unknown');
+  }finally{ smCheck._busy=false; }
+}
+/* 성적표의 [다시 보내기] — 큐에 남은 것을 그대로, 없으면 이 성적표로 지어서 보낸다. */
+async function smResend(btn){
+  if(btn){ btn.disabled=true; btn.textContent='보내는 중…'; }
+  var p=smPayloadNow(); if(!p) return;
+  var it=pendFind(p), payload=it?it.p:null;
+  if(!payload){ try{ payload=sheetPayloadFor(cur,sel,cohortStats(cur),curName(),'',''); pendAdd(payload); }catch(e){} }
+  if(!payload){ setSm('fail'); return; }
+  var r=await sheetPost(payload);
+  if(r==='ok'){ pendDrop(payload); setSm('ok'); return; }
+  var h=await sheetHas(payload);
+  if(h===true){ pendDrop(payload); setSm('ok'); return; }
+  setSm(h===false?'fail':'unknown');
+}
+/* 화면을 열 때 한 번 — 큐가 비어 있으면(선생님 PC) 아무것도 안 부른다. */
+function pendBoot(){
+  if(pendBoot._done) return; pendBoot._done=true;
+  var go=function(){ if(pendAll().length) pendFlush().then(function(){ try{ pendAlarm(); }catch(e){} }); };
+  if(window.__submitState) smCheck().then(go, go); else go();
+}
+
 /* ── 고치기·지우기는 POST 로 (2026-12-10 점검 security-3) ───────────────────
    이름 바꾸기·지우기가 GET 이라 **주소를 누르기만 해도** 돌았다. 단톡방에 링크
    하나를 올려 두면 누른 사람의 브라우저가 한 학생의 전 회차를 지운다. 창구는
@@ -6914,7 +7184,7 @@ function scoreAuto(again){
        명단으로 가는 길이 된다. `#r=` 로 열렸을 때만 뺀다.
        (문고리도 같이 다시 걸어 뒀다 — 위 gate 주석) */
   app.innerHTML=`${window.__sharedReport?'':'<button class="back" onclick="renderList()">‹ 시험 목록</button>'}
-   ${window.__justSubmitted?`<div style="background:var(--teal);color:#fff;border-radius:10px;padding:10px 14px;margin:8px 0 4px;font-size:13.5px;font-weight:600">✓ 답안이 선생님께 제출되었습니다${nm?` · ${esc(nm)}`:''}</div>`:''}
+   ${submitBannerHTML(nm)}
    <div id="repPDF">
    <h2 class="serif" style="margin:6px 0 2px;font-size:20px">${esc(cur.title)} · 성적표</h2>
    ${window.__sharedReport?'':`<div class="toolbar teacher-next" style="justify-content:flex-end;margin:10px 0 14px"><button class="btn" onclick="nextStudent()">다음 학생 채점 ▶</button><button class="btn ghost sm" onclick="openExam('${cur.id}')">다시 채점</button></div>`}
@@ -8415,16 +8685,50 @@ function boot(){
   /* 제출 직후 표식(final-submit 이 싣는다). no-cors 라 전송을 확인할 길이
      없으니, 성적표 첫 줄의 이 한 문장이 「내 답이 선생님께 갔는가」 에 대한
      유일한 안심 장치다. 공유용으로 다시 보낸 링크에는 없다. */
-  window.__justSubmitted=/[#&]sm=1&/.test(location.hash);
+  var _smm=location.hash.match(/[#&]sm=([123])&/);
+  window.__submitState=_smm?({'1':'ok','2':'sent','3':'fail'})[_smm[1]]:null;
+  window.__justSubmitted=!!window.__submitState;
   if(m){ const ex=examById(m[1]); if(ex){ if(sm) window.__csLink={id:ex.id,raw:sm[1]}; openExam(ex.id); fShared=true; let n=0n; for(const c of m[2]) n=n*36n+BigInt(parseInt(c,36)); for(let q=1;q<=ex.nQ;q++){ const v=Number(n%5n); n=n/5n; if(v) setAns(q,v); } const ne=document.getElementById('nm'), xe=document.getElementById('exno'); if(m[4]&&ne) ne.value=decName(m[4]); if(m[3]&&xe) xe.value=m[3]; scoreAuto();
     /* 링크에 실린 인원은 링크를 지은 순간의 것이다. 지금 몇 명인지 시트에
        물어 보고, 오면 그 숫자로 다시 그린다. 화면은 먼저 띄운다 —
        창구를 기다리느라 성적표가 안 뜨면 그게 더 나쁘다. */
     loadLiveCohort(ex.id, cohortRedraw);
     return; } }
+  /* ── 성적표 링크인데 회차를 못 찾았다 (2026-12-10 점검 exam-student-2) ──────
+     예전에는 여기서 시험 목록(선생님 콘솔)으로 흘렀다. 문고리는 주소에 r= 가
+     있으면 안 걸리고, 공유 화면으로도 안 쳐서 열자마자 전체 기록(all)까지 받았다.
+     학생별 회차 목록 한 번이 미끄러졌거나 옛 링크를 열면 학부모가 그 문으로 들어왔다.
+     이제는 공유 화면으로 치고(자동 맞추기 금지), 목록을 못 받았으면 기다렸다 다시
+     두드리고, 정말 없으면 «링크를 다시 받으세요» 한 장만 그린다. */
+  if(/[#&]r=/.test(location.hash)){ fShared=true; reportMissing(m?m[1]:''); return; }
   if(location.hash==='#roster'){ renderRoster(); }
   else if(location.hash==='#qbank'||location.hash==='#admin'){ renderQbank(); }
   else { renderList(); }
+}
+var _rmTries=0;
+function reportMissing(id){
+  var app=document.getElementById('app'); if(!app) return;
+  cur=null;
+  var card=function(t,b){ app.innerHTML='<div class="note" style="margin-top:18px;border-color:#B8912E;background:#fffdf3">'
+    +'<b>'+t+'</b><div style="margin-top:6px;font-size:13.5px;line-height:1.6">'+b+'</div></div>'; window.scrollTo(0,0); };
+  if(!SF_OK && _rmTries<6){
+    card('성적표를 불러오는 중입니다','잠시만 기다려 주세요. 연결이 돌아오면 성적표가 저절로 열립니다.'
+      +'<br>오래 걸리면 새로고침해 보세요 — <b>링크는 그대로 쓰시면 됩니다.</b>');
+    _rmTries++;
+    setTimeout(function(){
+      loadStudentFinals().then(function(){
+        var _rt=retryParse(); if(_rt) STUDENT_FINALS.push(_rt);
+        if(/[#&]r=/.test(location.hash)) boot();
+      });
+    }, 1500+_rmTries*1000);
+    return;
+  }
+  if(!SF_OK){
+    card('연결이 계속 안 됩니다','잠시 뒤 새로고침해 주세요 — <b>링크는 살아 있습니다.</b>');
+    return;
+  }
+  card('이 성적표의 시험을 찾지 못했습니다','시험이 내려갔거나 링크가 잘렸을 수 있습니다. '
+    +'선생님께 성적표 링크를 다시 받아 주세요.'+(id?'<br><span class="muted" style="font-size:12px">회차 '+esc(id)+'</span>':''));
 }
 /* 해시를 바꾸지 않고 오답 개념 클리닉으로 스크롤(공유 리포트 #r= 상태 유지) */
 function scrollToClinic(){ var e=document.getElementById('clinic'); if(e){ e.scrollIntoView({behavior:'smooth',block:'start'}); } }
@@ -8501,6 +8805,8 @@ async function start(){
   }
   window.addEventListener('hashchange',boot);
   boot();
+  /* 학생 폰에 남은 «아직 확인 못 한 제출» — 성적표가 그려진 뒤에 확인한다. */
+  setTimeout(function(){ try{ pendBoot(); }catch(e){} }, 700);
   /* 화면을 먼저 그리고 나서 맞춘다. 시트를 부르는 것은 <script> 를 붙이는
      일이라 최대 12초를 기다릴 수 있는데, 그 사이 화면이 비어 있으면 안 된다.
      보이는 것이 먼저고, 맞추는 것은 뒤에서 한다. */
@@ -8521,7 +8827,9 @@ async function start(){
 const AUTO_SYNC_STALE = 10*60*1000;      // 10분
 let _autoSyncing=false;
 function autoSync(force){
-  if(fShared || !SHEET_ENDPOINT || _autoSyncing) return;
+  /* 주소에 r= 가 있으면 성적표가 그려지기 **전부터** 공유 화면이다 — 회차를 못
+     찾은 링크에서도 남의 기록을 이 폰에 받아 두지 않는다. */
+  if(fShared || /[#&]r=/.test(location.hash) || !SHEET_ENDPOINT || _autoSyncing) return;
   if(!force && (Date.now()-lastSyncAt()) < AUTO_SYNC_STALE) return;
   _autoSyncing=true;
   try{
