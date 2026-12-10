@@ -39,7 +39,8 @@ def lecture_facts(path):
     s = io.open(path, encoding='utf-8').read()
     m = re.search(r'읽는 데 약 (\d+)분', s)
     body = QUIZ.sub('', s)
-    secs = [html.unescape(t).strip() for t in re.findall(r'<span class="sec__t">([^<]*)</span>', body)]
+    secs = [html.unescape(re.sub(r'<[^>]+>', '', t)).strip()
+            for t in re.findall(r'<span class="sec__t">(.*?)</span>', body)]
     secs = [t for t in secs if t and not SKIP_SEC.search(t)]
     return {
         'min': m.group(1) if m else '',

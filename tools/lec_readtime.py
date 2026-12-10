@@ -50,8 +50,13 @@ QUIZ = re.compile(r'<!-- 확인문제:시작.*?확인문제:끝 -->', re.S)
 NAV = re.compile(r'<!-- lec-nav:start.*?lec-nav:end -->', re.S)
 
 
+# 본문의 강의 번호 링크(tools/lec_xref.py)는 글자 사이에 끼운 태그다. 태그를 빈칸으로
+# 바꾸면 «(082의» 가 «( 082 의» 가 되어 글자 수가 는다 — 링크를 걷어 글만 남긴다.
+XREF = re.compile(r'<a class="xr"[^>]*>(.*?)</a>', re.S)
+
+
 def minutes(src):
-    b = NAV.sub('', QUIZ.sub('', src))
+    b = XREF.sub(r'\1', NAV.sub('', QUIZ.sub('', src)))
     b = re.sub(r'<(script|style)[\s\S]*?</\1>', '', b)
     b = MARK.sub('', b)
     t = re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', b)))

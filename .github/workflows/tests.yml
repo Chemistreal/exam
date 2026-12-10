@@ -1006,7 +1006,7 @@ jobs:
       - name: 강의 끝 단추 줄과 목차 카드가 강의 파일과 맞는가
         if: ${{ !cancelled() }}
         timeout-minutes: 5
-        run: python3 tools/lec_nav.py --check && python3 tools/lec_index.py --check
+        run: python3 tools/lec_nav.py --check && python3 tools/lec_index.py --check && python3 tools/lec_xref.py --check
       # 성적표의 배선은 «03절» 처럼 절을 적어 두는데, 강의 절에 id 가 없으면
       # 링크는 첫 줄로만 연다(9분짜리 통 강의를 처음부터). 절마다 인쇄 번호와
       # 같은 id="sNN"(확인 문제는 id="q")이 달려 있고 겹치지 않는지 본다.

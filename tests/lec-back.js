@@ -164,6 +164,12 @@ const chk = (n, got, want) => {
   chk('강의 끝에 «성적표로 돌아가기» 가 뜬다', two.rep, reportUrl);
   chk('다음 강 링크도 from 을 싣는다', /^lec-046-[^?]+\?from=/.test(two.next), true);
   chk('목차 링크도 from 을 싣는다', /^lecture-index\.html\?from=/.test(two.toc), true);
+  /* 본문의 강의 번호(«(044)») 도 누를 수 있고, 눌러 간 강의에서도 돌아가기가 성적표다. */
+  const xr = await page.evaluate(() => {
+    const a = document.querySelector('main a.xr');
+    return a ? a.getAttribute('href') : '';
+  });
+  chk('본문의 강의 번호가 링크이고 from 을 싣는다', /^lec-\d{3}-[^?]+\?from=/.test(xr), true);
   await page.evaluate(() => document.getElementById('q').scrollIntoView());
   await page.waitForTimeout(300);
   const store = await page.evaluate(() => ({ last: localStorage.getItem('lec:last'),
