@@ -259,7 +259,7 @@ if (require.main === module) (async () => {
   const key = process.env.DEPLOY_KEY || '';
   if (key === 'dead') {
     bad.push({ name: '배포 열쇠',
-      why: 'clasp 인증 만료(invalid_grant) — .gs 를 고쳐도 앱스크립트에 안 올라간다 · AUTODEPLOY.md 의 «열쇠가 죽었을 때»' });
+      why: 'clasp 인증 만료(invalid_grant) — .gs 를 고쳐도 앱스크립트에 안 올라간다 · AUTODEPLOY.md 의 «열쇠가 만료됐을 때»' });
     console.log('  ✗ 배포 열쇠 — 만료');
   } else if (key === 'error') {
     bad.push({ name: '배포 열쇠',
