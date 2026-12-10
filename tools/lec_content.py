@@ -19,6 +19,10 @@
 
   ④ 표기가 깨지지 않았는가
      아래첨자 없이 쓴 화학식(H2O · CO2). NaCl 처럼 숫자가 없는 식은 안 센다.
+     그리고 **본문에 `<` 를 그대로 쓴 자리**. `l<n` 의 `<n` 을 브라우저는
+     알 수 없는 태그로 열고 줄 끝까지 삼킨다 — 005 의 정리 문단이
+     «허용 범위(l» 에서 끊겨 보였다(2026-12-10). 아는 태그가 아닌 `<글자` 는
+     `&lt;` 로 써야 한다.
 
 화학 내용의 **옳고 그름 전부**를 여기서 판정하지는 못한다. 개념 설명이
 맞는지는 사람이 읽어야 한다. 여기서는 **셀 수 있는 것만** 세되, 그것은
@@ -64,6 +68,25 @@ UP = str.maketrans('⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻', '0123456789+-')
 #  넷 다 화학은 멀쩡했다. 자가 인용문을 제 글로 오해한 것이다. 여기서
 #  «고치면» 검수된 문항을 기계가 손대는 일이 된다 — 하면 안 되는 일이다.
 QUIZ = re.compile(r'<!-- 확인문제:시작.*?확인문제:끝 -->', re.S)
+
+
+# 강의가 쓰는 HTML·SVG 태그. 여기 없는 `<글자` 는 본문에 날것으로 쓴 `<` 다.
+KNOWN_TAGS = set('''a abbr b body br button caption circle code col colgroup dd defs details div dl dt
+ellipse em figcaption figure footer g h1 h2 h3 h4 head header hr html i img input label li line
+lineargradient link main marker meta nav ol p path polygon polyline radialgradient rect s section
+small span stop strong sub summary sup svg table tbody td text textpath tfoot th thead title tr
+tspan u ul use'''.split())
+
+
+def raw_lt(src):
+    """본문(주석·script·style 밖)에서 아는 태그가 아닌 `<글자` 를 돌려준다."""
+    s = re.sub(r'<!--.*?-->', ' ', src, flags=re.S)
+    s = re.sub(r'<(script|style)\b[^>]*>.*?</\1>', ' ', s, flags=re.S)
+    out = []
+    for m in re.finditer(r'<(/?)([A-Za-z][A-Za-z0-9-]*)', s):
+        if m.group(2).lower() not in KNOWN_TAGS:
+            out.append(s[max(0, m.start() - 12):m.end() + 6].replace('\n', ' '))
+    return out
 
 
 def strip_tags(s):
@@ -251,6 +274,9 @@ def main():
             u = sorted(set(flat))
             bad['표기'].append(rel + ' — 아래첨자 없이: ' + ', '.join(u[:6]) +
                               ' (' + str(len(flat)) + '곳)')
+        # ④ 표기: 날것의 `<` — 브라우저가 태그로 읽어 뒤 글을 삼킨다
+        for frag in raw_lt(src):
+            bad['표기'].append(rel + ' — 날것의 < (&lt; 로): ' + frag)
 
     if write:
         with open(NOTE, 'w', encoding='utf-8') as fh:
