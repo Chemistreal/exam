@@ -55,6 +55,9 @@ td a.jump:hover{text-decoration:underline}
 .sol-part{margin:13px 0}.sol-part h4{margin:0 0 5px;color:var(--teal);font-size:13.5px;letter-spacing:.02em}
 .sol-part p{margin:5px 0;white-space:pre-wrap}
 .answer-confirm{margin:14px 0 0;padding-top:9px;border-top:1px dashed var(--line);color:var(--teal)}
+.qimg{margin:2px 0 10px}.qimg summary{cursor:pointer;color:var(--teal);font-size:13px;font-weight:700}
+.qimg img{display:block;max-width:100%;height:auto;margin-top:8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+@media print{.qimg{display:none}}
 </style><style id="ct-theme" data-v="4" data-fam="sol" data-seal="1">/* 이 조각은 tools/theme.py 가 넣습니다. 손으로 고치지 마세요 —
    다음 실행에서 덮어써집니다. 색을 바꾸려면 그 파일을 고치세요. */
 :root{--ink:#23201b;--ink-2:#5a564d;--muted:#6f6a5e;--line:#E8E4DA;--line-2:#D8D2C4;--paper:#fff;--cream:#FBFAF6;--bg:#FBFAF6;--sunk:#F4F1E9;--teal:#0E5A4C;--teal-d:#3A7A6B;--wash:#EDF4F1;--brass:#B08D57;--gold:#B08D57;/* 놋쇠는 두 가지 일을 한다. 밑선·테두리(그림, 3:1)는 밝은 쪽이 예쁘고,      흰 글씨를 얹는 바탕이나 글자색으로 쓰면 3.09:1 로 못 읽는다.      그래서 **글자용 놋쇠**를 따로 둔다. 흰 종이만 보고 4.95:1 로 맞춰      두었더니 가라앉은 바탕(--sunk #F4F1E9) 위에서 4.38:1 이라 모자랐다.      가장 어두운 바탕에서도 넘도록 조금 더 어둡게 잡는다 —      흰 5.26 · 크림 5.03 · 가라앉은 4.66. */   --brass-ink:#856738;--ms:#B8562F;--ok:#2F7A4F;--ok-bg:#eef5f2;--serif:"Hahmlet","Nanum Myeongjo",serif;--mono:ui-monospace,Menlo,monospace}
@@ -72,7 +75,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 <header><div class="logo">CHEMISTREAL · FINAL 해설지</div>
 <h1>JMChC 모의고사 9회</h1>
 <div class="sub">문항별 정답 · 영역 · 개념 · 사고과정 해설 · 60문항</div>
-<div class="sub" style="margin-top:6px">문제 지문은 문제지(PDF)에 있습니다 — 성적표 화면에서 함께 내려받을 수 있습니다.</div><a class="back" href="final.html">‹ 파이널로</a></header>
+<div class="sub" style="margin-top:6px">문항마다 <b>문제 보기</b> 를 누르면 그 문제 그림이 펼쳐집니다. 문제지(PDF)는 성적표 화면에서 함께 내려받을 수 있습니다.</div><a class="back" href="final.html">‹ 파이널로</a></header>
 <nav class="source-assets" aria-label="시험 자료 직접 다운로드"><a href="jmchc-9-problem.pdf" download>공식 문제 PDF ↓</a><a href="jmchc-9-answer.pdf" download>공식 정답 PDF ↓</a></nav>
 <main><h3>정답 · 영역 · 개념</h3><table><thead><tr><th scope="col">문항</th><th scope="col">정답</th><th scope="col">영역</th><th scope="col">개념(유형)</th></tr></thead><tbody>
 <tr><td><a class="jump" href="#q1">1</a></td><td>③</td><td>총괄성</td><td>어는점내림</td></tr>
@@ -137,7 +140,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 <tr><td><a class="jump" href="#q60">60</a></td><td>전원정답</td><td>평형농도</td><td>ICE식</td></tr>
 </tbody></table>
 <h3>문항별 사고과정</h3>
-<div class="q" id="q1"><div class="qh"><span class="qno">문제 1</span><span class="area">어는점내림</span><span class="ans">정답 ③</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q1"><div class="qh"><span class="qno">문제 1</span><span class="area">어는점내림</span><span class="ans">정답 ③</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/1.png" alt="1번 문항"></details><div class="sol"><h4>사고과정</h4>
 <p class="step">어는점 ∝ EG 몰랄농도(EG몰/물kg).</p>
 <p class="step">A(부피비): (1.11/62)×1000 ≈ 17.9m.</p>
 <p class="step">B(질량비): 1000/62 ≈ 16.1m.</p>
@@ -146,16 +149,16 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 <p class="step">→ <b>③</b></p>
 <div class="tip">어는점 내림은 용질 몰랄농도에 비례. 몰비 1:1이면 가벼운 물이 적어 EG 농도가 가장 높다(어는점 최저).</div></div>
 </div>
-<div class="q" id="q2"><div class="qh"><span class="qno">문제 2</span><span class="area">어는점내림</span><span class="ans">정답 ②</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q2"><div class="qh"><span class="qno">문제 2</span><span class="area">어는점내림</span><span class="ans">정답 ②</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/2.png" alt="2번 문항"></details><div class="sol"><h4>사고과정</h4>
     <p class="step">몰랄 = (1.0/233)/0.025 = 0.172m. <span class="eq">i = ΔT<sub>f</sub>/(K<sub>f</sub>·m) = 0.62/(1.86×0.172) ≈ 2</span>. → <b>②</b></p>
     <div class="tip">i=2면 [Co(NH<sub>3</sub>)<sub>4</sub>Cl<sub>2</sub>]Cl 구조(착이온 + Cl<sup>−</sup> 1개). 배위권 안 Cl 2개는 해리되지 않는다(착화학의 핵심).</div></div>
 </div>
-<div class="q" id="q3"><div class="qh"><span class="qno">문제 3</span><span class="area">삼투압</span><span class="ans">정답 ④</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q3"><div class="qh"><span class="qno">문제 3</span><span class="area">삼투압</span><span class="ans">정답 ④</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/3.png" alt="3번 문항"></details><div class="sol"><h4>사고과정</h4>
     <p class="step">①②③은 옳다(평형·반투막 압력·농도 균일화 경향).</p>
     <p class="step"><span class="x">④</span> 삼투에서 이동하는 건 <b>용매(물)</b>이고, 묽은 쪽→진한 쪽으로 간다. 용질은 반투막을 못 지난다. → <b>④</b></p>
     <div class="tip">삼투 = 용매가 반투막을 통과해 농도를 맞추려는 현상. 용질은 막힌다. "용질이 이동"은 항상 함정.</div></div>
 </div>
-<div class="q" id="q4"><div class="qh"><span class="qno">문제 4</span><span class="area">어는점내림</span><span class="ans">정답 ④</span></div><div class="sol"><p class="step">주어진 것: 용매는 비극성인 벤젠(C<sub>6</sub>H<sub>6</sub>)이고 세 용질은 모두 0.2 m 이다.</p>
+<div class="q" id="q4"><div class="qh"><span class="qno">문제 4</span><span class="area">어는점내림</span><span class="ans">정답 ④</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/4.png" alt="4번 문항"></details><div class="sol"><p class="step">주어진 것: 용매는 비극성인 벤젠(C<sub>6</sub>H<sub>6</sub>)이고 세 용질은 모두 0.2 m 이다.</p>
 <p class="step">문제는 세 화합물이 벤젠에 녹는다고 가정하라는 조건을 달아 두었다.</p>
 <p class="step">쓰는 법칙: 어는점 내림은 ΔTf = i·Kf·m 이고, 어는점이 가장 낮은 용액은 ΔTf 가 가장 큰 용액이다.</p>
 <p class="step">여기서 반트호프 인자 i 는 용질 1몰이 그 용매 안에서 실제로 내놓는 입자 수다.</p>
@@ -167,13 +170,13 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 <p class="step">결론: 어는점 내림이 같으므로 어는점도 셋이 같다.</p>
 <p class="step">→ <b>④</b></p></div>
 </div>
-<div class="q" id="q5"><div class="qh"><span class="qno">문제 5</span><span class="area">삼투압</span><span class="ans">정답 ④</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q5"><div class="qh"><span class="qno">문제 5</span><span class="area">삼투압</span><span class="ans">정답 ④</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/5.png" alt="5번 문항"></details><div class="sol"><h4>사고과정</h4>
 <p class="step">(i) 물만 통과 → 삼투로 물이 b(묽음)→a(진함) → a↑ b↓.</p>
 <p class="step">(ii) 둘 다 통과 → 농도·수위 모두 균일화 → a·b 같음.</p>
 <p class="step">→ <b>④</b></p>
 <div class="tip">반투막(물만)이면 삼투로 한쪽이 올라가고, 완전 투과막이면 그냥 섞여 평평해진다.</div></div>
 </div>
-<div class="q" id="q6"><div class="qh"><span class="qno">문제 6</span><span class="area">역삼투</span><span class="ans">정답 ④</span></div><div class="sol"><p class="step">주어진 것: 바닷물을 5 M NaCl 수용액으로 가정한다.</p>
+<div class="q" id="q6"><div class="qh"><span class="qno">문제 6</span><span class="area">역삼투</span><span class="ans">정답 ④</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/6.png" alt="6번 문항"></details><div class="sol"><p class="step">주어진 것: 바닷물을 5 M NaCl 수용액으로 가정한다.</p>
 <p class="step">문제에 온도가 적혀 있지 않으므로 상온 25 °C(298 K)로 잡는다.</p>
 <p class="step">쓰는 법칙: 역삼투는 자연 삼투압보다 큰 압력을 바닷물 쪽에서 걸어 물을 거꾸로 짜내는 방식이다.</p>
 <p class="step">따라서 필요한 압력은 이 용액의 삼투압 π = iMRT 보다 커야 한다.</p>
@@ -185,17 +188,17 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 <p class="step">온도를 0 °C(273 K)로 잡아도 10 × 0.0821 × 273 = 224 기압이라 결론은 달라지지 않는다.</p>
 <p class="step">→ <b>④</b></p></div>
 </div>
-<div class="q" id="q7"><div class="qh"><span class="qno">문제 7</span><span class="area">어는점내림</span><span class="ans">정답 ③</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q7"><div class="qh"><span class="qno">문제 7</span><span class="area">어는점내림</span><span class="ans">정답 ③</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/7.png" alt="7번 문항"></details><div class="sol"><h4>사고과정</h4>
     <p class="step">설탕(i=1) vs NaCl(i=2). ①(어는점 내림 있음)·②(설탕 끓는점이 NaCl보다 낮음)·④(증기압 내림)는 옳다.</p>
     <p class="step"><span class="x">③</span> 설탕은 i가 작아 어는점 내림이 <b>작다</b> → 어는점이 NaCl보다 <b>높다</b>("낮다"는 거짓). → <b>③</b></p>
     <div class="tip">총괄성은 입자 수(i×m)에 비례. NaCl(i=2)이 설탕(i=1)보다 어는점을 더 많이 내린다(설탕 어는점이 더 높음).</div></div>
 </div>
-<div class="q" id="q8"><div class="qh"><span class="qno">문제 8</span><span class="area">삼투압</span><span class="ans">정답 ③</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q8"><div class="qh"><span class="qno">문제 8</span><span class="area">삼투압</span><span class="ans">정답 ③</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/8.png" alt="8번 문항"></details><div class="sol"><h4>사고과정</h4>
     <p class="step">M = (질량·R·T)/(π·V), π ∝ h이라 <b>M ∝ (질량×T)/(h×V)</b>.</p>
     <p class="step">M↑: <span class="k">가</span>(h↓)·<span class="k">나</span>(T↑)·<span class="k">다</span>(질량↑). <span class="x">라</span>(V↑)는 M을 <b>줄인다</b>. → <b>③</b></p>
     <div class="tip">분자량 공식의 분자·분모를 보고 각 변수가 M을 키우는지 줄이는지 판단. 부피(라)는 분모라 크게 측정하면 M이 작아진다.</div></div>
 </div>
-<div class="q" id="q9"><div class="qh"><span class="qno">문제 9</span><span class="area">분자량</span><span class="ans">정답 ②</span></div><div class="sol"><p class="step">주어진 것: 단백질 20.0 g, 수용액 부피 1.00 L, 온도 25 °C(298 K), 삼투압 0.021 기압이다.</p>
+<div class="q" id="q9"><div class="qh"><span class="qno">문제 9</span><span class="area">분자량</span><span class="ans">정답 ②</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/9.png" alt="9번 문항"></details><div class="sol"><p class="step">주어진 것: 단백질 20.0 g, 수용액 부피 1.00 L, 온도 25 °C(298 K), 삼투압 0.021 기압이다.</p>
 <p class="step">쓰는 법칙: π = (n/V)RT 에 n = m/M 을 넣으면 M = mRT/(πV)</p>
 <p class="step">다. 단백질은 이온으로 해리되지 않으므로 i = 1 이다.</p>
 <p class="step">1단계: RT = 0.0821 × 298 = 24.47 L·atm/mol 이다.</p>
@@ -205,19 +208,19 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 <p class="step">결론: 보기 중 이 값에 해당하는 것은 23,000 g/mol 이다.</p>
 <p class="step">→ <b>②</b></p></div>
 </div>
-<div class="q" id="q10"><div class="qh"><span class="qno">문제 10</span><span class="area">흡열반응</span><span class="ans">정답 ④</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q10"><div class="qh"><span class="qno">문제 10</span><span class="area">흡열반응</span><span class="ans">정답 ④</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/10.png" alt="10번 문항"></details><div class="sol"><h4>사고과정</h4>
 <p class="step">①(연소)·②(응축)·③(응고)는 모두 발열.</p>
 <p class="step">승화(고체→기체)는 결합을 끊어 에너지를 흡수 → 흡열.</p>
 <p class="step">→ <b>④</b></p>
 <div class="tip">상태가 흩어지는 방향(융해·기화·승화)은 흡열, 모이는 방향(응고·액화·응결)은 발열. 연소도 발열.</div></div>
 </div>
-<div class="q" id="q11"><div class="qh"><span class="qno">문제 11</span><span class="area">온실기체</span><span class="ans">정답 ①</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q11"><div class="qh"><span class="qno">문제 11</span><span class="area">온실기체</span><span class="ans">정답 ①</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/11.png" alt="11번 문항"></details><div class="sol"><h4>사고과정</h4>
 <p class="step">온실기체는 적외선을 흡수해야 하고, 그러려면 진동 중 쌍극자 모멘트 변화가 있어야 한다.</p>
 <p class="step">H2는 등핵 이원자라 쌍극자가 없어 적외선을 흡수하지 못한다.</p>
 <p class="step">→ <b>①</b></p>
 <div class="tip">CO·H2O·CH4는 적외선 활성. 등핵 이원자(H2·N2·O2)는 쌍극자 변화가 없어 온실기체가 아니다.</div></div>
 </div>
-<div class="q" id="q12"><div class="qh"><span class="qno">문제 12</span><span class="area">반응열</span><span class="ans">정답 ③</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q12"><div class="qh"><span class="qno">문제 12</span><span class="area">반응열</span><span class="ans">정답 ③</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/12.png" alt="12번 문항"></details><div class="sol"><h4>사고과정</h4>
 <p class="step">HCl 0.172몰, Ba(OH)2 0.0862몰 → 정확히 2:1 양론비.</p>
 <p class="step">반응 단위 = 0.0862.</p>
 <p class="step">Q = 0.0862×112.4kJ = 9690J.</p>
@@ -225,7 +228,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 <p class="step">→ <b>③</b></p>
 <div class="tip">발열 반응이라 온도 상승. ΔH는 반응식 기준(2H2O당 112.4kJ)이라 Ba(OH)2 몰수로 곱한다.</div></div>
 </div>
-<div class="q" id="q13"><div class="qh"><span class="qno">문제 13</span><span class="area">Q=CmT</span><span class="ans">정답 ④</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q13"><div class="qh"><span class="qno">문제 13</span><span class="area">Q=CmT</span><span class="ans">정답 ④</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/13.png" alt="13번 문항"></details><div class="sol"><h4>사고과정</h4>
 <p class="step">NaOH 4g = 0.1몰.</p>
 <p class="step">용해: 100×4.2×3 = 1260J → 12600J/mol.</p>
 <p class="step">용해+중화: 100×4.2×5 = 2100J → 21000J/mol.</p>
@@ -233,89 +236,89 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 <p class="step">→ <b>④</b></p>
 <div class="tip">고체 NaOH는 녹으면서도 열을 낸다. 중화열만 뽑으려면 (용해+중화) 실험에서 (용해) 실험을 빼야 한다. 발열이라 음수.</div></div>
 </div>
-<div class="q" id="q14"><div class="qh"><span class="qno">문제 14</span><span class="area">발열량</span><span class="ans">정답 ④</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q14"><div class="qh"><span class="qno">문제 14</span><span class="area">발열량</span><span class="ans">정답 ④</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/14.png" alt="14번 문항"></details><div class="sol"><h4>사고과정</h4>
     <p class="step">a(CH<sub>4</sub> 55.6 &gt; CH<sub>3</sub>OH 22.7)·c(에탄올 29.7 &gt; 메탄올 22.7 kJ/g)는 옳다.</p>
     <p class="step"><span class="x">b</span> H<sub>2</sub>는 143 kJ/g로 CH<sub>4</sub>보다 <b>높다</b>("CH<sub>4</sub>&gt;H<sub>2</sub>"는 거짓). <span class="x">d</span> 동면 동물·낙타는 <b>지방</b>(에너지 밀도 최고)을 비축한다. → <b>④</b></p>
     <div class="tip">g당 발열량은 수소 &gt; 지방 &gt; 탄수화물 순. 낙타 혹·곰의 비축 에너지는 탄수화물이 아니라 지방이다.</div></div>
 </div>
-<div class="q" id="q15"><div class="qh"><span class="qno">문제 15</span><span class="area">양적관계</span><span class="ans">정답 ②</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q15"><div class="qh"><span class="qno">문제 15</span><span class="area">양적관계</span><span class="ans">정답 ②</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/15.png" alt="15번 문항"></details><div class="sol"><h4>사고과정</h4>
     <p class="step">1kg Al = 1000/27 ≈ 37몰. 반응 1번에 Al 2몰 → 37/2 ≈ 18.5 반응단위. <span class="eq">에너지 = 18.5×1676 ≈ 31,000 ≈ 3×10⁴ kJ</span>. → <b>②</b></p>
     <div class="tip">반응식 계수(2Al)에 주의. 알루미늄 제련이 막대한 에너지를 쓰는 이유(재활용이 중요한 까닭).</div></div>
 </div>
-<div class="q" id="q16"><div class="qh"><span class="qno">문제 16</span><span class="area">엔탈피</span><span class="ans">정답 ②</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q16"><div class="qh"><span class="qno">문제 16</span><span class="area">엔탈피</span><span class="ans">정답 ②</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/16.png" alt="16번 문항"></details><div class="sol"><h4>사고과정</h4>
 <p class="step">원소(N2+O2)를 0 기준: 2NO2 = +68(최고), 원소 = 0(중간), N2O4 = −20(최저).</p>
 <p class="step">A = NO2, B = N2+O2, C = N2O4(l).</p>
 <p class="step">→ <b>②</b></p>
 <div class="tip">생성열이 양수면 원소보다 높고, 음수면 낮다. NO2(+)는 위, N2O4(−)는 아래, 원소는 가운데.</div></div>
 </div>
-<div class="q" id="q17"><div class="qh"><span class="qno">문제 17</span><span class="area">표준생성열</span><span class="ans">정답 ①</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q17"><div class="qh"><span class="qno">문제 17</span><span class="area">표준생성열</span><span class="ans">정답 ①</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/17.png" alt="17번 문항"></details><div class="sol"><h4>사고과정</h4>
 <p class="step">이온화 에너지 = 기체 원자에서 전자 떼기 → 라(B→B++e−).</p>
 <p class="step">표준생성열 = 원소에서 화합물 1몰 생성 → 마(원소→NOF).</p>
 <p class="step">→ <b>①</b></p>
 <div class="tip">다=전자친화도, 나=승화열, 바=연소열. 정의(어느 출발물→어느 생성물)로 종류를 구분한다.</div></div>
 </div>
-<div class="q" id="q18"><div class="qh"><span class="qno">문제 18</span><span class="area">헤스법칙</span><span class="ans">정답 ④</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q18"><div class="qh"><span class="qno">문제 18</span><span class="area">헤스법칙</span><span class="ans">정답 ④</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/18.png" alt="18번 문항"></details><div class="sol"><h4>사고과정</h4>
     <p class="step">계수 조합 (1)×ΔH<sub>1</sub> + (−1)×ΔH<sub>2</sub> + (−6)×ΔH<sub>3</sub> + (10)×ΔH<sub>4</sub>:</p>
     <p class="step"><span class="eq">−1230 + 2970 + 480 − 2900 = −680 kJ</span>. → <b>④</b></p>
     <div class="tip">헤스 법칙: 목표식의 각 물질이 맞도록 주어진 식을 정수배·역방향으로 더한다. PCl<sub>3</sub>가 중간체로 상쇄되도록 계수를 잡는다.</div></div>
 </div>
-<div class="q" id="q19"><div class="qh"><span class="qno">문제 19</span><span class="area">결합에너지</span><span class="ans">정답 ①</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q19"><div class="qh"><span class="qno">문제 19</span><span class="area">결합에너지</span><span class="ans">정답 ①</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/19.png" alt="19번 문항"></details><div class="sol"><h4>사고과정</h4>
     <p class="step">½N<sub>2</sub>+½O<sub>2</sub>→NO, ΔH = (끊은 결합)−(생긴 결합): <span class="eq">90 = [½(941)+½(499)] − D(NO) = 720 − D(NO)</span>.</p>
     <p class="step">D(NO) = 720 − 90 = <b>630 kJ/mol</b>. → <b>①</b></p>
     <div class="tip">ΔH = Σ(반응물 결합) − Σ(생성물 결합). N≡N·O=O 반쪽씩 끊고 N=O 하나 만든다.</div></div>
 </div>
-<div class="q" id="q20"><div class="qh"><span class="qno">문제 20</span><span class="area">결합에너지</span><span class="ans">정답 ③</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q20"><div class="qh"><span class="qno">문제 20</span><span class="area">결합에너지</span><span class="ans">정답 ③</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/20.png" alt="20번 문항"></details><div class="sol"><h4>사고과정</h4>
     <p class="step"><span class="eq">E = hc/λ × N<sub>A</sub> = (6.6×10⁻³⁴×3×10⁸/239×10⁻⁹) × 6.0×10²³ ≈ 8.3×10⁻¹⁹ × 6.0×10²³ ≈ 5.0×10⁵ J/mol = 500 kJ/mol</span>. → <b>③</b></p>
     <div class="tip">광자 1개 에너지 E=hc/λ에 아보가드로 수를 곱해 1몰 에너지로. 파장이 짧을수록 광자 에너지가 크다.</div></div>
 </div>
-<div class="q" id="q21"><div class="qh"><span class="qno">문제 21</span><span class="area">연소엔탈피</span><span class="ans">정답 ①</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q21"><div class="qh"><span class="qno">문제 21</span><span class="area">연소엔탈피</span><span class="ans">정답 ①</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/21.png" alt="21번 문항"></details><div class="sol"><h4>사고과정</h4>
     <p class="step">연소열 이용: ΔH = Σ연소열(반응물) − Σ연소열(생성물) = <span class="eq">[−3268 + 3(−286)] − (−3754) = −4126 + 3754 = −372 ≈ −400</span>. → <b>①</b></p>
     <div class="tip">연소열로 반응열 구하기: 반응물 연소열 합에서 생성물 연소열 합을 뺀다(생성열과 부호 방향이 반대인 점 주의).</div></div>
 </div>
-<div class="q" id="q22"><div class="qh"><span class="qno">문제 22</span><span class="area">연소엔탈피</span><span class="ans">정답 ①</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q22"><div class="qh"><span class="qno">문제 22</span><span class="area">연소엔탈피</span><span class="ans">정답 ①</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/22.png" alt="22번 문항"></details><div class="sol"><h4>사고과정</h4>
 <p class="step">열량당 CO2 = (CO2 몰수)/(연소열): C(s) 1/396 = 0.00253, CH4 1/896, C8H18 8/5472, C7H8 7/3864.</p>
 <p class="step">C(s)가 0.00253으로 최대.</p>
 <p class="step">→ <b>①</b></p>
 <div class="tip">석탄(탄소)은 수소가 없어 물 생성으로 얻는 에너지가 없다 → 같은 열량당 CO2가 가장 많다(가장 더러운 연료).</div></div>
 </div>
-<div class="q" id="q23"><div class="qh"><span class="qno">문제 23</span><span class="area">생성엔탈피</span><span class="ans">정답 ④</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q23"><div class="qh"><span class="qno">문제 23</span><span class="area">생성엔탈피</span><span class="ans">정답 ④</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/23.png" alt="23번 문항"></details><div class="sol"><h4>사고과정</h4>
     <p class="step">ΔH<sub>f</sub> = (Ge 승화 + 2×F<sub>2</sub> 결합 끊기) − (4×Ge−F 결합 만들기):</p>
     <p class="step"><span class="eq">[375 + 2×158] − [4×465] = 691 − 1860 = −1169 kJ/mol</span>. → <b>④</b></p>
     <div class="tip">생성 경로: 고체 Ge 승화 → F<sub>2</sub> 2개 분해 → Ge−F 4개 형성. 결합 형성(방출)이 더 커서 발열(음수).</div></div>
 </div>
-<div class="q" id="q24"><div class="qh"><span class="qno">문제 24</span><span class="area">에탄올의연소</span><span class="ans">정답 ④</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q24"><div class="qh"><span class="qno">문제 24</span><span class="area">에탄올의연소</span><span class="ans">정답 ④</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/24.png" alt="24번 문항"></details><div class="sol"><h4>사고과정</h4>
 <p class="step">가(연소=발열)·나(H2O가 기체냐 액체냐에 따라 기화열만큼 엔탈피 다름)·라(0°C·1기압에서 물은 액체, 기체 몰수 3O2→2CO2로 감소)는 옳다.</p>
 <p class="step">다는 틀렸다: 에탄올의 H도 물의 H도 산화수가 +1이라 수소는 산화되지 않고, 산화되는 것은 탄소다(−3, −1 → +4).</p>
 <p class="step">따라서 가·나·라</p>
 <p class="step">→ <b>④</b></p>
 <div class="tip">산화·환원은 산화수 변화로 판단한다. '산소와 결합하면 산화'라는 옛 정의로 다를 옳다고 보면 ③으로 빠진다. 0°C에선 H2O가 기체가 아니라 기체 부피 비교는 O2 vs CO2만.</div></div>
 </div>
-<div class="q" id="q25"><div class="qh"><span class="qno">문제 25</span><span class="area">반응엔탈피</span><span class="ans">정답 ①</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q25"><div class="qh"><span class="qno">문제 25</span><span class="area">반응엔탈피</span><span class="ans">정답 ①</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/25.png" alt="25번 문항"></details><div class="sol"><h4>사고과정</h4>
     <p class="step">끊기(반응물): 4×400(C−H) + 2×500(O=O) = 2600. 만들기(생성물): 2×700(C=O) + 4×450(O−H) = 3200.</p>
     <p class="step">ΔH = 끊기 − 만들기 = <span class="eq">2600 − 3200 = −600 kJ/mol</span>. → <b>①</b></p>
     <div class="tip">ΔH = Σ(끊는 결합) − Σ(만드는 결합). 끊기는 흡열(+), 만들기는 발열(−). 결합 개수를 정확히 세는 게 핵심.</div></div>
 </div>
-<div class="q" id="q26"><div class="qh"><span class="qno">문제 26</span><span class="area">반응엔탈피</span><span class="ans">정답 ①</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q26"><div class="qh"><span class="qno">문제 26</span><span class="area">반응엔탈피</span><span class="ans">정답 ①</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/26.png" alt="26번 문항"></details><div class="sol"><h4>사고과정</h4>
 <p class="step">끊기: H−H 436 + C≡C 812 + 2×C−H 828 = 2076.</p>
 <p class="step">만들기: C=C 620 + 4×C−H 1656 = 2276.</p>
 <p class="step">ΔH = 2076 − 2276 = −200 kJ.</p>
 <p class="step">→ <b>①</b></p>
 <div class="tip">아세틸렌(삼중결합)에 H2를 첨가해 에틸렌(이중결합)으로. 삼중→이중 + C−H 2개 추가 형성을 추적한다.</div></div>
 </div>
-<div class="q" id="q27"><div class="qh"><span class="qno">문제 27</span><span class="area">결합에너지</span><span class="ans">정답 ②</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q27"><div class="qh"><span class="qno">문제 27</span><span class="area">결합에너지</span><span class="ans">정답 ②</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/27.png" alt="27번 문항"></details><div class="sol"><h4>사고과정</h4>
 <p class="step">반응물(C3H8+5O2): 2×356 + 8×416 + 5×498 = 6530.</p>
 <p class="step">생성물(3CO2+4H2O): 6×803 + 8×467 = 8554.</p>
 <p class="step">차이 = 8554 − 6530 = 2024 kJ.</p>
 <p class="step">→ <b>②</b></p>
 <div class="tip">6530(반응물 합)·8554(생성물 합)는 함정 보기. 문제가 "차이"를 물으니 빼야 한다. 이 차이가 곧 |ΔH|.</div></div>
 </div>
-<div class="q" id="q28"><div class="qh"><span class="qno">문제 28</span><span class="area">연소엔탈피</span><span class="ans">정답 ③</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q28"><div class="qh"><span class="qno">문제 28</span><span class="area">연소엔탈피</span><span class="ans">정답 ③</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/28.png" alt="28번 문항"></details><div class="sol"><h4>사고과정</h4>
 <p class="step">분자식: C2H6(O 0) → C2H5OH·CH3CHO(O 1) → CH3CO2H(O 2).</p>
 <p class="step">이미 가장 많이 산화된 아세트산이 더 탈 여지가 적어 연소열 최소.</p>
 <p class="step">→ <b>③</b></p>
 <div class="tip">분자에 산소가 많을수록(이미 산화됨) 연소로 방출할 에너지가 적다. 가장 환원된 C2H6이 연소열 최대.</div></div>
 </div>
-<div class="q" id="q29"><div class="qh"><span class="qno">문제 29</span><span class="area">클라우지우스-클라페롱식</span><span class="ans">정답 ①</span></div><div class="sol"><p class="step">주어진 것: 두 물질 I, II 의 ln(증기압)을 1/T 에 대해 그린 직선 두 개다.</p>
+<div class="q" id="q29"><div class="qh"><span class="qno">문제 29</span><span class="area">클라우지우스-클라페롱식</span><span class="ans">정답 ①</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/29.png" alt="29번 문항"></details><div class="sol"><p class="step">주어진 것: 두 물질 I, II 의 ln(증기압)을 1/T 에 대해 그린 직선 두 개다.</p>
 <p class="step">그림에서 두 직선은 모두 오른쪽으로 내려가고, I 의 직선이 II 보다 훨씬 가파르다.</p>
 <p class="step">쓰는 법칙: 클라우지우스-클라페롱 식은 ln P = −(ΔHvap/R)(1/T) + 상수</p>
 <p class="step">다. 세로축이 ln P, 가로축이 1/T 이므로 이 그래프에서 직선의 기울기는 −ΔHvap/R 이다.</p>
@@ -325,66 +328,66 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 <p class="step">결론: I 이 II 보다 가파르므로 ΔHvap(I) &gt; ΔHvap(II) 다.</p>
 <p class="step">→ <b>①</b></p></div>
 </div>
-<div class="q" id="q30"><div class="qh"><span class="qno">문제 30</span><span class="area">엔트로피</span><span class="ans">정답 ②</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q30"><div class="qh"><span class="qno">문제 30</span><span class="area">엔트로피</span><span class="ans">정답 ②</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/30.png" alt="30번 문항"></details><div class="sol"><h4>사고과정</h4>
 <p class="step">엔탈피·내부에너지·Gibbs 에너지는 변화량(Δ)만 측정 가능.</p>
 <p class="step">엔트로피만 열역학 제3법칙(0K 완전결정 S=0)으로 절대값이 정의된다.</p>
 <p class="step">→ <b>②</b></p>
 <div class="tip">제3법칙이 엔트로피의 절대 영점을 준다. 그래서 표준 엔트로피 S°는 절대값이지만, 엔탈피·자유에너지는 생성값(상대값)만 표로 준다.</div></div>
 </div>
-<div class="q" id="q31"><div class="qh"><span class="qno">문제 31</span><span class="area">엔트로피</span><span class="ans">정답 ④</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q31"><div class="qh"><span class="qno">문제 31</span><span class="area">엔트로피</span><span class="ans">정답 ④</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/31.png" alt="31번 문항"></details><div class="sol"><h4>사고과정</h4>
 <p class="step">①(융해)·②(흩어짐)·③(퍼짐)는 모두 무질서↑(엔트로피↑).</p>
 <p class="step">④ 흩어진 원료에서 정교한 컴퓨터를 만드는 건 질서 생성 → 엔트로피 감소.</p>
 <p class="step">→ <b>④</b></p>
 <div class="tip">엔트로피는 무질서도. 흩어지고 섞이고 녹으면 증가, 모이고 조립되고 질서가 생기면 감소한다.</div></div>
 </div>
-<div class="q" id="q32"><div class="qh"><span class="qno">문제 32</span><span class="area">기체</span><span class="ans">정답 ④</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q32"><div class="qh"><span class="qno">문제 32</span><span class="area">기체</span><span class="ans">정답 ④</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/32.png" alt="32번 문항"></details><div class="sol"><h4>사고과정</h4>
 <p class="step">①(기체 1→0)·②(4→2)·③(2→0)는 모두 기체 몰수 감소(ΔS&lt;0).</p>
 <p class="step">④ 기체 1→2 증가 + 고체 I2→기체 HI → 엔트로피 증가 최대.</p>
 <p class="step">→ <b>④</b></p>
 <div class="tip">기체 몰수 변화가 엔트로피를 좌우. 고체·액체가 기체로 바뀌면 증가가 더 크다. ④만 기체가 늘어난다.</div></div>
 </div>
-<div class="q" id="q33"><div class="qh"><span class="qno">문제 33</span><span class="area">층분리</span><span class="ans">정답 ④</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q33"><div class="qh"><span class="qno">문제 33</span><span class="area">층분리</span><span class="ans">정답 ④</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/33.png" alt="33번 문항"></details><div class="sol"><h4>사고과정</h4>
 <p class="step">층 분리 = 섞인 상태→두 층(질서↑) → ΔS&lt;0.</p>
 <p class="step">물끼리 수소결합을 재형성하며 에너지 방출 → ΔH&lt;0.</p>
 <p class="step">ΔS&lt;0인데 자발적이려면 ΔH&lt;0(발열)이어야 한다(ΔG&lt;0).</p>
 <p class="step">→ <b>④</b></p>
 <div class="tip">엔트로피가 줄어드는 자발 과정은 반드시 발열이어야 한다(ΔG=ΔH−TΔS&lt;0). 물·기름이 분리되는 건 물의 수소결합 때문.</div></div>
 </div>
-<div class="q" id="q34"><div class="qh"><span class="qno">문제 34</span><span class="area">부호</span><span class="ans">정답 ①</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q34"><div class="qh"><span class="qno">문제 34</span><span class="area">부호</span><span class="ans">정답 ①</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/34.png" alt="34번 문항"></details><div class="sol"><h4>사고과정</h4>
 <p class="step">융해(고체→액체): 열 흡수 → ΔH&gt;0(흡열).</p>
 <p class="step">액체가 고체보다 무질서 → ΔS&gt;0.</p>
 <p class="step">→ <b>①</b></p>
 <div class="tip">25°C에선 TΔS&gt;ΔH이라 ΔG&lt;0(자발적으로 녹음). 흡열인데도 일어나는 건 엔트로피 증가 덕분.</div></div>
 </div>
-<div class="q" id="q35"><div class="qh"><span class="qno">문제 35</span><span class="area">부호</span><span class="ans">정답 ③</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q35"><div class="qh"><span class="qno">문제 35</span><span class="area">부호</span><span class="ans">정답 ③</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/35.png" alt="35번 문항"></details><div class="sol"><h4>사고과정</h4>
 <p class="step">염기쌍 수소결합을 끊음 → ΔH&gt;0(흡열).</p>
 <p class="step">단일 가닥은 이중 나선보다 무질서 → ΔS&gt;0.</p>
 <p class="step">→ <b>③</b></p>
 <div class="tip">변성은 결합을 끊으며 구조가 풀리는 과정이라 흡열·엔트로피 증가. 고온에서 TΔS가 커져 자발적으로 풀린다.</div></div>
 </div>
-<div class="q" id="q36"><div class="qh"><span class="qno">문제 36</span><span class="area">부호</span><span class="ans">정답 ④</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q36"><div class="qh"><span class="qno">문제 36</span><span class="area">부호</span><span class="ans">정답 ④</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/36.png" alt="36번 문항"></details><div class="sol"><h4>사고과정</h4>
     <p class="step">PV=nRT → <span class="eq">M = mRT/PV = (6.0×0.0821×373)/(1×0.0213) ≈ 8600 ≈ 8400 g/mol</span>. → <b>④</b></p>
     <div class="tip">뒤마(Dumas)법으로 휘발성 물질 몰질량 측정. M = 질량×RT/(P×V). 부피 단위(mL→L) 변환에 특히 주의(여기선 0.0213L).</div></div>
 </div>
-<div class="q" id="q37"><div class="qh"><span class="qno">문제 37</span><span class="area">엔트로피</span><span class="ans">정답 ④</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q37"><div class="qh"><span class="qno">문제 37</span><span class="area">엔트로피</span><span class="ans">정답 ④</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/37.png" alt="37번 문항"></details><div class="sol"><h4>사고과정</h4>
     <p class="step"><span class="x">가</span> ΔH&lt;0·ΔS&lt;0이면 고온서 비자발적(거짓). <span class="x">다</span> ΔH(열역학)는 활성화에너지(반응속도)와 무관.</p>
     <p class="step"><span class="k">나</span> ΔH = q<sub>p</sub>(정압 반응열). <span class="k">라</span> ΔU = q<sub>v</sub>(정적 반응열). → <b>④</b></p>
     <div class="tip">ΔH=정압 열, ΔU(내부에너지)=정적 열. 활성화에너지는 반응 경로(속도)의 양이지 ΔH와 무관하다.</div></div>
 </div>
-<div class="q" id="q38"><div class="qh"><span class="qno">문제 38</span><span class="area">엔트로피</span><span class="ans">정답 ②</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q38"><div class="qh"><span class="qno">문제 38</span><span class="area">엔트로피</span><span class="ans">정답 ②</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/38.png" alt="38번 문항"></details><div class="sol"><h4>사고과정</h4>
 <p class="step">외부 온도 &gt; 0°C → 열이 환경(따뜻)에서 0°C 얼음으로 흐름 → 환경이 열을 잃음 → 환경 엔트로피 감소(ΔS = −q/T).</p>
 <p class="step">감소를 나타내는 도식 (나).</p>
 <p class="step">→ <b>②</b></p>
 <div class="tip">열을 잃는 쪽은 엔트로피가 줄고, 받는 쪽은 는다. 환경이 얼음을 녹이려 열을 주므로 환경 엔트로피는 감소.</div></div>
 </div>
-<div class="q" id="q39"><div class="qh"><span class="qno">문제 39</span><span class="area">부호</span><span class="ans">정답 ②</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q39"><div class="qh"><span class="qno">문제 39</span><span class="area">부호</span><span class="ans">정답 ②</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/39.png" alt="39번 문항"></details><div class="sol"><h4>사고과정</h4>
 <p class="step">ΔH = [4×33.2] − [2×11.3] = 132.8 − 22.6 = +110 kJ(양수).</p>
 <p class="step">ΔS = [4×240+204] − [2×655] = 1164 − 1310 = −146 J/K(음수).</p>
 <p class="step">→ <b>②</b></p>
 <div class="tip">기체 몰수는 2→5로 늘지만, N2O5의 표준 엔트로피(655)가 워낙 커서 ΔS가 음수가 된다. 주어진 값으로 직접 계산이 원칙.</div></div>
 <div class="rev"><b>확인 필요</b> 2026-09-05 확인: 39·40번 표의 열 이름은 ΔS° 인데 실린 값은 절대 표준 엔트로피 S° 이고, N₂O₅ 의 655 J/K·mol 은 실측값(약 346)의 두 배에 가깝다(NO₂ 240·O₂ 204 는 실측에 맞는다). 실제 S° 로 셈하면 ΔS° = 1164 − 2×346 = +472 J/K 로 부호가 뒤집혀 40번 답이 ④에서 ③(755 K보다 높은 온도)으로 바뀐다. 두 문항은 인쇄된 655 를 액면대로 받아들일 때만 성립한다. 문항 안에서는 모순이 없고 정답도 하나뿐이라 정답 키는 건드리지 않았다. 또 O₂ 의 ΔH°f 칸이 비어 있어 ΔH°f(O₂) = 0 이라는 바깥 지식이 있어야 풀린다.</div>
 </div>
-<div class="q" id="q40"><div class="qh"><span class="qno">문제 40</span><span class="area">자발적온도</span><span class="ans">정답 ④</span></div><div class="sol"><p class="step">주어진 것: 문제 39-40 의 공통 자료다.</p>
+<div class="q" id="q40"><div class="qh"><span class="qno">문제 40</span><span class="area">자발적온도</span><span class="ans">정답 ④</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/40.png" alt="40번 문항"></details><div class="sol"><p class="step">주어진 것: 문제 39-40 의 공통 자료다.</p>
 <p class="step">반응은 2N<sub>2</sub>O<sub>5</sub>(g) ⇌ 4NO<sub>2</sub>(g) + O<sub>2</sub>(g) 이고, 표에 ΔH°f 는 N<sub>2</sub>O<sub>5</sub> 11.3 kJ/mol, NO<sub>2</sub> 33.2 kJ/mol, S° 는 N<sub>2</sub>O<sub>5</sub> 655, NO<sub>2</sub> 240, O<sub>2</sub> 204 J/(K·mol) 로 주어져 있다(O<sub>2</sub> 는 홑원소 물질이라 ΔH°f = 0 이다).</p>
 <p class="step">1단계(엔탈피): ΔH° = [4 × 33.2] − [2 × 11.3] = 132.8 − 22.6 = +110.2 kJ 로 양수다.</p>
 <p class="step">2단계(엔트로피): ΔS° = [4 × 240 + 204] − [2 × 655] = 1164 − 1310 = −146 J/K 로 음수다.</p>
@@ -395,13 +398,13 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 <p class="step">보기에 나오는 755 K 는 ΔH°/ΔS° = 110.2/0.146 = 755 K 로 계산되는 값이지만, 이 부호 조합에서는 그 온도가 자발성이 뒤집히는 경계가 되지 못한다.</p>
 <p class="step">→ <b>④</b></p></div>
 </div>
-<div class="q" id="q41"><div class="qh"><span class="qno">문제 41</span><span class="area">자발성</span><span class="ans">정답 ④</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q41"><div class="qh"><span class="qno">문제 41</span><span class="area">자발성</span><span class="ans">정답 ④</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/41.png" alt="41번 문항"></details><div class="sol"><h4>사고과정</h4>
 <p class="step">(가): Glu-6-P 가수분해(−14) + Glu-1-P 합성(+21) = +7 &gt; 0 → 사용 불가.</p>
 <p class="step">(나): ATP 가수분해(−30) + PEP 합성(+62) = +32 &gt; 0 → 사용 불가.</p>
 <p class="step">→ <b>④</b></p>
 <div class="tip">짝지음(coupling): 한 반응의 −ΔG로 다른 반응의 +ΔG를 상쇄. 합이 음수여야 자발적. 둘 다 양수라 못 쓴다.</div></div>
 </div>
-<div class="q" id="q42"><div class="qh"><span class="qno">문제 42</span><span class="area">자발적온도</span><span class="ans">정답 ④</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q42"><div class="qh"><span class="qno">문제 42</span><span class="area">자발적온도</span><span class="ans">정답 ④</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/42.png" alt="42번 문항"></details><div class="sol"><h4>사고과정</h4>
 <p class="step">ΔH = −314.4 − (−46.19−92.30) = −175.9 kJ.</p>
 <p class="step">ΔS = 94.6 − (192.5+186.69) = −284.6 J/K = −0.285 kJ/K.</p>
 <p class="step">전환 온도 = ΔH/ΔS = 175.9/0.285 ≈ 618K(345°C).</p>
@@ -409,12 +412,12 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 <p class="step">→ <b>④</b></p>
 <div class="tip">ΔH&lt;0·ΔS&lt;0이면 저온서 자발, 고온서 비자발. 전환 온도 T=ΔH/ΔS를 기준으로 갈린다.</div></div>
 </div>
-<div class="q" id="q43"><div class="qh"><span class="qno">문제 43</span><span class="area">자발적온도</span><span class="ans">정답 ③</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q43"><div class="qh"><span class="qno">문제 43</span><span class="area">자발적온도</span><span class="ans">정답 ③</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/43.png" alt="43번 문항"></details><div class="sol"><h4>사고과정</h4>
     <p class="step">ΔG&lt;0이라 다이아몬드→흑연 자발적 → <b>흑연이 더 안정</b>. <span class="x">가</span>(다이아몬드 안정)는 거짓.</p>
     <p class="step"><span class="k">나</span>(다이아몬드 자유에너지 더 큼)·<span class="k">다</span>(자발적)는 옳다. → <b>③</b></p>
     <div class="tip">ΔG&lt;0인 방향의 생성물(흑연)이 더 안정(자유에너지 낮음). 다이아몬드가 흑연이 되는 건 자발적이지만 속도가 극도로 느리다.</div></div>
 </div>
-<div class="q" id="q44"><div class="qh"><span class="qno">문제 44</span><span class="area">ICE식</span><span class="ans">정답 ②</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q44"><div class="qh"><span class="qno">문제 44</span><span class="area">ICE식</span><span class="ans">정답 ②</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/44.png" alt="44번 문항"></details><div class="sol"><h4>사고과정</h4>
 <p class="step">초기 [A]=[B]=0.2M.</p>
 <p class="step">평형 [A]=[B]=0.2−x, [C]=2x.</p>
 <p class="step">K = (2x)<sup>2</sup>/(0.2−x)<sup>2</sup> = 144 → √144 = 12.</p>
@@ -423,7 +426,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 <p class="step">→ <b>②</b></p>
 <div class="tip">K가 완전제곱(144=12<sup>2</sup>)이고 식도 제곱 형태라 양변에 √를 씌우면 1차식으로 간단해진다.</div></div>
 </div>
-<div class="q" id="q45"><div class="qh"><span class="qno">문제 45</span><span class="area">ICE식</span><span class="ans">정답 ④</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q45"><div class="qh"><span class="qno">문제 45</span><span class="area">ICE식</span><span class="ans">정답 ④</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/45.png" alt="45번 문항"></details><div class="sol"><h4>사고과정</h4>
 <p class="step">초기 각 0.1M.</p>
 <p class="step">Q = 0.1<sup>2</sup>/(0.1×0.1) = 1 &lt; K = 9 → 정반응 진행.</p>
 <p class="step">[HI]=0.1+2x, [H2]=[I2]=0.1−x.</p>
@@ -432,39 +435,39 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 <p class="step">→ <b>④</b></p>
 <div class="tip">먼저 Q와 K를 비교해 진행 방향을 정한다. Q&lt;K면 정반응(생성물↑). 제곱근으로 1차식 변환.</div></div>
 </div>
-<div class="q" id="q46"><div class="qh"><span class="qno">문제 46</span><span class="area">ICE식</span><span class="ans">정답 ①</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q46"><div class="qh"><span class="qno">문제 46</span><span class="area">ICE식</span><span class="ans">정답 ①</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/46.png" alt="46번 문항"></details><div class="sol"><h4>사고과정</h4>
     <p class="step">NO<sub>2</sub> X몰 생성 → N<sub>2</sub>O<sub>4</sub> <b>X/2몰 소모</b> → 평형 N<sub>2</sub>O<sub>4</sub> = 2−X/2. 1L이라 농도=몰수.</p>
     <p class="step">K<sub>c</sub> = [NO<sub>2</sub>]²/[N<sub>2</sub>O<sub>4</sub>] = <span class="eq">X²/(2−X/2) = 8</span>. → <b>①</b></p>
     <div class="tip">계수비 1:2라 NO<sub>2</sub> X몰당 N<sub>2</sub>O<sub>4</sub>는 X/2몰만 소모된다. 이 X/2를 빼먹는 게 흔한 실수(④가 함정).</div></div>
 </div>
-<div class="q" id="q47"><div class="qh"><span class="qno">문제 47</span><span class="area">평형상수</span><span class="ans">전원정답</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q47"><div class="qh"><span class="qno">문제 47</span><span class="area">평형상수</span><span class="ans">전원정답</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/47.png" alt="47번 문항"></details><div class="sol"><h4>사고과정</h4>
     <p class="step">엄밀한 식: NO가 P<sub>NO</sub>만큼 생기면 N<sub>2</sub>·O<sub>2</sub>는 <b>각각 P<sub>NO</sub>/2씩 소모</b> → K<sub>p</sub> = (P<sub>NO</sub>)²/[(0.8−P<sub>NO</sub>/2)(0.2−P<sub>NO</sub>/2)].</p>
     <p class="step"><span style="color:#b5651d">보기는 모두 분모에 P<sub>NO</sub>/2가 아닌 P<sub>NO</sub>를 써서 양론적으로 불완전. 다만 K<sub>p</sub>=10⁻³¹로 극소라 P<sub>NO</sub>가 무시되어(분모 ≈ 0.8×0.2) 수치 차이가 없으므로 <b>전원정답</b> 처리됨(④ 형태가 가장 근접).</span></p>
     <div class="tip">평형이 거의 안 일어나는(K 극소) 경우 소모량이 무시돼 초기 분압을 그대로 쓴다. 양론 계수(1/2)를 엄밀히 반영하면 보기와 어긋나 무효처리.</div></div>
 </div>
-<div class="q" id="q48"><div class="qh"><span class="qno">문제 48</span><span class="area">ICE식</span><span class="ans">정답 ④</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q48"><div class="qh"><span class="qno">문제 48</span><span class="area">ICE식</span><span class="ans">정답 ④</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/48.png" alt="48번 문항"></details><div class="sol"><h4>사고과정</h4>
 <p class="step">Kp = (PCO·PH<sub>2</sub><sup>3</sup>)/(PCH<sub>4</sub>·PH<sub>2</sub>O) = (PCO×0.008)/(0.04) = 0.2·PCO = 2.0.</p>
 <p class="step">PCO = 2.0/0.2 = 10 atm.</p>
 <p class="step">→ <b>④</b></p>
 <div class="tip">H2는 계수 3이라 분압을 세제곱(0.20<sup>3</sup>=0.008)해야 한다. 계수를 지수로 빠뜨리지 말 것.</div></div>
 </div>
-<div class="q" id="q49"><div class="qh"><span class="qno">문제 49</span><span class="area">평형상수곱</span><span class="ans">정답 ④</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q49"><div class="qh"><span class="qno">문제 49</span><span class="area">평형상수곱</span><span class="ans">정답 ④</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/49.png" alt="49번 문항"></details><div class="sol"><h4>사고과정</h4>
     <p class="step">(2) = (1) + 2×(H⁺ + OH⁻ → H<sub>2</sub>O, K=1/K<sub>w</sub>). <span class="eq">K<sub>2</sub> = K<sub>1</sub> × (1/K<sub>w</sub>)² = 6.5×10⁻⁶ × 10²⁸ = 6.5×10²² ≈ 1×10²²</span>. → <b>④</b></p>
     <div class="tip">반응식을 더하면 K는 곱한다. 산을 넣어 OH⁻를 물로 만들면 (1/K<sub>w</sub>)²=10²⁸배 커져 용해도가 폭증한다.</div></div>
 </div>
-<div class="q" id="q50"><div class="qh"><span class="qno">문제 50</span><span class="area">반트호프식</span><span class="ans">전원정답</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q50"><div class="qh"><span class="qno">문제 50</span><span class="area">반트호프식</span><span class="ans">전원정답</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/50.png" alt="50번 문항"></details><div class="sol"><h4>사고과정</h4>
 <p class="step">반트호프: ln K = −ΔH°/R·(1/T) + ΔS°/R.</p>
 <p class="step">y절편 = ΔS°/R.</p>
 <p class="step">절편 6.0 → ΔS° = 6.0 × 8.314 ≈ 50 J/K·mol.</p>
 <p class="step">→ <b>④</b></p>
 <div class="tip">ln K-1/T 그래프: 기울기 = −ΔH°/R(엔탈피), y절편 = ΔS°/R(엔트로피). 절편을 읽어 R을 곱한다. 다만 이 회차의 정답표는 50번을 전원정답으로 적어 두었다(까닭은 적혀 있지 않다). 채점은 그 표를 따르므로 무엇을 골랐든 맞은 것으로 센다.</div></div>
 </div>
-<div class="q" id="q51"><div class="qh"><span class="qno">문제 51</span><span class="area">QK비교</span><span class="ans">정답 ②</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q51"><div class="qh"><span class="qno">문제 51</span><span class="area">QK비교</span><span class="ans">정답 ②</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/51.png" alt="51번 문항"></details><div class="sol"><h4>사고과정</h4>
     <p class="step">①(Q=K=평형)·③(생성물 0이면 Q=0)·④(고온→빠른 평형 도달)는 옳다.</p>
     <p class="step"><span class="x">②</span> Q&gt;K면 생성물이 과해 <b>역반응</b>이 우세(정반응 아님). → <b>②</b></p>
     <div class="tip">Q&lt;K면 정반응, Q&gt;K면 역반응으로 진행해 Q를 K에 맞춘다. 부등호 방향이 진행 방향을 결정한다.</div></div>
 </div>
-<div class="q" id="q52"><div class="qh"><span class="qno">문제 52</span><span class="area">평형상수의온도의존성</span><span class="ans">정답 ②</span></div><div class="sol"><p class="step">주어진 것: 물의 기화 평형 H<sub>2</sub>O(l) ⇌ H<sub>2</sub>O(g) 이고, 물이 액체와 기체로 함께 존재하는 온도 범위에서 K 의 온도 의존도를 고르는 문제다.</p>
+<div class="q" id="q52"><div class="qh"><span class="qno">문제 52</span><span class="area">평형상수의온도의존성</span><span class="ans">정답 ②</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/52.png" alt="52번 문항"></details><div class="sol"><p class="step">주어진 것: 물의 기화 평형 H<sub>2</sub>O(l) ⇌ H<sub>2</sub>O(g) 이고, 물이 액체와 기체로 함께 존재하는 온도 범위에서 K 의 온도 의존도를 고르는 문제다.</p>
 <p class="step">쓰는 법칙: 순수한 액체는 평형상수 식에 들어가지 않으므로 K = P(H<sub>2</sub>O), 곧 그 온도에서의 증기압이다.</p>
 <p class="step">온도 의존성은 반트호프 식 d(ln K)/dT = ΔH°/(RT<sup>2</sup>) 를 따른다.</p>
 <p class="step">1단계: 기화는 분자 사이의 수소 결합을 끊는 과정이라 흡열이다(ΔH° &gt; 0).</p>
@@ -478,7 +481,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 <p class="step">결론:</p>
 <p class="step">→ <b>②</b></p></div>
 </div>
-<div class="q" id="q53"><div class="qh"><span class="qno">문제 53</span><span class="area">반응의진행방향</span><span class="ans">정답 ②</span></div><div class="sol"><p class="step">주어진 것: 440 °C, 부피 1 L 용기에서 H<sub>2</sub>(g) + I<sub>2</sub>(g) ⇌ 2HI(g) 가 진행되는 농도-시간 그래프다.</p>
+<div class="q" id="q53"><div class="qh"><span class="qno">문제 53</span><span class="area">반응의진행방향</span><span class="ans">정답 ②</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/53.png" alt="53번 문항"></details><div class="sol"><p class="step">주어진 것: 440 °C, 부피 1 L 용기에서 H<sub>2</sub>(g) + I<sub>2</sub>(g) ⇌ 2HI(g) 가 진행되는 농도-시간 그래프다.</p>
 <p class="step">그래프를 읽으면 처음에 [H<sub>2</sub>] = 4, [I<sub>2</sub>] = 3, [HI] = 0 이고, 평형에서 [H<sub>2</sub>] = 2, [I<sub>2</sub>] = 1, [HI] = 4</p>
 <p class="step">다. H<sub>2</sub> 와 I<sub>2</sub> 가 각각 2 씩 줄고 HI 가 4 만큼 늘어 계수비 1 : 1 : 2 와 맞는다.</p>
 <p class="step">1단계(K 구하기): K = [HI]<sup>2</sup>/([H<sub>2</sub>][I<sub>2</sub>]) = 4<sup>2</sup>/(2 × 1) = 16/2 = 8 이다.</p>
@@ -490,25 +493,25 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 <p class="step">→ <b>②</b></p></div>
 <div class="rev"><b>확인 필요</b> 기존 해설은 K = 16/(2×2) = 4 로 적혀 있었으나, 그래프의 평형 농도는 [H₂] = 2, [I₂] = 1 이므로 K = 16/2 = 8 이다. 정답 ②(역반응)는 K 가 4 이든 8 이든 Q = 16 보다 작아 그대로이므로 정답 키는 손대지 않고 해설의 K 값만 8 로 바로잡았다.</div>
 </div>
-<div class="q" id="q54"><div class="qh"><span class="qno">문제 54</span><span class="area">평형상수</span><span class="ans">정답 ④</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q54"><div class="qh"><span class="qno">문제 54</span><span class="area">평형상수</span><span class="ans">정답 ④</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/54.png" alt="54번 문항"></details><div class="sol"><h4>사고과정</h4>
     <p class="step">P<sub>4</sub> 분해량 y: 4y²/(6−2y) = 0.5 → y = 0.75. 초기 P<sub>4</sub> = 5.25기압, 평형 P<sub>4</sub> = 4.5, P<sub>2</sub> = 1.5. 분해율 0.75/5.25 = 14.3%. ①②③ 옳음.</p>
     <p class="step"><span class="x">④</span> 부피 감소(압력↑)면 기체 적은 <b>P<sub>4</sub>쪽</b>(1몰)으로 이동 → P<sub>2</sub> <b>감소</b>. → <b>④</b></p>
     <div class="tip">P<sub>4</sub>⇌2P<sub>2</sub>는 1→2몰이라 압축하면 역방향(P<sub>4</sub>). 분해율↓. 르샤틀리에로 기체 몰수 적은 쪽으로 간다.</div></div>
 </div>
-<div class="q" id="q55"><div class="qh"><span class="qno">문제 55</span><span class="area">반응의진행방향예측</span><span class="ans">정답 ①</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q55"><div class="qh"><span class="qno">문제 55</span><span class="area">반응의진행방향예측</span><span class="ans">정답 ①</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/55.png" alt="55번 문항"></details><div class="sol"><h4>사고과정</h4>
 <p class="step">(a) 흡열(ΔH&gt;0) 가열 → 정방향(오른쪽).</p>
 <p class="step">(b) B·D는 고체라 무관, 기체는 3A→2C.</p>
 <p class="step">부피↓(압력↑)면 기체 적은 생성물(C)쪽(오른쪽).</p>
 <p class="step">→ <b>①</b></p>
 <div class="tip">고체(B·D)는 압력 효과에서 빼고 기체 몰수만 비교(3 vs 2). 흡열은 가열하면 정방향, 압축은 기체 적은 쪽으로.</div></div>
 </div>
-<div class="q" id="q56"><div class="qh"><span class="qno">문제 56</span><span class="area">반응의진행방향예측</span><span class="ans">정답 ①</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q56"><div class="qh"><span class="qno">문제 56</span><span class="area">반응의진행방향예측</span><span class="ans">정답 ①</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/56.png" alt="56번 문항"></details><div class="sol"><h4>사고과정</h4>
 <p class="step">Q = [B]<sup>2</sup>[C]/[A]<sup>2</sup> = (5.0)<sup>2</sup>(0.10)/(0.0010)<sup>2</sup> = 2.5/10<sup>−6</sup> = 2.5×10<sup>6</sup>.</p>
 <p class="step">Q(2.5×10<sup>6</sup>) &gt; K(1.6×10<sup>4</sup>) → 역반응.</p>
 <p class="step">→ <b>①</b></p>
 <div class="tip">생성물(B·C) 농도가 높고 반응물(A)이 극소라 Q가 K를 훌쩍 넘는다 → 역반응으로 A를 만든다.</div></div>
 </div>
-<div class="q" id="q57"><div class="qh"><span class="qno">문제 57</span><span class="area">르샤틀리에원리</span><span class="ans">정답 ②</span></div><div class="sol"><p class="step">주어진 것: 문제 56-57 의 공통 자료다.</p>
+<div class="q" id="q57"><div class="qh"><span class="qno">문제 57</span><span class="area">르샤틀리에원리</span><span class="ans">정답 ②</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/57.png" alt="57번 문항"></details><div class="sol"><p class="step">주어진 것: 문제 56-57 의 공통 자료다.</p>
 <p class="step">반응은 2A ⇌ 2B + C 이고, 평형상수는 300 K 에서 1.6×10<sup>4</sup>, 500 K 에서 1.8×10<sup>−5</sup></p>
 <p class="step">다. 300 K 에서 평형에 있는 반응기를 얼음 중탕에 넣어 식힌다.</p>
 <p class="step">1단계(발열인지 흡열인지): 온도를 300 K 에서 500 K 로 올릴 때 K 가 1.6×10<sup>4</sup> 에서 1.8×10<sup>−5</sup> 로 약 10<sup>9</sup> 배 작아진다.</p>
@@ -522,7 +525,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 <p class="step">결론:</p>
 <p class="step">→ <b>②</b></p></div>
 </div>
-<div class="q" id="q58"><div class="qh"><span class="qno">문제 58</span><span class="area">르샤틀리에원리</span><span class="ans">정답 ③</span></div><div class="sol"><p class="step">주어진 것: 3NO(g) ⇌ N<sub>2</sub>O(g) + NO<sub>2</sub>(g), ΔH &lt; 0 이다.</p>
+<div class="q" id="q58"><div class="qh"><span class="qno">문제 58</span><span class="area">르샤틀리에원리</span><span class="ans">정답 ③</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/58.png" alt="58번 문항"></details><div class="sol"><p class="step">주어진 것: 3NO(g) ⇌ N<sub>2</sub>O(g) + NO<sub>2</sub>(g), ΔH &lt; 0 이다.</p>
 <p class="step">기체 몰수는 반응물 3몰에서 생성물 2몰로 줄고, 정반응은 발열이다.</p>
 <p class="step">평형을 생성물 쪽으로 옮기는 조작을 고르는 문제다.</p>
 <p class="step">보기 판정:
@@ -537,12 +540,12 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 <p class="step">결론:</p>
 <p class="step">→ <b>③</b></p></div>
 </div>
-<div class="q" id="q59"><div class="qh"><span class="qno">문제 59</span><span class="area">르샤틀리에원리</span><span class="ans">정답 ④</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q59"><div class="qh"><span class="qno">문제 59</span><span class="area">르샤틀리에원리</span><span class="ans">정답 ④</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/59.png" alt="59번 문항"></details><div class="sol"><h4>사고과정</h4>
     <p class="step"><span class="x">가</span> 고체 CaCO<sub>3</sub> 첨가는 평형 불변(고체는 K에 무관). <span class="x">다</span> 촉매는 평형 위치 불변. <span class="x">라</span> 정적 불활성기체(N<sub>2</sub>)는 P<sub>CO₂</sub> 불변.</p>
     <p class="step"><span class="k">나</span> 흡열이라 가열하면 정방향 → CaO 증가. → <b>④</b></p>
     <div class="tip">불균일 평형: 고체·순액체는 K에 안 들어가 양을 바꿔도 평형 불변. K<sub>p</sub>=P<sub>CO₂</sub>라 온도만이 평형을 옮긴다.</div></div>
 </div>
-<div class="q" id="q60"><div class="qh"><span class="qno">문제 60</span><span class="area">ICE식</span><span class="ans">전원정답</span></div><div class="sol"><h4>사고과정</h4>
+<div class="q" id="q60"><div class="qh"><span class="qno">문제 60</span><span class="area">ICE식</span><span class="ans">전원정답</span></div><details class="qimg"><summary>문제 보기</summary><img loading="lazy" src="crops/jmchc-9/60.png" alt="60번 문항"></details><div class="sol"><h4>사고과정</h4>
     <p class="step">99% 착물화: [착물]/[Ag⁺] = 99 = K<sub>f</sub>·[NH<sub>3</sub>]². <span class="eq">[NH<sub>3</sub>]² = 99/(1.7×10⁷) = 5.8×10⁻⁶ → [NH<sub>3</sub>] ≈ 2.4×10⁻³ M</span>(①에 근접).</p>
     <p class="step"><span style="color:#b5651d">단 "필요한 농도"가 평형 <b>자유 NH<sub>3</sub></b>인지, 착물에 소모된 2NH<sub>3</sub>까지 포함한 <b>총 첨가량</b>(미지의 [Ag⁺]에 의존)인지 모호해 <b>전원정답</b> 처리됨.</span></p>
     <div class="tip">평형 자유 농도와 총 투입량을 구분해야 한다. 착물 1몰당 NH<sub>3</sub> 2몰이 소모되므로, 총량은 초기 Ag⁺ 농도가 있어야 정해진다.</div></div>
