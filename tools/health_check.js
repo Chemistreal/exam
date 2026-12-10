@@ -33,9 +33,24 @@
    지난번 결과는 --state 파일에 담는다. 파일이 없으면 '처음' 으로 친다 —
    한 번은 더 알리게 되지만, 조용히 넘기는 것보다 낫다.
 
+   ── 공개 백업이 오늘도 왔는가 · 마지막 저장이 언제인가 (2026-12-10) ────
+   저장소의 backup/<날짜>.json 만 읽는다 — 창구를 안 두드리고 백업 내용도 안
+   바꾼다. 백업 토큰이 만료되거나 앱스크립트 트리거가 멈추면 백업은 **조용히**
+   끊기고, 그 사실은 앱스크립트 실행 기록에만 남는다. 그래서 여기서 센다.
+
+     마지막 백업이 이틀 넘게 전이다 → 고장(«공개 백업»)
+     마지막 새 채점 저장이 언제인가 → 요약에 한 줄(시험이 없는 주는 0건이
+                                        정상이라 고장으로 치지 않는다 · 2주 넘으면
+                                        노란 줄만)
+
    실행:  node tools/health_check.js [--state <파일>]
-          DEPLOY_KEY=ok|dead|unset  배포 열쇠 판정을 밖에서 받는다(선택)
-          LIVE_SYNC=ok|drift        서비스되는 화면이 저장소와 같은지(선택)
+          DEPLOY_KEY=ok|dead|error|unset  배포 열쇠 판정을 밖에서 받는다(선택)
+          DEPLOY_WHY=…                    error 일 때 까닭 한 줄
+          GS_SYNC=same|behind|pending|unknown  main 의 .gs 가 배포된 것과 같은가
+          GS_WHY=…                        behind 일 때 까닭 한 줄
+          LIVE_SYNC=ok|drift              서비스되는 화면이 저장소와 같은지(선택)
+          LIVE_WHY=…                      drift 일 때 어긋난 것
+          BACKUP_IN_REPO=1|0              공개 백업을 볼지(백업을 옮기면 0)
    ============================================================ */
 'use strict';
 
@@ -74,7 +89,56 @@ function decide(prev, bad, now) {
   };
 }
 
-module.exports = { decide: decide, QUIET_DAYS: QUIET_DAYS };
+/* ── 공개 백업 · 저장 공백 ──────────────────────────────────────────
+   names: backup/ 의 파일 이름들('2026-12-10.json'), latest: 가장 최근 파일의 내용.
+   판단만 한다 — 파일을 읽는 것은 아래 실행부가 한다(검사가 이 규칙을 그대로 잰다).
+   개인 정보는 안 꺼낸다: 날짜·건수만 센다. */
+const BACKUP_LATE_DAYS = 2;     // 마지막 백업이 이만큼 전이면 고장
+const SAVE_QUIET_DAYS = 14;     // 새 채점 저장이 이만큼 없으면 노란 줄(고장 아님)
+const DAY_MS = 86400000;
+
+function kstDay(ms) {             // KST 날짜 'YYYY-MM-DD'
+  return new Date(ms + 9 * 3600000).toISOString().slice(0, 10);
+}
+function daysBetween(a, b) {      // 'YYYY-MM-DD' 둘 사이 날 수
+  return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / DAY_MS);
+}
+
+function backupSignal(names, latest, now) {
+  const days = (names || []).map(function (n) { return (String(n).match(/^(\d{4}-\d{2}-\d{2})\.json$/) || [])[1]; })
+    .filter(Boolean).sort();
+  const today = kstDay(now);
+  const out = { bad: null, warn: null, lines: [] };
+  if (!days.length) {
+    out.bad = { name: '공개 백업', why: 'backup/ 에 백업 파일이 하나도 없다' };
+    return out;
+  }
+  const last = days[days.length - 1];
+  const gap = daysBetween(last, today);
+  out.lines.push('마지막 공개 백업 ' + last + (gap <= 0 ? ' (오늘)' : ' (' + gap + '일 전)'));
+  if (gap >= BACKUP_LATE_DAYS) {
+    out.bad = { name: '공개 백업',
+      why: '마지막 백업이 ' + last + ' — ' + gap + '일째 안 왔다(백업 토큰 만료나 앱스크립트 트리거 멈춤을 본다 · ' +
+           '백업을 다른 저장소로 옮겼다면 health.yml 의 BACKUP_IN_REPO 를 0 으로)' };
+  }
+  const rows = (latest && Array.isArray(latest.rows)) ? latest.rows : [];
+  let lastSaved = '';
+  rows.forEach(function (r) { const v = r && typeof r.saved === 'string' ? r.saved : ''; if (v > lastSaved) lastSaved = v; });
+  if (lastSaved && !isNaN(Date.parse(lastSaved))) {
+    const savedDay = kstDay(Date.parse(lastSaved));
+    const quiet = daysBetween(savedDay, today);
+    out.lines.push('마지막 새 채점 저장 ' + savedDay + ' (' + (quiet <= 0 ? '오늘' : quiet + '일 전') + ') · 백업 ' + rows.length + '건');
+    if (quiet >= SAVE_QUIET_DAYS) {
+      out.warn = quiet + '일째 새 채점 저장이 없다 — 그동안 채점을 안 했으면 정상, 했는데도 이렇다면 시트 저장을 본다';
+    }
+  } else if (latest) {
+    out.lines.push('백업 ' + rows.length + '건 · 저장 시각 칸이 없다');
+  }
+  return out;
+}
+
+module.exports = { decide: decide, QUIET_DAYS: QUIET_DAYS, backupSignal: backupSignal,
+                   BACKUP_LATE_DAYS: BACKUP_LATE_DAYS, SAVE_QUIET_DAYS: SAVE_QUIET_DAYS };
 
 const EP = {
   파이널: 'https://script.google.com/macros/s/AKfycbxGmSCkip0cQCyOH_JA2SiAMSxri00XObLmHyXlyXwxhG7u7w-x0FH02VN4DQySiUsv9Q/exec',
@@ -168,16 +232,36 @@ if (require.main === module) (async () => {
     console.log('  ✓ ' + name + ' · ' + size);
   }
 
-  /* 배포 열쇠 판정은 밖(워크플로)에서 받는다 — 여기서 clasp 를 부르지 않는다. */
+  /* 배포 열쇠 판정은 밖(워크플로)에서 받는다 — 여기서 clasp 를 부르지 않는다.
+     워크플로는 `clasp deployments` 로 **구글에 실제로 묻는다**(12/10 전에는 구글에
+     안 묻는 clasp status 라 죽은 열쇠에도 «살아 있음» 이었다). */
   const key = process.env.DEPLOY_KEY || '';
   if (key === 'dead') {
     bad.push({ name: '배포 열쇠',
-      why: 'clasp 인증 만료(invalid_grant) — .gs 를 고쳐도 앱스크립트에 안 올라간다' });
+      why: 'clasp 인증 만료(invalid_grant) — .gs 를 고쳐도 앱스크립트에 안 올라간다 · AUTODEPLOY.md 의 «열쇠가 죽었을 때»' });
     console.log('  ✗ 배포 열쇠 — 만료');
+  } else if (key === 'error') {
+    bad.push({ name: '배포 열쇠',
+      why: '구글에 배포 목록을 못 물었다(두 번) — ' + (process.env.DEPLOY_WHY || '까닭 모름').trim() });
+    console.log('  ✗ 배포 열쇠 — 확인 실패');
   } else if (key === 'unset') {
     console.log('  · 배포 열쇠 — 시크릿 미설정(건너뜀)');
   } else if (key === 'ok') {
-    console.log('  ✓ 배포 열쇠 · 살아 있음');
+    console.log('  ✓ 배포 열쇠 · 살아 있음 (구글에 물어 확인)');
+  }
+
+  /* main 의 .gs 가 운영 배포와 같은가 — 9/7~11/16 에 .gs 가 두 달 넘게 안 올라간
+     일을 이 점검은 «정상» 으로 지나쳤다. */
+  const gs = process.env.GS_SYNC || '';
+  if (gs === 'behind') {
+    bad.push({ name: '배포 밀림', why: (process.env.GS_WHY || 'main 의 .gs 가 운영 배포와 다르다').trim() });
+    console.log('  ✗ 배포 밀림 — main 의 .gs 가 안 올라갔다');
+  } else if (gs === 'same') {
+    console.log('  ✓ 운영 배포 · main 의 .gs 와 같음');
+  } else if (gs === 'pending') {
+    console.log('  · 운영 배포 — 두 시간 안에 고친 .gs 라 배포를 기다리는 중');
+  } else if (gs === 'unknown') {
+    console.log('  · 운영 배포 — 어느 커밋인지 못 읽었다(손으로 배포했거나 설명이 다르다)');
   }
 
   /* 서비스되는 화면이 저장소와 같은지도 밖(워크플로)에서 받는다.
@@ -185,11 +269,31 @@ if (require.main === module) (async () => {
      오히려 조용해서 더 오래 간다. */
   const live = process.env.LIVE_SYNC || '';
   if (live === 'drift') {
+    const lw = (process.env.LIVE_WHY || '').trim();
     bad.push({ name: '배포 반영',
-      why: '서비스되는 화면이 저장소와 다르다 — 고친 것이 학부모 화면에 안 갔다' });
+      why: '서비스되는 화면이 저장소와 다르다 — 고친 것이 학부모 화면에 안 갔다' + (lw ? ' (' + lw + ')' : '') });
     console.log('  ✗ 배포 반영 — 저장소와 다름');
   } else if (live === 'ok') {
     console.log('  ✓ 배포 반영 · 저장소와 같음');
+  }
+
+  /* 공개 백업 · 저장 공백 — 저장소 파일만 읽는다. */
+  let bk = null;
+  if ((process.env.BACKUP_IN_REPO || '1') !== '0') {
+    const path = require('path');
+    const dir = path.join(__dirname, '..', 'backup');
+    let names = [];
+    try { names = fs.readdirSync(dir).filter(function (n) { return /^\d{4}-\d{2}-\d{2}\.json$/.test(n); }).sort(); } catch (e) { names = []; }
+    let latest = null;
+    if (names.length) {
+      try { latest = JSON.parse(fs.readFileSync(path.join(dir, names[names.length - 1]), 'utf8')); } catch (e) { latest = null; }
+    }
+    bk = backupSignal(names, latest, Date.now());
+    if (bk.bad) { bad.push(bk.bad); console.log('  ✗ ' + bk.bad.name + ' — ' + bk.bad.why); }
+    bk.lines.forEach(function (l) { console.log('  · ' + l); });
+    if (bk.warn) console.log('::warning title=저장 공백::' + bk.warn);
+  } else {
+    console.log('  · 공개 백업 — 다른 저장소로 옮겼다(BACKUP_IN_REPO=0) · 건너뜀');
   }
 
   const statePath = arg('--state');
@@ -207,13 +311,19 @@ if (require.main === module) (async () => {
     console.log('\n모든 창구 정상 (' + CHECKS.length + '개)');
     lines.push('모든 창구 정상 (' + CHECKS.length + '개)');
   }
+  if (bk && bk.lines.length) lines.push('', '**백업·저장** — ' + bk.lines.join(' · '));
   lines.push('', '_' + d.why + '_');
   summary(lines);
 
   if (d.ring) {
     /* ::error:: 를 붙여야 실행 화면 맨 위에 뜬다. 메일 본문에도 이 줄이 간다. */
+    /* 메일 본문에는 이 줄만 간다 — 이름만 있으면 «시간 초과» 인지 «열쇠 만료» 인지
+       실행 화면을 열어야 알았다. 까닭을 같이 적는다(새로 고장난 것을 앞에). */
+    const order = bad.slice().sort(function (a, b) {
+      return (d.fresh.indexOf(b.name) >= 0) - (d.fresh.indexOf(a.name) >= 0);
+    });
     console.log('::error title=앱 창구 점검::' + d.why + ' — ' +
-                bad.map(b => b.name).join(', '));
+                order.map(b => b.name + ' (' + b.why + ')').join(' · '));
     process.exit(1);
   }
   if (bad.length) {

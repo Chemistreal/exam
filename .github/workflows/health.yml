@@ -1,4 +1,5 @@
-# 세 앱의 창구가 실제로 대답하는지 매일 확인한다.
+# 세 앱의 창구가 실제로 대답하는지 · 배포 열쇠가 살아 있는지 · 공개 백업이
+# 오늘도 왔는지 매일 확인한다.
 #
 # DT 는 **한 해 내내 대답하지 않고 있었다.** 통합 셸이 JSONP 로 부르는데 저쪽이
 # 콜백을 무시하고 순수 JSON 을 줘서, 받는 쪽 브라우저가 그걸 자바스크립트로
@@ -16,25 +17,40 @@ name: 앱 창구 점검
 
 on:
   schedule:
-    - cron: '0 22 * * *'      # 매일 07:00 KST (UTC 22:00)
+    # 정각(22:00 UTC)에 걸어 두었더니 GitHub 의 예약이 몰려 실제로는 08:40~12:55 KST
+    # 에 돌았다. 정각을 피하면 덜 밀린다. 자동 백업(03:27 KST)·기준 갱신(04:52 KST)
+    # 커밋이 올라온 뒤에 돌아야 «오늘 백업이 왔나» 를 볼 수 있다.
+    - cron: '43 20 * * *'     # 매일 05:43 KST (UTC 20:43)
   workflow_dispatch:
 
 jobs:
   health:
     runs-on: ubuntu-26.04
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
+      # 이력이 있어야 «main 의 .gs 가 배포된 것과 같은가» 를 본다. 파일 내용(blob)은
+      # 빼고 커밋·나무만 받으므로 가볍다.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
 
       # 지난번 점검 결과를 들고 온다. 열쇠에 run_id 를 넣어 **늘 새로 저장**되게
-      # 하고, restore-keys 로 가장 최근 것을 되찾는다(같은 열쇠면 저장을 건너뛴다).
+      # 하고, restore-keys 로 가장 최근 것을 되찾는다.
       # 이 파일이 없으면 '처음' 으로 쳐서 한 번은 더 알린다 — 조용히 넘기는
       # 것보다 낫다.
-      - name: 지난번 점검 결과
-        uses: actions/cache@v4
+      #
+      # ⚠ 예전에는 `actions/cache@v4` 한 걸음이었다. 그 걸음은 **판이 초록일 때만**
+      #   뒷정리에서 저장한다. 그런데 점검은 새 고장을 찾으면 빨간불로 끝난다 —
+      #   그날 적은 «이미 알렸다» 가 저장되지 않아, 다음 날 되찾는 것은 마지막
+      #   초록날의 빈 상태였다. 그래서 10/5 부터 같은 고장을 날마다 «새로 고장났다»
+      #   고 알렸다(«이틀째부터 조용» 이 한 번도 작동하지 않았다). 되찾기와 남기기를
+      #   두 걸음으로 나누고, 남기기는 **빨간불인 날에도** 돈다(맨 아래).
+      - name: 지난번 점검 결과 (되찾기)
+        uses: actions/cache/restore@v4
         with:
           path: .health-state.json
-          key: health-state-${{ github.run_id }}
+          key: health-state-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: health-state-
 
       # ── 배포 열쇠가 아직 살아 있는지 ──────────────────────────
@@ -44,7 +60,17 @@ jobs:
       #
       # 배포는 .gs 가 바뀔 때만 돈다. 그래서 열쇠가 만료돼도 다음에 .gs 를
       # 고칠 때까지, 몇 주라도 아무도 모른다. 여기서 매일 한 번 확인한다.
-      # (읽기만 한다 — clasp status 는 아무것도 올리지 않는다)
+      #
+      # ⚠ 2026-12-10 까지는 `clasp status` 로 확인했다. 그 명령은 `.clasp.json` 과
+      #   폴더의 파일 목록만 읽고 끝난다 — **구글에 묻지도, 열쇠를 열지도 않는다.**
+      #   열쇠가 죽어도, 아예 없어도 늘 «살아 있음» 이었다(clasp 2.4.2 를 받아
+      #   망을 막고 두 번 돌려 확인: 만료된 가짜 열쇠 · 열쇠 없음 둘 다 exit 0).
+      #   이제 `clasp deployments` 로 묻는다. 인증을 거쳐 구글에 배포 목록을 받는
+      #   **읽기 전용** 명령이라 아무것도 올리지 않는다.
+      #
+      # 받은 목록에서 운영 배포의 설명 «auto-deploy <커밋>» 을 읽어, 그 커밋의
+      # .gs 와 main 의 .gs 가 같은지도 본다 — «열쇠가 죽었다» 와 «.gs 가 배포되지
+      # 않았다» 를 한 번에 잡는다(9/7~11/16 에 .gs 가 두 달 넘게 안 올라간 일).
       #
       # ⚠ 여기서는 **판정만** 하고 빨간불은 안 낸다. 알릴지 말지는 아래 한
       # 곳에서 정한다 — 두 곳에서 정하면 한쪽만 조용해진다.
@@ -53,6 +79,7 @@ jobs:
         env:
           CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
           GAS_SCRIPT_ID: ${{ secrets.GAS_SCRIPT_ID }}
+          GAS_DEPLOYMENT_ID: ${{ secrets.GAS_DEPLOYMENT_ID }}
         run: |
           if [ -z "$CLASPRC_JSON" ] || [ -z "$GAS_SCRIPT_ID" ]; then
             echo "state=unset" >> "$GITHUB_OUTPUT"; exit 0
@@ -62,10 +89,39 @@ jobs:
           printf '%s' "$CLASPRC_JSON" > .clasprc.json
           printf '{"scriptId":"%s","rootDir":"gas"}' "$GAS_SCRIPT_ID" > .clasp.json
           mkdir -p gas
-          if clasp status >/dev/null 2>&1; then
-            echo "state=ok" >> "$GITHUB_OUTPUT"
+          # 구글이 잠깐 대답을 안 할 때가 있다 — 한 번 더 묻고 나서 판정한다.
+          ok=0
+          for try in 1 2; do
+            if clasp deployments > .deployments.txt 2>&1; then ok=1; break; fi
+            sleep 20
+          done
+          if [ "$ok" != 1 ]; then
+            # 출력은 찍지 않는다(배포 번호가 섞인다). 까닭만 가른다.
+            if grep -qiE 'invalid_grant|invalid_client|unauthorized|Could not read API credentials|invalid authentication|401' .deployments.txt; then
+              echo "state=dead" >> "$GITHUB_OUTPUT"
+            else
+              echo "state=error" >> "$GITHUB_OUTPUT"
+              echo "why=$(head -1 .deployments.txt | tr -cd '[:alnum:][:space:]._:-' | cut -c1-100)" >> "$GITHUB_OUTPUT"
+            fi
+            exit 0
+          fi
+          echo "state=ok" >> "$GITHUB_OUTPUT"
+          # 운영 배포가 어느 커밋의 .gs 를 돌리고 있나
+          deployed=""
+          if [ -n "$GAS_DEPLOYMENT_ID" ]; then
+            deployed=$(grep -F -- "$GAS_DEPLOYMENT_ID" .deployments.txt | grep -oE 'auto-deploy [0-9a-f]{40}' | awk '{print $2}' | head -1)
+          fi
+          head_gs=$(git log -1 --format=%H -- AppsScript-Code.gs)
+          head_at=$(git log -1 --format=%ct -- AppsScript-Code.gs)
+          if [ -z "$deployed" ] || ! git cat-file -e "$deployed^{commit}" 2>/dev/null; then
+            echo "gs=unknown" >> "$GITHUB_OUTPUT"
+          elif [ "$(git log -1 --format=%H "$deployed" -- AppsScript-Code.gs)" = "$head_gs" ]; then
+            echo "gs=same" >> "$GITHUB_OUTPUT"
+          elif [ $(( $(date +%s) - head_at )) -lt 7200 ]; then
+            echo "gs=pending" >> "$GITHUB_OUTPUT"   # 두 시간 안에 고친 것 — 배포가 도는 중일 수 있다
           else
-            echo "state=dead" >> "$GITHUB_OUTPUT"
+            echo "gs=behind" >> "$GITHUB_OUTPUT"
+            echo "gs_why=main 의 .gs(${head_gs:0:7}, $(git log -1 --format=%cs -- AppsScript-Code.gs))가 아직 안 올라갔다 — 운영은 ${deployed:0:7} 의 .gs" >> "$GITHUB_OUTPUT"
           fi
 
       # ── 고친 것이 실제로 갔는가 ────────────────────────────────
@@ -77,14 +133,37 @@ jobs:
       - name: 서비스되는 화면이 저장소와 같은지
         id: live
         run: |
-          if node tools/live_check.js --retry 3; then
+          if node tools/live_check.js --retry 3 > .live.txt 2>&1; then
             echo "state=ok" >> "$GITHUB_OUTPUT"
           else
             echo "state=drift" >> "$GITHUB_OUTPUT"
+            # 어긋난 이름만 한 줄로(개인 정보는 live_check 가 애초에 안 찍는다)
+            echo "why=$(grep -E '^  ✗ ' .live.txt | sed 's/^  ✗ //; s/  — .*//' | head -5 | paste -sd ',' -)" >> "$GITHUB_OUTPUT"
           fi
+          cat .live.txt
 
-      - name: 창구·열쇠 점검 (바뀐 것만 빨간불)
+      # ── 공개 백업이 오늘도 왔는가 · 마지막 저장이 언제인가 ─────────
+      # 저장소의 backup/ 파일만 읽는다(창구를 안 두드린다 · 백업 내용은 안 바꾼다).
+      # 백업 토큰이 만료되거나 앱스크립트 트리거가 멈추면 조용히 끊기고, 그 사실은
+      # 앱스크립트 실행 기록에만 남는다. 이틀째 안 오면 알린다.
+      # ⚠ 선생님이 백업을 비공개 저장소(BACKUP_REPO)로 옮기면 이 저장소에는 더
+      #   안 온다 — 그날 아래 BACKUP_IN_REPO 를 '0' 으로 바꾼다(알림 줄에도 적힌다).
+      - name: 창구·열쇠·백업 점검 (바뀐 것만 빨간불)
         env:
           DEPLOY_KEY: ${{ steps.key.outputs.state }}
+          DEPLOY_WHY: ${{ steps.key.outputs.why }}
+          GS_SYNC: ${{ steps.key.outputs.gs }}
+          GS_WHY: ${{ steps.key.outputs.gs_why }}
           LIVE_SYNC: ${{ steps.live.outputs.state }}
+          LIVE_WHY: ${{ steps.live.outputs.why }}
+          BACKUP_IN_REPO: '1'
         run: node tools/health_check.js --state .health-state.json
+
+      # 빨간불인 날에도 남긴다 — 그래야 다음 날 «어제도 그랬다» 를 안다.
+      # (점검이 상태 파일을 못 쓰고 죽은 날은 이 걸음이 «경로 없음» 경고만 남긴다)
+      - name: 지난번 점검 결과 (남기기 · 빨간불인 날도)
+        if: ${{ always() }}
+        uses: actions/cache/save@v4
+        with:
+          path: .health-state.json
+          key: health-state-${{ github.run_id }}-${{ github.run_attempt }}
