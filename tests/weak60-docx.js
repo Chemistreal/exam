@@ -202,7 +202,10 @@ async function fillBoxes(p, sel, vals) {
       const all = [...mine].join('');
       main.querySelectorAll('p,div,td,th,li').forEach(el => {
         if (el.children.length) return;
-        if (el.classList.contains('back') || el.classList.contains('lq__src')) return;
+        /* .lq__far(«한 걸음 더 · 아직 안 나온 말» 딱지)는 .lq__src 처럼 문항에 붙은 안내지
+           강의 글이 아니다 — 종이에 안 옮겨도 샌 것이 아니다(tools/lecture_quiz.py, 2026-12-10). */
+        if (el.classList.contains('back') || el.classList.contains('lq__src') ||
+            el.classList.contains('lq__far')) return;
         /* `.hw` 의 「이번 진단에서 …」 는 **다른 진단의 말**이라 일부러 뺀다. */
         if (el.closest('.hw') && !/직접\s*해보기/.test(el.textContent)) return;
         const t = sq(el.textContent); if (t.length < 8) return;
