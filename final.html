@@ -1405,7 +1405,7 @@ function rosterDedupe(){
     removed+=arr.length-left.length; saveSubs(e.id,left);
   });
   fToast('겹친 기록 '+removed+'줄을 정리했습니다'); renderRoster();
-  if(removed) sheetCall({action:'dedupe'},function(res){ sheetEditToast(res,'정리했습니다'); });
+  if(removed) sheetEditCall({action:'dedupe'},function(res){ sheetEditToast(res,'정리했습니다'); });
 }
 // 한 글자 차이까지 본다. 두 글자 이상 다르면 다른 사람일 가능성이 크다.
 function editDist(a,b){
@@ -1466,7 +1466,7 @@ function rosterRename(key){
   renderRoster();
   // 시트에도 반영한다. 안 하면 성적문자가 옛 이름으로 나간다.
   var kp=String(key).split('\u0001');
-  if(n) sheetCall({action:'rename',from:L.name,to:to,school:kp[1]||'',grade:kp[2]||''},
+  if(n) sheetEditCall({action:'rename',from:L.name,to:to,school:kp[1]||'',grade:kp[2]||''},
     function(res){ sheetEditToast(res,'고쳤습니다'); });
 }
 /* 두 줄을 한 사람으로 합친다. 받는 쪽의 이름·학교·학년을 그대로 따라간다 —
@@ -1480,7 +1480,7 @@ function rosterMerge(a,b){
   if(n && A.name!==B.name) noteRename(A.name,B.name);
   fToast(n+'건을 "'+B.full+'" 로 합쳤습니다'); renderRoster();
   if(n && A.name!==B.name)
-    sheetCall({action:'rename',from:A.name,to:B.name},function(res){ sheetEditToast(res,'고쳤습니다'); });
+    sheetEditCall({action:'rename',from:A.name,to:B.name},function(res){ sheetEditToast(res,'고쳤습니다'); });
 }
 function rosterDelName(key){
   var L=rosterLabel(key), list=(rosterIndex()[key]||[]);
@@ -1512,7 +1512,7 @@ function rosterDelName(key){
     if(left.length!==arr.length){ n+=arr.length-left.length; saveSubs(e.id,left); }
   });
   fToast('"'+L.full+'" 기록 '+n+'건을 지웠습니다'); renderRoster();
-  if(n) sheetCall({action:'deleteName',name:L.name,
+  if(n) sheetEditCall({action:'deleteName',name:L.name,
                    school:(String(key).split('\u0001')[1]||''), grade:(String(key).split('\u0001')[2]||'')},
     function(res){ sheetEditToast(res,'지웠습니다'); });
 }
@@ -1541,7 +1541,7 @@ function rosterEdit(examId,idx){
   if(nm!==was) noteRename(was,nm);
   r.name=nm; r.school=(p[1]||'').trim(); r.grade=(p[2]||'').trim();
   saveSubs(examId,arr); fToast('고쳤습니다'); renderRoster();
-  sheetCall({action:'editRow',exam:examId,name:was,answers:ansStr,
+  sheetEditCall({action:'editRow',exam:examId,name:was,answers:ansStr,
              setName:nm,setSchool:r.school,setGrade:r.grade},
     function(res){ sheetEditToast(res,'고쳤습니다'); });
 }
@@ -1586,7 +1586,7 @@ function rosterDel(examId,idx){
       +'이 브라우저에서 지우고, 구글 시트의 같은 행도 함께 지웁니다.\n되돌릴 수 없습니다.')) return;
   var nm0=(r.name||'').trim(), ans0=(r.ans||[]).join('');
   arr.splice(idx,1); saveSubs(examId,arr); fToast('지웠습니다'); renderRoster();
-  sheetCall({action:'deleteRow',exam:examId,name:nm0,answers:ans0},
+  sheetEditCall({action:'deleteRow',exam:examId,name:nm0,answers:ans0},
     function(res){ sheetEditToast(res,'지웠습니다'); });
 }
 function rosterExport(){
@@ -5270,7 +5270,11 @@ function sheetCall(params,onDone,waitMs){
     /* 시트가 「열쇠가 필요하다」고 답하면 한 번만 물어보고 그대로 다시 부른다.
        선생님이 매번 어디 가서 켜고 오시게 하지 않으려는 것이다. 취소하시면
        평소의 실패 처리로 흘러간다 — 화면이 멈추지 않는다. */
-    if(res.needToken && !params.token && !sheetCall._asking){
+    /* ⚠ **공유 성적표에서는 묻지 않는다** (2026-12-10 점검 exam-student-4).
+       열쇠를 켜는 순간 학부모 폰에 «시트 관리 열쇠를 넣어 주세요» 창이 떴다 —
+       공유 화면도 성장 추적을 위해 history 를 부르기 때문이다. 학부모에게
+       열쇠를 물을 일은 없다. 그 화면은 이력을 못 받은 채로 그린다. */
+    if(res.needToken && !params.token && !sheetCall._asking && !fShared && !window.__sharedReport){
       sheetCall._asking=true;
       var v=null;
       try{ v=window.prompt('시트 관리 열쇠를 넣어 주세요 (이 기기에만 저장됩니다)', ''); }catch(e){ v=null; }
@@ -5288,6 +5292,44 @@ function sheetCall(params,onDone,waitMs){
   setTimeout(function(){ if(!done){ cleanup(); onDone({error:'시트 응답 없음(시간 초과)'}); } }, waitMs||12000);
 }
 function sheetFetch(examId,onDone){ sheetCall({action:'list',exam:examId},onDone); }
+/* ── 고치기·지우기는 POST 로 (2026-12-10 점검 security-3) ───────────────────
+   이름 바꾸기·지우기가 GET 이라 **주소를 누르기만 해도** 돌았다. 단톡방에 링크
+   하나를 올려 두면 누른 사람의 브라우저가 한 학생의 전 회차를 지운다. 창구는
+   이제 그런 GET 에 `needPost` 로 답한다 — 그러면 같은 것을 POST 로 다시 보낸다.
+
+   먼저 GET 으로 묻는 까닭: 창구가 아직 옛 판이면 POST 를 **학생 제출로 읽어**
+   시트에 빈 줄을 덧붙인다. 옛 판은 GET 을 그대로 받으므로 거기서 끝난다.
+   POST 응답은 읽힌다(앱스크립트가 돌려보내는 주소가 CORS 를 연다 — DT 가
+   같은 길로 저장 결과를 읽는다). 못 읽으면 실패로 알리고 시트를 다시 보게 한다. */
+function sheetEditCall(params,onDone,waitMs){
+  sheetCall(params,function(res){
+    if(!res || !res.needPost){ onDone(res); return; }
+    sheetPostCall(params,onDone,waitMs);
+  },waitMs);
+}
+function sheetPostCall(params,onDone,waitMs){
+  if(!SHEET_ENDPOINT || typeof fetch!=='function'){ onDone({error:'시트 주소가 설정되지 않았습니다'}); return; }
+  var body={}; for(var k in params) if(params[k]!=null) body[k]=params[k];
+  var tk=adminToken(); if(tk && !body.token) body.token=tk;
+  var done=false;
+  var tm=setTimeout(function(){ if(!done){ done=true; onDone({error:'시트 응답 없음(시간 초과) — 시트에서 불러오기로 반영됐는지 확인하세요'}); } }, waitMs||20000);
+  fetch(SHEET_ENDPOINT,{method:'POST',body:JSON.stringify(body)})
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if(done) return; done=true; clearTimeout(tm); j=j||{};
+      if(j.needToken && !params.token && !fShared && !window.__sharedReport && !sheetCall._asking){
+        sheetCall._asking=true;
+        var v=null; try{ v=window.prompt('시트 관리 열쇠를 넣어 주세요 (이 기기에만 저장됩니다)',''); }catch(e){ v=null; }
+        sheetCall._asking=false;
+        if(v){ setAdminToken(v.trim()); sheetPostCall(params,onDone,waitMs); return; }
+      }
+      onDone(j);
+    })
+    .catch(function(){
+      if(done) return; done=true; clearTimeout(tm);
+      onDone({error:'시트 응답을 읽지 못했습니다 — 시트에서 불러오기로 반영됐는지 확인하세요'});
+    });
+}
 /* 시트 쪽 결과를 사람 말로. 열쇠가 없으면 시트는 수정을 아예 받지 않는다. */
 function sheetEditToast(res,what){
   if(!res||res.error){
@@ -5411,6 +5453,9 @@ function markSynced(){ try{ localStorage.setItem(SYNC_KEY, String(Date.now())); 
    시트 쪽(action=all)이 아직 안 배포됐으면 옛길로 되돌아간다. */
 function syncOneShot(onDone){
   sheetCall({action:'all'},function(res){
+    /* 창구가 «못 읽었다» 고 말했다 — 옛길(회차별 list)로 서른여덟 번 다시 묻지
+       않는다. 그 길도 같은 시트를 읽는다(2026-12-10 점검 exam-hub-9). */
+    if(res && res.ok===false && res.readFail){ onDone({readFail:true}); return; }
     if(!res || res.error || res.ok===false || !res.rows){ onDone(null); return; }
     var byId={};
     (res.rows||[]).forEach(function(r){
@@ -5551,6 +5596,13 @@ function refreshScreen(){
 function syncAllFromSheet(onDone, quiet){
   if(!quiet) fToast('시트에서 불러오는 중…');
   syncOneShot(function(one){
+    if(one && one.readFail){
+      /* 못 읽은 것을 «이미 같습니다» 라 하지 않고, 맞춘 시각도 찍지 않는다 —
+         찍으면 통합관리가 «✓ 파이널 시트 · 방금» 을 띄운다. */
+      if(!quiet) fToast('시트를 읽지 못했습니다 — 잠시 뒤 다시 눌러 주세요 (이 브라우저 기록은 그대로입니다)');
+      if(typeof onDone==='function') onDone({added:0, failed:FINAL_EXAMS.length, exams:0, gaveUp:true, readFail:true});
+      return;
+    }
     if(one){
       markSynced();
       /* ── 자동으로는 **다시 안 보낸다** (선생님 결정 2026-08-12) ──────────

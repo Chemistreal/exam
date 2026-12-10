@@ -67,7 +67,7 @@ function fakeSheet(rows) {
   return sheet;
 }
 
-function load(sheet) {
+function load(sheet, prop) {
   const gas = {
     Logger: { log() {} },
     SpreadsheetApp: {
@@ -81,7 +81,7 @@ function load(sheet) {
     },
     Utilities: { formatDate: GAS_ENV.formatDate },
     Session: { getScriptTimeZone: () => 'Asia/Seoul' },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: () => '' }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => ((prop || {})[k] || '') }) },
   };
   vm.createContext(gas);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'AppsScript-Code.gs'), 'utf8'), gas);
@@ -89,6 +89,11 @@ function load(sheet) {
   gas.fillReportMessages = () => sheet._bump();
   return gas;
 }
+
+/* 고치기·지우기는 이제 **POST 로만** 받는다(2026-12-10 점검 security-3 — GET 은
+   주소를 누르기만 해도 돌아서 링크 장난으로 한 학생 기록을 지울 수 있었다).
+   검사도 앱이 실제로 보내는 길(doPost 에 action 을 실어)로 부른다. */
+const edit = (gas, o) => gas.doPost({ postData: { contents: JSON.stringify(o.parameter) } });
 
 // [0시험 1이름 2링크 3저장시각 4수험번호 5응시일 6학교 7학년 …16답안]
 const R = (exam, name, school, grade, ans) => {
@@ -110,7 +115,7 @@ console.log('── 열쇠 없이 통한다 ──');
 {
   const sh = fakeSheet(seed());
   const gas = load(sh);
-  const out = JSON.parse(gas.doGet({ parameter: { action: 'rename', from: '김지 성', to: '김마루' } })._t);
+  const out = JSON.parse(edit(gas, { parameter: { action: 'rename', from: '김지 성', to: '김마루' } })._t);
   chk('키 없이 고쳐진다', [out.ok, out.changed], [true, 3]);
 }
 {
@@ -122,16 +127,33 @@ console.log('── 열쇠 없이 통한다 ──');
   chk('unauthorized 응답이 없다', /'unauthorized'/.test(src), false);
 }
 
+console.log('\n── 주소(GET)로는 고치지도 지우지도 않는다 ──');
+{
+  const sh = fakeSheet(seed());
+  const gas = load(sh);
+  for (const a of ['rename', 'editRow', 'deleteRow', 'deleteName', 'dedupe']) {
+    const out = JSON.parse(gas.doGet({ parameter: { action: a, name: '김지 성', from: '김지 성', to: 'X',
+      exam: 'jmchc-6', answers: A1 } })._t);
+    chk('GET ' + a + ' 은 POST 로 돌려보낸다', [out.ok, out.needPost], [false, true]);
+  }
+  chk('GET 으로는 한 줄도 안 바뀌었다', names(sh), ['김지 성', '이아람', '김지 성', '김지 성']);
+  /* 학생 제출길과 섞이지 않는다 — action 이 실린 POST 는 줄을 덧붙이지 않는다. */
+  const before = sh._grid.length;
+  const bad = JSON.parse(edit(gas, { parameter: { action: 'nope' } })._t);
+  chk('모르는 동작은 거절한다', bad.ok, false);
+  chk('모르는 동작이 줄을 덧붙이지 않는다', sh._grid.length, before);
+}
+
 console.log('\n── 지목하지 않으면 아무것도 안 지운다 ──');
 {
   // 열쇠가 없어진 뒤로는 이것이 유일한 안전장치다.
   const sh = fakeSheet(seed());
   const gas = load(sh);
-  const noName = JSON.parse(gas.doGet({ parameter: { action: 'deleteRow', exam: 'jmchc-6', answers: A1 } })._t);
+  const noName = JSON.parse(edit(gas, { parameter: { action: 'deleteRow', exam: 'jmchc-6', answers: A1 } })._t);
   chk('이름 없이는 못 지운다', noName.error, 'bad-args');
-  const noAns = JSON.parse(gas.doGet({ parameter: { action: 'deleteRow', exam: 'jmchc-6', name: '김지 성' } })._t);
+  const noAns = JSON.parse(edit(gas, { parameter: { action: 'deleteRow', exam: 'jmchc-6', name: '김지 성' } })._t);
   chk('답안 없이는 못 지운다', noAns.error, 'bad-args');
-  const wrong = JSON.parse(gas.doGet({ parameter: { action: 'deleteRow', exam: 'jmchc-6', name: '김지 성',
+  const wrong = JSON.parse(edit(gas, { parameter: { action: 'deleteRow', exam: 'jmchc-6', name: '김지 성',
     answers: '4'.repeat(60) } })._t);
   chk('답안이 어긋나면 0건', wrong.changed, 0);
   chk('행이 하나도 안 없어졌다', sh._grid.length, 4);
@@ -146,14 +168,14 @@ console.log('\n── 이름 일괄 고치기 ──');
 {
   const sh = fakeSheet(seed());
   const gas = load(sh);
-  const out = JSON.parse(gas.doGet({ parameter: { action: 'rename', from: '김지 성', to: '김마루' } })._t);
+  const out = JSON.parse(edit(gas, { parameter: { action: 'rename', from: '김지 성', to: '김마루' } })._t);
   chk('3건 고쳤다', [out.ok, out.changed], [true, 3]);
   chk('전 시험에 닿는다', names(sh), ['김마루', '이아람', '김마루', '김마루']);
   chk('남의 이름은 그대로', names(sh)[1], '이아람');
   chk('성적문자를 다시 만든다', sh._rebuilt(), 1);
-  const none = JSON.parse(gas.doGet({ parameter: { action: 'rename', from: '없는사람', to: 'X' } })._t);
+  const none = JSON.parse(edit(gas, { parameter: { action: 'rename', from: '없는사람', to: 'X' } })._t);
   chk('없는 이름이면 0건', none.changed, 0);
-  const bad = JSON.parse(gas.doGet({ parameter: { action: 'rename', from: '김마루', to: '' } })._t);
+  const bad = JSON.parse(edit(gas, { parameter: { action: 'rename', from: '김마루', to: '' } })._t);
   chk('빈 이름으로는 못 바꾼다', bad.error, 'bad-args');
 }
 
@@ -161,7 +183,7 @@ console.log('\n── 한 줄 고치기 ──');
 {
   const sh = fakeSheet(seed());
   const gas = load(sh);
-  const out = JSON.parse(gas.doGet({ parameter: { action: 'editRow', exam: 'jmchc-6', name: '김지 성',
+  const out = JSON.parse(edit(gas, { parameter: { action: 'editRow', exam: 'jmchc-6', name: '김지 성',
     answers: A1, setName: '김마루', setSchool: '대원국제중', setGrade: '3' } })._t);
   chk('한 줄만 바뀐다', out.changed, 1);
   chk('그 줄이 바뀌었다', [sh._grid[0][1], sh._grid[0][6], sh._grid[0][7]], ['김마루', '대원국제중', '3']);
@@ -173,7 +195,7 @@ console.log('\n── 한 줄 지우기 ──');
 {
   const sh = fakeSheet(seed());
   const gas = load(sh);
-  const out = JSON.parse(gas.doGet({ parameter: { action: 'deleteRow', exam: 'jmchc-6', name: '김지 성',
+  const out = JSON.parse(edit(gas, { parameter: { action: 'deleteRow', exam: 'jmchc-6', name: '김지 성',
     answers: A1 } })._t);
   chk('한 줄만 지운다', [out.changed, sh._grid.length], [1, 3]);
   chk('남은 줄', names(sh), ['이아람', '김지 성', '김지 성']);
@@ -185,7 +207,7 @@ console.log('\n── 한 줄 지우기 ──');
   const rows = seed(); rows.splice(2, 0, R(T6, '김지 성', 'X중', '2', A1));
   const sh = fakeSheet(rows);
   const gas = load(sh);
-  const out = JSON.parse(gas.doGet({ parameter: { action: 'deleteRow', exam: 'jmchc-6', name: '김지 성',
+  const out = JSON.parse(edit(gas, { parameter: { action: 'deleteRow', exam: 'jmchc-6', name: '김지 성',
     answers: A1 } })._t);
   chk('겹친 두 줄을 지운다', out.changed, 2);
   /* 이름만 보면 안 된다. 앞에서부터 지우면 남은 줄이 밀려 **다른 답안의
@@ -199,15 +221,15 @@ console.log('\n── 학생 통째로 지우기 ──');
 {
   const sh = fakeSheet(seed());
   const gas = load(sh);
-  const bad = JSON.parse(gas.doGet({ parameter: { action: 'deleteName' } })._t);
+  const bad = JSON.parse(edit(gas, { parameter: { action: 'deleteName' } })._t);
   chk('이름 없이는 못 지운다', bad.error, 'bad-args');
   chk('행이 그대로', sh._grid.length, 4);
-  const out = JSON.parse(gas.doGet({ parameter: { action: 'deleteName', name: '김지 성' } })._t);
+  const out = JSON.parse(edit(gas, { parameter: { action: 'deleteName', name: '김지 성' } })._t);
   // 시험을 가리지 않는다 — 그 사람의 기록을 전부 없애는 동작이다
   chk('전 시험에서 지운다', out.changed, 3);
   chk('남는 것은 남의 기록뿐', sh._grid.map(r => r[1]), ['이아람']);
   chk('성적문자를 다시 만든다', sh._rebuilt(), 1);
-  const none = JSON.parse(gas.doGet({ parameter: { action: 'deleteName', name: '없는사람' } })._t);
+  const none = JSON.parse(edit(gas, { parameter: { action: 'deleteName', name: '없는사람' } })._t);
   chk('없는 이름이면 0건', none.changed, 0);
   chk('0건일 때 행이 그대로', sh._grid.length, 1);
 }
@@ -220,7 +242,7 @@ console.log('\n── 학생 통째로 지우기 ──');
     R(T7, '남을사람', 'Y중', '3', A1),
   ]);
   const gas = load(sh);
-  const out = JSON.parse(gas.doGet({ parameter: { action: 'deleteName', name: '지울사람' } })._t);
+  const out = JSON.parse(edit(gas, { parameter: { action: 'deleteName', name: '지울사람' } })._t);
   chk('띄엄띄엄 있어도 다 지운다', out.changed, 2);
   chk('엉뚱한 줄이 안 날아간다', sh._grid.map(r => r[1] + '|' + String(r[16]).slice(1, 2)),
       ['남을사람|2', '남을사람|1']);
@@ -236,7 +258,7 @@ console.log('\n── 학교·학년으로 동명이인 가르기 ──');
     R(T7, '이서준', '과천중', '2', A3),
   ]);
   const gas = load(sh);
-  const out = JSON.parse(gas.doGet({ parameter: { action: 'rename', from: '이서준', to: '이서준A',
+  const out = JSON.parse(edit(gas, { parameter: { action: 'rename', from: '이서준', to: '이서준A',
     school: '과천중', grade: '2' } })._t);
   chk('그 학교·학년만 바뀐다', out.changed, 2);
   chk('동명이인은 그대로', sh._grid.map(r => r[1] + '|' + r[6]),
@@ -248,7 +270,7 @@ console.log('\n── 학교·학년으로 동명이인 가르기 ──');
     R(T6, '이서준', '분당중', '3', A2),
   ]);
   const gas = load(sh);
-  const out = JSON.parse(gas.doGet({ parameter: { action: 'deleteName', name: '이서준',
+  const out = JSON.parse(edit(gas, { parameter: { action: 'deleteName', name: '이서준',
     school: '분당중', grade: '3' } })._t);
   chk('지정한 학생만 지운다', out.changed, 1);
   chk('남는 쪽', sh._grid.map(r => r[6]), ['과천중']);
@@ -265,12 +287,12 @@ console.log('\n── 겹친 줄 정리 ──');
     R(T7, '이서준', '', '', A1),          // 시험이 다르다 → 다른 응시
   ]);
   const gas = load(sh);
-  const out = JSON.parse(gas.doGet({ parameter: { action: 'dedupe' } })._t);
+  const out = JSON.parse(edit(gas, { parameter: { action: 'dedupe' } })._t);
   chk('한 줄만 지운다', out.changed, 1);
   chk('채워진 줄을 남긴다', sh._grid.map(r => r[0].slice(-2) + '|' + r[6] + '|' + String(r[16]).slice(1, 2)),
       ['6회|과천중|1', '6회|과천중|2', '7회||1']);
   chk('성적문자를 다시 만든다', sh._rebuilt(), 1);
-  const again = JSON.parse(gas.doGet({ parameter: { action: 'dedupe' } })._t);
+  const again = JSON.parse(edit(gas, { parameter: { action: 'dedupe' } })._t);
   chk('두 번 돌려도 더 안 지운다', again.changed, 0);
 }
 
@@ -281,6 +303,60 @@ console.log('\n── 읽기 ──');
   const out = JSON.parse(gas.doGet({ parameter: { action: 'list', exam: 'jmchc-6' } })._t);
   chk('목록이 나온다', out.ok, true);
   chk('열쇠 경고는 이제 없다', out.warning, undefined);
+  chk('열쇠를 안 두면 예전처럼 이름이 실린다', out.students.map(x => x.name).sort(),
+      ['김지 성', '김지 성', '이아람'].sort());
+  const all = JSON.parse(gas.doGet({ parameter: { action: 'list', exam: 'zz-없는회차' } })._t);
+  chk('열쇠를 안 두면 표에 없는 id 는 예전처럼 다 준다(하위호환)', all.students.length, 4);
+}
+
+/* ── 열쇠(ADMIN_TOKEN)를 켜면 list 도 이름을 안 준다 (2026-12-10 점검 security-2) ──
+   켜도 list 가 이름·학교·학년·답안을 줬고, 표에 없는 id 하나면 전 회차가 나왔다.
+   학생 자기채점(grade-j0)이 쓰는 것은 답안뿐이라 답안·날짜만 준다. */
+console.log('\n── 열쇠를 켜면 list 는 이름 없이 · 아는 회차만 ──');
+{
+  const sh = fakeSheet(seed());
+  const gas = load(sh, { ADMIN_TOKEN: 'k-123' });
+  const out = JSON.parse(gas.doGet({ parameter: { action: 'list', exam: 'jmchc-6' } })._t);
+  chk('열쇠 없이도 답안 분포는 나온다', out.students.length, 3);
+  chk('이름·학교·학년·수험번호가 안 실린다',
+      out.students.some(x => 'name' in x || 'school' in x || 'grade' in x || 'examno' in x), false);
+  chk('잠긴 대답이라고 적는다', out.locked, true);
+  const unk = JSON.parse(gas.doGet({ parameter: { action: 'list', exam: 'zz-없는회차' } })._t);
+  chk('표에 없는 id 면 빈 대답이다(전 회차가 안 나온다)', [unk.students.length, unk.unknown], [0, true]);
+  const none = JSON.parse(gas.doGet({ parameter: { action: 'list' } })._t);
+  chk('회차를 안 주면 빈 대답이다', none.students.length, 0);
+  const tok = JSON.parse(gas.doGet({ parameter: { action: 'list', exam: 'jmchc-6', token: 'k-123' } })._t);
+  chk('열쇠를 주면 예전처럼 이름이 실린다', tok.students.every(x => !!x.name), true);
+  const del = JSON.parse(edit(gas, { parameter: { action: 'deleteName', name: '이아람' } })._t);
+  chk('열쇠 없는 POST 지우기는 막힌다', [del.ok, del.needToken], [false, true]);
+  chk('막힌 지우기는 한 줄도 안 지운다', sh._grid.length, 4);
+  const del2 = JSON.parse(edit(gas, { parameter: { action: 'deleteName', name: '이아람', token: 'k-123' } })._t);
+  chk('열쇠를 실은 POST 지우기는 된다', [del2.ok, del2.changed], [true, 1]);
+}
+
+/* ── 이 응시가 시트에 있나 — 참·거짓만 (2026-12-10 점검 exam-student-1) ── */
+console.log('\n── has: 닿았는지 참·거짓만 묻는다 ──');
+{
+  const sh = fakeSheet(seed());
+  const gas = load(sh, { ADMIN_TOKEN: 'k-123' });    // 열쇠를 켜도 열려 있다(학생 폰이 부른다)
+  const q = o => JSON.parse(gas.doGet({ parameter: Object.assign({ action: 'has' }, o) })._t);
+  const yes = q({ exam: T6, name: '김지성', answers: A1 });
+  chk('있는 응시면 참 (띄어쓰기는 같은 사람)', [yes.ok, yes.has], [true, true]);
+  chk('대답에 이름·답안·점수가 없다', Object.keys(yes).sort(), ['has', 'ok']);
+  chk('답안이 다르면 거짓', q({ exam: T6, name: '김지 성', answers: '4'.repeat(60) }).has, false);
+  chk('회차가 다르면 거짓', q({ exam: 'JMChC 모의고사 9회', name: '김지 성', answers: A1 }).has, false);
+  chk('빈 인자는 거절', q({ exam: T6 }).ok, false);
+}
+
+/* ── 못 읽었을 때 «비었다» 고 말하지 않는다 (2026-12-10 점검 exam-hub-9) ── */
+console.log('\n── 읽기가 엎어지면 ok:false ──');
+{
+  const broken = { getLastRow() { throw new Error('Service unavailable'); } };
+  const gas = load(broken);
+  for (const a of [{ action: 'all' }, { action: 'history', name: '김지 성' }, { action: 'list', exam: 'jmchc-6' }]) {
+    const out = JSON.parse(gas.doGet({ parameter: a })._t);
+    chk(a.action + ' 는 실패를 실패라고 말한다', [out.ok, out.readFail], [false, true]);
+  }
 }
 
 /* ── 검사가 남긴 줄만 지운다 ────────────────────────────────────────

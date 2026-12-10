@@ -3745,7 +3745,7 @@ const App={
      const el=document.getElementById('ecn-'+id); if(el)el.textContent=this.examBaseN(ex)+names.size;
     }catch(e){} cleanup(); };
    sc.onerror=()=>{ if(!done)cleanup(); };
-   sc.src=SHEET_ENDPOINT+(SHEET_ENDPOINT.includes('?')?'&':'?')+'action=list&exam='+encodeURIComponent(id)+'&key='+encodeURIComponent(this.syncKey())+'&callback='+cb;
+   sc.src=SHEET_ENDPOINT+(SHEET_ENDPOINT.includes('?')?'&':'?')+'action=list&exam='+encodeURIComponent(id)+'&token='+encodeURIComponent(this.syncKey())+'&callback='+cb;
    document.body.appendChild(sc);
    setTimeout(()=>{ if(!done)cleanup(); },8000);
   });
@@ -3859,8 +3859,11 @@ const App={
  saveDeleted(id,set){ try{ localStorage.setItem(this.delKey(id), JSON.stringify([...set].slice(-2000))); }catch(e){} },
  markDeleted(id,recs){ const set=this.deletedSet(id); recs.forEach(r=>set.add(this.sig(r))); this.saveDeleted(id,set); },
  unmarkDeleted(id,recs){ const set=this.deletedSet(id); recs.forEach(r=>set.delete(this.sig(r))); this.saveDeleted(id,set); },
- syncKey(){ try{ return localStorage.getItem('chemistreal:synckey')||''; }catch(e){ return ''; } },
- setSyncKey(){ const cur=this.syncKey(); const v=prompt('동기화 키를 입력하세요.\nApps Script의 SECRET 값과 똑같이 맞춰야 합니다. (소스에 저장되지 않고 이 브라우저에만 보관)', cur); if(v===null)return; try{ localStorage.setItem('chemistreal:synckey', v.trim()); }catch(e){} this.toast(v.trim()?'동기화 키를 저장했습니다':'동기화 키를 비웠습니다'); },
+ /* 시트 열쇠는 하나뿐이다 — 스크립트 속성 ADMIN_TOKEN (final.html 과 같은 자리에 둔다).
+    예전 «동기화 키(SECRET)» 는 서버가 보지도 않는 값이었다(2026-12-10 점검 security-9).
+    속성을 안 넣었으면 비워 둬도 예전처럼 돈다. */
+ syncKey(){ try{ return localStorage.getItem('chemistreal_admin_token')||''; }catch(e){ return ''; } },
+ setSyncKey(){ const cur=this.syncKey(); const v=prompt('시트 관리 열쇠(스크립트 속성 ADMIN_TOKEN)를 넣어 주세요.\n속성을 안 넣었으면 비워 두세요. (이 브라우저에만 보관)', cur); if(v===null)return; try{ if(v.trim()) localStorage.setItem('chemistreal_admin_token', v.trim()); else localStorage.removeItem('chemistreal_admin_token'); }catch(e){} this.toast(v.trim()?'관리 열쇠를 저장했습니다':'관리 열쇠를 비웠습니다'); },
  idOf(s){ const nm=this.normName(s.name); return nm?('n:'+nm):('e:'+(s.examno||'?')); },
  latestSubs(id){
   const m=new Map();
@@ -4403,7 +4406,7 @@ const App={
   const latest=this.latestSubs(this.exam.id), added=latest.length, seed=this.seedCount(this.exam.id), tot=seed+added, subN=this.subs(this.exam.id).length;
   const stat=added>=MIN_STAT?`<span class="rb-live">실측 통계 적용 중</span>`:`<span class="muted">${MIN_STAT}명부터 실측 정답률·변별도</span>`;
   el.innerHTML=`<span>전체 누적 <b>${tot}명</b> <span class="muted">(기존 ${seed} + 추가 ${added}${subN>added?` · 응시 ${subN}회`:''})</span> &nbsp;${stat}</span>
-   <span class="rb-r">${added?`<button class="lnk2" onclick="App.showDash()">반 대시보드</button><span class="rb-sep">·</span><button class="lnk2" onclick="App.showRoster()">학생 목록</button><span class="rb-sep">·</span>`:''}<button class="lnk2" onclick="App.exportRoster()">내보내기</button><label class="lnk2" style="cursor:pointer;margin-left:9px">불러오기<input type="file" accept="application/json" style="display:none" onchange="App.importRoster(event)"></label>${SHEET_ENDPOINT?`<button class="lnk2" style="margin-left:9px" onclick="App.loadFromSheet()">시트 동기화</button><button class="lnk2" style="margin-left:9px" onclick="App.setSyncKey()">동기화 키</button>`:''}${added?`<button class="lnk" style="margin-left:9px" onclick="App.openDelPanel()">학생 기록 지우기</button>`:''}</span>`;
+   <span class="rb-r">${added?`<button class="lnk2" onclick="App.showDash()">반 대시보드</button><span class="rb-sep">·</span><button class="lnk2" onclick="App.showRoster()">학생 목록</button><span class="rb-sep">·</span>`:''}<button class="lnk2" onclick="App.exportRoster()">내보내기</button><label class="lnk2" style="cursor:pointer;margin-left:9px">불러오기<input type="file" accept="application/json" style="display:none" onchange="App.importRoster(event)"></label>${SHEET_ENDPOINT?`<button class="lnk2" style="margin-left:9px" onclick="App.loadFromSheet()">시트 동기화</button><button class="lnk2" style="margin-left:9px" onclick="App.setSyncKey()">관리 열쇠</button>`:''}${added?`<button class="lnk" style="margin-left:9px" onclick="App.openDelPanel()">학생 기록 지우기</button>`:''}</span>`;
  },
  newStudent(){ this.openExam(this.exam.id); },
  distMini(totals){
@@ -4753,7 +4756,7 @@ const App={
   const id=this.exam.id, cb='__sheetCb'+Date.now();
   const sc=document.createElement('script'); let done=false;
   window[cb]=(res)=>{ done=true; try{
-    if(res&&res.ok===false){ this.toast('동기화 거부됨: 키 불일치 또는 권한 문제'); cleanup(); return; }
+    if(res&&res.ok===false){ this.toast(res.needToken?'시트가 관리 열쇠를 요구합니다 — «관리 열쇠» 를 눌러 넣어 주세요':'시트를 읽지 못했습니다 — 잠시 뒤 다시 시도하세요'); cleanup(); return; }
     const rows=(res&&res.students)||[]; let arr=this.subs(id); const tomb=this.deletedSet(id);
     const seen=new Set(arr.map(x=>this.sig(x)));
     let n=0; rows.forEach(rec=>{ if(!rec||!rec.answers)return; const a=String(rec.answers).replace(/[^0-4]/g,''); if(a.length<qsLen)return; rec.answers=a; const sg=this.sig(rec); if(seen.has(sg)||tomb.has(sg))return; seen.add(sg); rec.ts=rec.ts||Date.now()+n; arr.push(rec); n++; });
@@ -4762,7 +4765,7 @@ const App={
   const qsLen=this.exam.questions.length;
   const cleanup=()=>{ try{delete window[cb];}catch(e){window[cb]=undefined;} if(sc.parentNode)sc.parentNode.removeChild(sc); };
   sc.onerror=()=>{ if(!done){ this.toast('시트 연결 실패: 배포·권한을 확인하세요'); cleanup(); } };
-  sc.src=SHEET_ENDPOINT+(SHEET_ENDPOINT.includes('?')?'&':'?')+'action=list&exam='+encodeURIComponent(id)+'&key='+encodeURIComponent(this.syncKey())+'&callback='+cb;
+  sc.src=SHEET_ENDPOINT+(SHEET_ENDPOINT.includes('?')?'&':'?')+'action=list&exam='+encodeURIComponent(id)+'&token='+encodeURIComponent(this.syncKey())+'&callback='+cb;
   document.body.appendChild(sc);
   setTimeout(()=>{ if(!done){ this.toast('시트 응답이 없습니다(타임아웃)'); cleanup(); } },8000);
  },
@@ -4770,7 +4773,6 @@ const App={
   if(this.demo || this.shared || !SHEET_ENDPOINT) return;
   const qs=this.exam.questions;
   const payload={
-   key:this.syncKey(),
    name:this.idData.name||'', examno:this.idData.examno||'', school:this.idData.school||'', grade:this.idData.grade||'',
    date:this.idData.date||'', exam:this.exam.title,
    total:r.total, max:r.maxTotal, pct100:+r.my100.toFixed(1),
@@ -4795,13 +4797,13 @@ const App={
   const cleanup=()=>{ try{delete window[cb];}catch(e){window[cb]=undefined;} if(sc.parentNode)sc.parentNode.removeChild(sc); };
   const retryOrFail=()=>{ if(attempt<3){ setTimeout(()=>this._confirmSave(id,mySig,attempt+1),1500*attempt); } else { this.toast('시트 저장을 확인하지 못했습니다 · 로컬 기록은 안전합니다. 내보내기로 백업하거나 잠시 후 시트 동기화로 확인하세요'); } };
   window[cb]=(res)=>{ done=true; try{
-    if(res&&res.ok===false){ this.toast('동기화 키 불일치로 저장을 확인할 수 없습니다 · 동기화 키를 확인하세요'); cleanup(); return; }
+    if(res&&res.ok===false){ this.toast(res.needToken?'관리 열쇠가 없어 저장을 확인할 수 없습니다 · «관리 열쇠» 를 넣어 주세요':'시트를 읽지 못해 저장을 확인할 수 없습니다 · 잠시 뒤 시트 불러오기로 확인하세요'); cleanup(); return; }
     const rows=(res&&res.students)||[];
     const hit=rows.some(rec=>{ if(!rec||!rec.answers)return false; rec.answers=String(rec.answers).replace(/[^0-4]/g,''); return this.sig(rec)===mySig; });
     if(hit){ this.toast('시트 저장 확인됨 · 현재 '+rows.length+'행'); } else { retryOrFail(); }
    }catch(e){ retryOrFail(); } cleanup(); };
   sc.onerror=()=>{ if(!done){ cleanup(); retryOrFail(); } };
-  sc.src=SHEET_ENDPOINT+(SHEET_ENDPOINT.includes('?')?'&':'?')+'action=list&exam='+encodeURIComponent(id)+'&key='+encodeURIComponent(this.syncKey())+'&callback='+cb;
+  sc.src=SHEET_ENDPOINT+(SHEET_ENDPOINT.includes('?')?'&':'?')+'action=list&exam='+encodeURIComponent(id)+'&token='+encodeURIComponent(this.syncKey())+'&callback='+cb;
   document.body.appendChild(sc);
   setTimeout(()=>{ if(!done){ cleanup(); retryOrFail(); } },8000);
  },

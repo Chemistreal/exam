@@ -324,6 +324,43 @@ const SEED = () => {
   chk('키는 이제 안 보낸다', /(^|&)key=/.test(sent[0] || ''), false);
   chk('콜백 이름을 붙인다', /(^|&)callback=__fsheet/.test(sent[0] || ''), true);
 
+  /* ── 고치기·지우기는 POST 로 (2026-12-10 점검 security-3) ────────────
+     창구가 GET 지우기에 «POST 로만» 이라 답하면 같은 것을 POST 로 다시 보낸다.
+     주소를 누르기만 해도 지워지던 길을 막은 것이다. 옛 창구(GET 이 통함)에서는
+     POST 를 안 보낸다 — 옛 창구는 POST 를 학생 제출로 읽어 빈 줄을 덧붙인다. */
+  console.log('\n── 창구가 POST 를 요구하면 POST 로 다시 보낸다 ──');
+  const viaPost = await page.evaluate(() => new Promise(res => {
+    const add = document.body.appendChild;
+    document.body.appendChild = function (el) {
+      if (el && el.tagName === 'SCRIPT' && /action=deleteName/.test(el.src || '')) {
+        const m = /callback=([^&]+)/.exec(el.src);
+        setTimeout(() => { try { window[m[1]]({ ok: false, needPost: true }); } catch (e) {} }, 0);
+        return el;
+      }
+      return add.call(document.body, el);
+    };
+    const posted = [];
+    const of = window.fetch;
+    window.fetch = function (u, o) {
+      if (o && o.method === 'POST') { posted.push(JSON.parse(o.body));
+        return Promise.resolve({ json: () => Promise.resolve({ ok: true, changed: 2 }) }); }
+      return of.apply(this, arguments);
+    };
+    sheetEditCall({ action: 'deleteName', name: '가짜학생' }, r => {
+      window.fetch = of; res({ r: r, posted: posted });
+    });
+  }));
+  chk('POST 로 다시 보냈다', viaPost.posted.length, 1);
+  chk('POST 본문에 동작과 이름이 실렸다',
+      [viaPost.posted[0] && viaPost.posted[0].action, viaPost.posted[0] && viaPost.posted[0].name], ['deleteName', '가짜학생']);
+  chk('POST 의 대답을 그대로 돌려준다', [viaPost.r.ok, viaPost.r.changed], [true, 2]);
+  const viaGet = await page.evaluate(() => new Promise(res => {
+    let posted = 0; const of = window.fetch;
+    window.fetch = function (u, o) { if (o && o.method === 'POST') posted++; return of.apply(this, arguments); };
+    sheetEditCall({ action: 'rename', from: '가', to: '나' }, r => { window.fetch = of; res({ r: r, posted: posted }); });
+  }));
+  chk('옛 창구(GET 이 통함)면 POST 를 안 보낸다', [viaGet.r.ok, viaGet.posted], [true, 0]);
+
   /* ── 시트에서 사라진 줄 ──────────────────────────────────────────
      2026-08-05, JMChC 11회에서 겹친 저장 때문에 시트의 세 줄이 덮여 사라졌다.
      그러자 다음 동기화가 **브라우저의 사본까지 지워서** 되살릴 길이 없었다.

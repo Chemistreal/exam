@@ -147,7 +147,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
     <div class="ctl" style="margin:0">
       <select aria-label="시험 선택" class="sel" id="examSel"></select>
       <button class="btn btn--p" id="btnSync">시트 불러오기</button>
-      <button class="btn" id="btnKey">동기화 키</button>
+      <button class="btn" id="btnKey">관리 열쇠</button>
       <button class="btn" id="btnCsv">CSV 내보내기</button>
     </div>
   </div>
@@ -722,7 +722,9 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','
 const App={
  examId:"kch1to3", subs:[], src:"", sortKey:"total", sortDir:-1,
  exam(){ return EXAMS.find(e=>e.id===this.examId); },
- syncKey(){ try{return localStorage.getItem('chemistreal:synckey')||'';}catch(e){return '';} },
+ /* 시트 열쇠는 ADMIN_TOKEN 하나다(final.html 과 같은 자리). 예전 «동기화 키» 는
+    서버가 안 보는 값이었다(2026-12-10 점검 security-9). */
+ syncKey(){ try{return localStorage.getItem('chemistreal_admin_token')||'';}catch(e){return '';} },
 
  boot(){
   const sel=document.getElementById('examSel');
@@ -776,7 +778,7 @@ const App={
   const t=setTimeout(()=>{ try{delete window[cb];}catch(e){} if(!silent)this.toast('시트 응답이 없습니다 (키 확인)'); },9000);
   window[cb]=(res)=>{
    clearTimeout(t); try{delete window[cb];}catch(e){}
-   if(!res||!res.ok){ if(!silent)this.toast('권한 오류: 동기화 키를 확인하세요'); return; }
+   if(!res||!res.ok){ if(!silent)this.toast(res&&res.needToken?'시트가 관리 열쇠를 요구합니다 — «관리 열쇠» 를 눌러 넣어 주세요':'시트를 읽지 못했습니다'); return; }
    const fromSheet=(res.students||[]).map(s=>this.normSub(s)).filter(Boolean);
    // 로컬 + 시트 병합
    let local=[];
@@ -787,15 +789,15 @@ const App={
    if(!silent)this.toast(`시트에서 ${fromSheet.length}명 불러왔습니다`);
   };
   const s=document.createElement('script');
-  s.src=SHEET_ENDPOINT+(SHEET_ENDPOINT.includes('?')?'&':'?')+'action=list&exam='+encodeURIComponent(this.examId)+'&key='+encodeURIComponent(this.syncKey())+'&callback='+cb;
+  s.src=SHEET_ENDPOINT+(SHEET_ENDPOINT.includes('?')?'&':'?')+'action=list&exam='+encodeURIComponent(this.examId)+'&token='+encodeURIComponent(this.syncKey())+'&callback='+cb;
   s.onerror=()=>{ clearTimeout(t); try{delete window[cb];}catch(e){} if(!silent)this.toast('시트 연결 실패'); };
   document.body.appendChild(s); setTimeout(()=>s.remove(),10000);
  },
  setKey(){
   const cur=this.syncKey();
-  const v=prompt('동기화 키 (Apps Script의 SECRET 값과 동일).\n비워 두면 키 없이 동작합니다.', cur);
+  const v=prompt('시트 관리 열쇠(스크립트 속성 ADMIN_TOKEN).\n속성을 안 넣었으면 비워 두세요.', cur);
   if(v===null) return;
-  try{ localStorage.setItem('chemistreal:synckey', v.trim()); }catch(e){}
+  try{ if(v.trim()) localStorage.setItem('chemistreal_admin_token', v.trim()); else localStorage.removeItem('chemistreal_admin_token'); }catch(e){}
   this.toast(v.trim()?'키를 저장했습니다':'키를 비웠습니다');
   this.syncSheet();
  },

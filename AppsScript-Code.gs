@@ -215,6 +215,11 @@ var HEADER = [
 ];
 
 function doPost(e) {
+  /* 고치기·지우기(action 이 실린 POST)는 학생 제출과 길이 다르다 — 열쇠는
+     _adminPost_ 가 _gate_ 로 본다. 학생 제출길에는 문지기를 두지 않는다. */
+  var d0 = null;
+  try { d0 = JSON.parse(e.postData.contents); } catch (eP0) { d0 = null; }
+  if (d0 && d0.action) return _adminPost_(d0);
   var lock = null, scheduled = false;
   try {
     /* 잠금은 **덧붙이는 그 순간**만 쥔다. 아래에서 재계산을 예약만 하므로
@@ -285,6 +290,14 @@ function doPost(e) {
     } catch (eV) {}
 
     var hit = _findSameAttempt_(sheet, d);
+    /* 잠금을 못 얻었으면 **고쳐 쓰지 않는다.** 찾은 줄 번호에 쓰는 사이 재계산이
+       줄을 지우면 남의 줄을 덮는다(2026-12-10 점검 exam-hub-9). 같은 응시가 이미
+       시트에 있으니 잃는 것은 없다 — 덧붙이기만 잠금 없이 한다. */
+    if (hit > 0 && !lock) {
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: true, kept: true }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
     if (hit > 0) {
       var old = sheet.getRange(hit, 1, 1, HEADER.length).getValues()[0];
       row[3] = old[3];                       // 저장시각 — 처음 들어온 때 그대로
@@ -423,6 +436,9 @@ function _idOfRow_(r) {
    key 를 주면 그 학생만, 안 주면 전부. */
 function _recordRows_(key) {
   var out = [];
+  /* ⚠ 읽기가 엎어지면 **null** 을 돌려준다(빈 배열이 아니다). 예전에는 빈
+     배열이라 «시트가 비었다» 와 «시트를 못 읽었다» 가 같은 말이 됐다 — 앱은
+     «시트와 이미 같습니다» 라 하고 맞춘 시각을 찍었다(2026-12-10 점검). */
   try {
     var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('성적기록');
     if (!sh || sh.getLastRow() <= 1) return out;
@@ -444,8 +460,12 @@ function _recordRows_(key) {
         ts: (r[3] instanceof Date) ? r[3].getTime() : 0
       });
     }
-  } catch (err) {}
+  } catch (err) { Logger.log('[읽기 실패] ' + err); return null; }
   return out;
+}
+/* 읽기를 못 했을 때의 대답 — 받는 쪽이 «비었다» 와 가를 수 있게. */
+function _readFail_(cb) {
+  return _jsonOut_(JSON.stringify({ ok: false, error: '시트를 읽지 못했습니다', readFail: true }), cb);
 }
 /* ── 되부를 함수 이름을 검사한다 ────────────────────────────────────────
    JSONP 는 받은 글자를 **그대로 자바스크립트로** 내보낸다. 그래서
@@ -479,10 +499,13 @@ function _jsonOut_(body, cb) {
    넣는 순간부터 아래 동작들이 그 열쇠를 요구한다. 안 넣으면 예전과
    똑같이 돈다 — 켜는 시점을 선생님이 고르신다.
 
-   ⚠ 열쇠를 요구하지 **않는** 것: `list`(성적표 링크가 부른다) ·
-     `cohort`(익명 분포다) · 학생이 답안을 내는 길(doPost). 이 셋을 막으면
-     이미 보낸 링크가 죽는다. 여기서 지키는 것은 **이름이 실려 나오는
-     읽기**와 **시트를 바꾸는 동작**뿐이다. */
+   ⚠ 열쇠를 요구하지 **않는** 것: `cohort`(익명 분포다) · `has`(참·거짓만) ·
+     학생이 답안을 내는 길(doPost). 이것들을 막으면 이미 보낸 링크와 학생
+     제출이 죽는다. 여기서 지키는 것은 **이름이 실려 나오는 읽기**와 **시트를
+     바꾸는 동작**뿐이다.
+   ⚠ `list` 는 막지 않되 **열쇠가 없으면 이름 없이** 준다(아래 list 주석).
+     학생 자기채점(grade-j0.html)의 실시간 분포가 그것을 부른다. 학부모
+     성적표는 list 가 아니라 cohort 를 부른다(2026-12-10 점검 security-2). */
 var ADMIN_ACTIONS = ['history', 'all', 'rename', 'editRow', 'deleteRow',
                      'deleteName', 'dedupe', 'recompute', 'purgeTest'];
 function _adminToken_() {
@@ -497,9 +520,52 @@ function _adminOk_(p) {
 function _adminDenied_(cb) {
   return _jsonOut_(JSON.stringify({ ok: false, error: '관리 열쇠가 필요합니다', needToken: true }), cb);
 }
+/* 문지기는 **한 자리**다. GET(doGet)과 POST(고치기·지우기) 둘 다 여기를 지난다 —
+   두 곳에 따로 두면 새 동작을 만들면서 한쪽을 빠뜨린다. 막히면 대답을, 지나가면 null. */
+function _gate_(p, cb) {
+  if (ADMIN_ACTIONS.indexOf(String((p && p.action) || '')) >= 0 && !_adminOk_(p)) return _adminDenied_(cb);
+  return null;
+}
+/* ── 고치기·지우기는 POST 로만 (2026-12-10 점검 security-3) ──────────────
+   이름 바꾸기 · 한 학생 전 회차 지우기 · 줄 고치기 · 줄 지우기 · 겹친 줄 정리가
+   GET 이었다. GET 은 **주소를 누르기만 해도** 돈다 — 단톡방에 링크 하나를
+   올려 두면 누른 사람의 브라우저가 지운다. 열쇠(ADMIN_TOKEN)를 켜기 전에도
+   이 장난은 막아야 한다.
+
+   POST 는 링크를 눌러서는 안 나간다. 선생님 화면(final.html)은 GET 으로 먼저
+   묻고, `needPost` 를 받으면 같은 것을 POST 로 다시 보낸다 — 옛 창구에는 GET
+   이 그대로 통하므로 배포 순서가 어긋나도 아무것도 안 깨진다. */
+var POST_EDITS = ['rename', 'editRow', 'deleteRow', 'deleteName', 'dedupe'];
+function _adminPost_(d) {
+  if (POST_EDITS.indexOf(String(d.action || '')) < 0)
+    return _jsonOut_(JSON.stringify({ ok: false, error: '모르는 동작입니다: ' + String(d.action).slice(0, 40) }), null);
+  var denied = _gate_(d, null);
+  if (denied) return denied;
+  return _jsonOut_(JSON.stringify(_sheetEdit(d)), null);
+}
+/* ── 이 응시가 시트에 있는가 — 참·거짓만 (2026-12-10 점검 exam-student-1) ──
+   ?action=has&exam=<시험 제목>&name=<이름>&answers=<답안>
+
+   학생 제출은 no-cors 로 쏘아 «닿았는지» 를 끝내 몰랐다. 끊겨도 «제출되었습니다»
+   가 떴고, 닿은 답안에도 네 번째 열람 때 경보가 떴다. 이름과 답안을 **이미
+   아는** 쪽이 «있나» 만 묻는다. 돌려주는 것은 참·거짓 하나 — 이름도 답안도
+   점수도 안 나간다. 그래서 열쇠 없이 연다(학생 폰이 부른다). */
+function hasAttempt_(p, cb) {
+  var d = { exam: String(p.exam || ''), name: String(p.name || ''), answers: String(p.answers || '') };
+  if (!d.exam || !_normName(d.name) || !d.answers.replace(/[^0-4]/g, ''))
+    return _jsonOut_(JSON.stringify({ ok: false, error: 'bad-args' }), cb);
+  try {
+    var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('성적기록');
+    if (!sh) return _jsonOut_(JSON.stringify({ ok: true, has: false }), cb);
+    sh.getLastRow();                       // 못 읽으면 여기서 던진다
+  } catch (eH) { return _readFail_(cb); }
+  return _jsonOut_(JSON.stringify({ ok: true, has: _findSameAttempt_(sh, d) > 0 }), cb);
+}
 function historyFor_(name, cb) {
   var key = _histKey_(name);
-  return _jsonOut_(JSON.stringify({ ok: true, rows: key ? _recordRows_(key) : [] }), cb);
+  var rows = key ? _recordRows_(key) : [];
+  if (rows === null) return _readFail_(cb);
+  return _jsonOut_(JSON.stringify({ ok: true, rows: rows }), cb);
 }
 /* ── 시트 전체를 한 번에 ────────────────────────────────────────────────
    ?action=all&callback=<함수명>  →  callback({ok:true, rows:[...]})
@@ -512,6 +578,7 @@ function historyFor_(name, cb) {
    맞출 수 있다. 그래야 어느 기기에서 열어도 같은 것이 보인다. */
 function allRows_(cb) {
   var rows = _recordRows_('');
+  if (rows === null) return _readFail_(cb);
   return _jsonOut_(JSON.stringify({ ok: true, rows: rows, n: rows.length }), cb);
 }
 
@@ -596,18 +663,37 @@ function doGet(e) {
   var cb = p.callback;
   /* 열쇠가 필요한 동작은 여기 한 자리에서 가른다 — 아래에 흩어 두면
      새 동작을 하나 더 만들면서 빠뜨린다. */
-  if (ADMIN_ACTIONS.indexOf(String(p.action || '')) >= 0 && !_adminOk_(p)) return _adminDenied_(cb);
+  /* 고치기·지우기는 GET 으로 안 받는다(위 POST_EDITS 주석). 열쇠보다 먼저 —
+     주소로 들어온 것에 열쇠를 물을 까닭이 없다. */
+  if (POST_EDITS.indexOf(String(p.action || '')) >= 0)
+    return _jsonOut_(JSON.stringify({ ok: false, needPost: true,
+      error: '고치기·지우기는 이제 POST 로만 받습니다 — 주소를 눌러서는 실행되지 않습니다' }), cb);
+  var denied = _gate_(p, cb);
+  if (denied) return denied;
+  if (p.action === 'has') return hasAttempt_(p, cb);
   if (p.action === 'history') return historyFor_(p.name, cb);
   if (p.action === 'all') return allRows_(cb);
   if (p.action === 'cohort') return cohortOf_(String(p.exam || ''), cb);
   if (p.action === 'list') {
     var students = [];
+    /* ── 열쇠를 켰는데 열쇠 없이 물으면: 이름 없이, 아는 회차만 ─────────────
+       (2026-12-10 점검 security-2 · C-1) list 는 회차마다 응시자의 이름·학교·
+       학년·답안을 주고, 표에 없는 id 면 거르지 않아 **전 회차를 한 번에** 줬다.
+       열쇠를 켜도 이 문이 열려 있어서 «잠갔다» 가 거짓이었다.
+
+       그렇다고 막아 버리면 학생 자기채점(grade-j0.html)의 실시간 분포가 빠진다 —
+       그 화면이 쓰는 것은 답안뿐이다. 그래서 열쇠가 없으면 **답안·날짜만**
+       주고, 표에 없는 회차는 빈 대답이다(cohort 와 같은 규칙). 열쇠를 안 두면
+       예전 그대로다 — 켜는 시점은 선생님이 고르신다. */
+    var anon = _adminOk_(p) ? false : !!_adminToken_();
+    var listFail = false;
     try {
       // 제목은 바뀐다('화올 2018' → 'KMChC 2018'). 시트에 이미 쌓인 옛 이름을
       // 잃지 않도록 id 하나에 제목을 여러 개 달고, 그중 아무거나 맞으면 통과시킨다.
       // 표에 없는 id 면 필터하지 않는다(하위호환).
       var want = EXAM_TITLES[p.exam] || null;
       if (want && !(want instanceof Array)) want = [want];   // 옛 형식(문자열 하나)도 받는다
+      if (anon && !want) return _jsonOut_(JSON.stringify({ ok: true, students: [], unknown: true, locked: true }), cb);
       var ss = SpreadsheetApp.getActiveSpreadsheet();
       var sheet = ss.getSheetByName('성적기록');
       if (sheet && sheet.getLastRow() > 1) {
@@ -622,6 +708,10 @@ function doGet(e) {
           var date = (dd instanceof Date)
             ? Utilities.formatDate(dd, Session.getScriptTimeZone(), 'yyyy-MM-dd')
             : String(dd || '');
+          if (anon) {                        // 이름·학교·학년·수험번호를 싣지 않는다
+            students.push({ date: date, answers: ans, ts: (r[3] instanceof Date) ? r[3].getTime() : 0 });
+            continue;
+          }
           students.push({
             examno: r[4] || '',
             date: date,
@@ -636,9 +726,11 @@ function doGet(e) {
           });
         }
       }
-    } catch (err) {}
-    var out = JSON.stringify({ ok: true, students: students });
-    return _jsonOut_(out, cb);
+    } catch (err) { listFail = true; Logger.log('[list 읽기 실패] ' + err); }
+    if (listFail) return _readFail_(cb);
+    var lo = { ok: true, students: students };
+    if (anon) lo.locked = true;
+    return _jsonOut_(JSON.stringify(lo), cb);
   }
   /* ── 시트 고치기 (앱의 '명단 관리'가 부른다) ──────────────────────────
      이름을 잘못 입력했을 때 앱에서 고쳐도 시트에는 옛 이름 행이 그대로
@@ -678,6 +770,13 @@ function doGet(e) {
       /* 저장과 같은 잠금을 쥐고 돈다 — 사람이 누른 재계산이 저장과 겹쳐
          헛돌면 "눌러도 안 맞는다" 가 된다. */
       try { rLock = LockService.getScriptLock(); rLock.waitLock(60000); } catch (eRL) { rLock = null; }
+      /* 잠금을 못 얻었으면 **잠금 없이 돌지 않는다** — 저장이 찾은 줄 번호에 쓰는
+         사이 재계산이 줄을 지우면 남의 줄을 덮는다. 조금 뒤로 예약한다. */
+      if (!rLock) {
+        _bookRecompute_();
+        return _jsonOut_(JSON.stringify({ ok: true, retry: true,
+          msg: '지금 채점이 몰려 있습니다 — 잠시 뒤 저절로 맞춰집니다' }), cb);
+      }
       var rr = recomputeAllExams();
       /* false 면 세 번 다시 읽어도 계속 겹쳤다는 뜻이다 — 지금 누가 채점 중이다.
          그 경우 30초 뒤에 혼자 다시 도는 예약이 걸려 있으니 기다리기만 하면 된다. */
@@ -690,10 +789,6 @@ function doGet(e) {
     finally { if (rLock) { try { rLock.releaseLock(); } catch (eRU) {} } }
     var rBody = JSON.stringify(rOut);
     return _jsonOut_(rBody, cb);
-  }
-  if (p.action === 'rename' || p.action === 'editRow' || p.action === 'deleteRow' || p.action === 'deleteName' || p.action === 'dedupe') {
-    var body = JSON.stringify(_sheetEdit(p));
-    return _jsonOut_(body, cb);
   }
   /* ── 검사가 남긴 줄만 지운다 ────────────────────────────────────────
      CI 의 브라우저 검사가 진짜 앱스크립트로 제출해서, 학생이 아닌 줄이
@@ -725,6 +820,7 @@ function _purgeTestRows(go) {
   var lock = null;
   try {
     try { lock = LockService.getScriptLock(); lock.waitLock(20000); } catch (eL) { lock = null; }
+    if (go && !lock) return { ok: false, error: '시트가 바쁩니다 — 잠시 뒤 다시 눌러 주세요', busy: true };
     var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('성적기록');
     if (!sheet || sheet.getLastRow() < 2) return { ok: true, found: 0, removed: 0, rows: [] };
     var n = sheet.getLastRow() - 1;
@@ -769,6 +865,9 @@ function _sheetEdit(p) {
   var lock = null;
   try {
     try { lock = LockService.getScriptLock(); lock.waitLock(20000); } catch (eL) { lock = null; }
+    /* 잠금 없이 고치거나 지우지 않는다 — 줄 번호를 읽은 뒤 저장·재계산이 끼어들면
+       엉뚱한 줄이 지워진다. 바쁘다고 말하고 물러난다(앱은 다시 누르면 된다). */
+    if (!lock) return { ok: false, error: '시트가 바쁩니다 — 잠시 뒤 다시 눌러 주세요', busy: true };
     var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('성적기록');
     if (!sheet || sheet.getLastRow() < 2) return { ok: true, changed: 0 };
     var n = sheet.getLastRow() - 1, changed = 0;
@@ -1185,6 +1284,8 @@ function recomputeSoon() {
   } catch (e) { Logger.log('예약 정리 실패: ' + e); }
   var lock = null;
   try { lock = LockService.getScriptLock(); lock.waitLock(60000); } catch (eL) { lock = null; }
+  /* 잠금을 못 얻었으면 잠금 없이 돌지 않고 다시 예약한다(2026-12-10 점검). */
+  if (!lock) { _bookRecompute_(); return; }
   try { recomputeAllExams(); }
   finally { if (lock) { try { lock.releaseLock(); } catch (eU) {} } }
 }
@@ -1942,7 +2043,13 @@ function _rememberCode_(ss, map) {
   }
   var add = [];
   for (var code in map) if (!have[code]) add.push([code, map[code].name, map[code].school, new Date()]);
-  if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, 4).setValues(add);
+  if (add.length) {
+    /* 마지막 줄 다음 칸이 시트 크기를 넘으면 getRange 가 던지고, 그러면 그날
+       백업이 깃허브에 올라가기 전에 죽는다. 모자라는 줄을 먼저 늘린다. */
+    var need = sh.getLastRow() + add.length;
+    try { var mx = sh.getMaxRows(); if (need > mx) sh.insertRowsAfter(mx, need - mx); } catch (eMx) {}
+    sh.getRange(sh.getLastRow() + 1, 1, add.length, 4).setValues(add);
+  }
   return add.length;
 }
 
