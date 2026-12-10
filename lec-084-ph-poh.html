@@ -141,6 +141,10 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 .lq__ans{font-weight:700;margin-bottom:6px}
 .lq__miss{margin-top:8px;font-size:13.5px;opacity:.88}
 .lq__src{font-size:12.5px;opacity:.6;margin-top:10px}
+.lq__far{display:inline-block;margin:0 0 8px;padding:2px 9px;font-size:12px;font-weight:600;
+  color:var(--brass-ink,#856738);background:#faf6e8;border:1px solid #e8ddb8;border-radius:999px}
+.lq__go{color:var(--teal,#0E5A4C);font-weight:700;text-underline-offset:2px}
+@media print{.lq__go{color:inherit;text-decoration:none}}
 @media print{.lq__why{display:block!important}}
 </style>
 <script data-lq-js>
@@ -166,46 +170,57 @@ document.addEventListener('click', function (e) {
 <div class="sec__h"><span class="sec__no">✓</span><span class="sec__t">확인 문제</span></div>
 <p class="lq__lead">방금 배운 것으로 풀 수 있는 3문항입니다. 답을 고르면 해설이 열립니다 — <b>먼저 스스로 고르고</b> 나서 보세요.</p>
 <div class="lq__q" data-lq="1">
-<div class="lq__stem"><b>1.</b> 25°C에서 어떤 일염기성 약산 HA를 물에 녹여 0.100 M 수용액을 만들었더니 pH가 2.87이었다. 물의 자체 이온화로 생기는 H⁺는 무시할 수 있다. 이 약산의 이온화 상수 Ka는 약 얼마인가? (log 2 = 0.30, log 3 = 0.48, log 1.8 = 0.26)</div>
-<ol class="lq__opts" data-ans="3">
-<li><button type="button" class="lq__opt">1.8 × 10⁻⁶</button></li>
-<li><button type="button" class="lq__opt">1.3 × 10⁻³</button></li>
-<li><button type="button" class="lq__opt">1.8 × 10⁻⁵</button></li>
-<li><button type="button" class="lq__opt">1.4 × 10⁻²</button></li>
+<div class="lq__stem"><b>1.</b> 물의 자동 이온화 H₂O(l) ⇌ H⁺(aq) + OH⁻(aq)는 흡열 반응이므로 Kw는 온도에 따라 달라진다. 25 °C에서 Kw = 1.0×10⁻¹⁴이지만 50 °C에서는 Kw = 5.5×10⁻¹⁴이다.<br><br>50 °C인 순수한 물의 pH와 이 물의 액성을 옳게 짝지은 것은?<br><br>(pH = −log[H⁺]이고, 액성은 [H⁺]와 [OH⁻]의 대소로 판정한다. log 5.5 = 0.74)</div>
+<ol class="lq__opts" data-ans="4">
+<li><button type="button" class="lq__opt">pH = 7.00, 중성</button></li>
+<li><button type="button" class="lq__opt">pH = 6.63, 산성</button></li>
+<li><button type="button" class="lq__opt">pH = 6.26, 중성</button></li>
+<li><button type="button" class="lq__opt">pH = 6.63, 중성</button></li>
 </ol>
 <div class="lq__why" hidden>
-<div class="lq__ans">정답 <b>③</b></div>
-<p>[H⁺] = 10⁻²·⁸⁷ = 1.3 × 10⁻³ M. HA ⇌ H⁺ + A⁻ 이므로 [A⁻] = [H⁺] = 1.3 × 10⁻³ M이고, 해리된 양이 초기 농도의 1.3%에 불과하므로 [HA] ≈ 0.100 − 0.0013 ≈ 0.099 M이다. Ka = [H⁺][A⁻]/[HA] = (1.3 × 10⁻³)²/0.099 = 1.7 × 10⁻⁶/0.099 = 1.8 × 10⁻⁵ (pKa = 4.73). 근사 없이 [HA] = 0.100으로 계산해도 1.8 × 10⁻⁵로 같다.</p>
-<div class="lq__miss"><b>자주 걸리는 자리</b> Ka를 구할 때 [HA]로 나누는 단계를 빼먹거나, [H⁺] 자체 또는 이온화도를 Ka로 착각하는 것.</div>
+<div class="lq__ans">정답 <b>④</b></div>
+<p>순수한 물에서는 [H⁺] = [OH⁻]이므로 [H⁺]² = Kw = 5.5×10⁻¹⁴.
+[H⁺] = √(5.5×10⁻¹⁴) = 2.35×10⁻⁷ M.
+pH = ½ pKw = ½(14 − log 5.5) = ½(14 − 0.74) = ½(13.26) = 6.63.
+[H⁺] = [OH⁻]이므로 이 물은 여전히 중성이다. &#x27;pH 7 = 중성&#x27;은 25 °C에서만 성립하는 특수한 경우이고, 중성의 일반적 기준은 pH = ½ pKw이다.</p>
+<div class="lq__miss"><b>자주 걸리는 자리</b> 중성의 기준은 pH = 7이 아니라 [H⁺] = [OH⁻](즉 pH = ½ pKw)이다. 온도가 오르면 Kw가 커져 중성의 pH가 7보다 작아진다.</div>
 </div></div>
 <div class="lq__q" data-lq="2">
-<div class="lq__stem"><b>2.</b> 25 °C에서 0.20 M 약산 HA 수용액 50.0 mL에 0.10 M NaOH 수용액 25.0 mL를 넣어 섞었다. 혼합 용액의 pH는?<br><br>(HA의 Ka = 4.0×10⁻⁵, 부피는 단순히 더해지며 물의 자동 이온화는 무시한다. 헨더슨–하셀바흐 식 pH = pKa + log([A⁻]/[HA])의 근사가 성립하는 조건으로 본다. log 2 = 0.30, log 3 = 0.48)</div>
+<div class="lq__stem"><b>2.</b> 25 °C에서 순수한 물에 강산 HCl을 아주 조금 녹여 HCl의 농도가 1.0×10⁻⁸ M인 수용액을 만들었다. HCl은 완전히 이온화하고, 25 °C에서 물의 이온곱 상수는 Kw = [H⁺][OH⁻] = 1.0×10⁻¹⁴이다.<br><br>이 수용액의 pH에 가장 가까운 값은? (log 1.05 = 0.02, log 1.1 = 0.04)</div>
 <ol class="lq__opts" data-ans="2">
-<li><button type="button" class="lq__opt">2.70</button></li>
-<li><button type="button" class="lq__opt">3.92</button></li>
-<li><button type="button" class="lq__opt">4.40</button></li>
-<li><button type="button" class="lq__opt">4.88</button></li>
+<li><button type="button" class="lq__opt">6.96</button></li>
+<li><button type="button" class="lq__opt">6.98</button></li>
+<li><button type="button" class="lq__opt">7.00</button></li>
+<li><button type="button" class="lq__opt">8.00</button></li>
 </ol>
 <div class="lq__why" hidden>
 <div class="lq__ans">정답 <b>②</b></div>
-<p>HA = 0.20 × 50.0 = 10.0 mmol, NaOH = 0.10 × 25.0 = 2.5 mmol.
-중화로 HA 2.5 mmol이 A⁻로 바뀌므로 HA = 7.5 mmol, A⁻ = 2.5 mmol이 남아 완충 용액이 된다.
-pKa = −log(4.0×10⁻⁵) = 5 − 2 log 2 = 5 − 0.60 = 4.40.
-[A⁻]/[HA] = 2.5/7.5 = 1/3이므로 pH = 4.40 + log(1/3) = 4.40 − 0.48 = 3.92.</p>
-<div class="lq__miss"><b>자주 걸리는 자리</b> 완충 용액의 pH는 남은 약산과 생성된 짝염기의 몰비로 결정된다. 몰비가 1:1이 아니면 pH는 pKa와 같지 않고, 비를 뒤집으면 부호가 반대가 된다.</div>
+<p>산의 농도가 10⁻⁷ M 수준 이하로 매우 묽으면 물의 자체 이온화로 생긴 H⁺를 무시할 수 없다. 그렇다고 두 값을 단순히 더해서도 안 된다. 산에서 나온 H⁺가 물의 이온화를 억제하기 때문이다(공통 이온 효과).
+전하 균형을 세운다.
+[H⁺] = [Cl⁻] + [OH⁻] = 1.0×10⁻⁸ + Kw/[H⁺]
+[H⁺] = x 라 하면
+x² − (1.0×10⁻⁸)x − 1.0×10⁻¹⁴ = 0
+x = {1.0×10⁻⁸ + √((1.0×10⁻⁸)² + 4×1.0×10⁻¹⁴)}/2
+ = {1.0×10⁻⁸ + √(1.0×10⁻¹⁶ + 4.0×10⁻¹⁴)}/2
+ = {1.0×10⁻⁸ + √(4.01×10⁻¹⁴)}/2
+ = (1.0×10⁻⁸ + 2.0025×10⁻⁷)/2 = 2.1025×10⁻⁷/2 = 1.05×10⁻⁷ M
+pH = −log(1.05×10⁻⁷) = 7 − 0.02 = 6.98
+검산: [OH⁻] = 1.0×10⁻¹⁴/1.05×10⁻⁷ = 9.52×10⁻⁸이고, [Cl⁻] + [OH⁻] = 1.00×10⁻⁸ + 9.52×10⁻⁸ = 1.05×10⁻⁷ = [H⁺]로 전하 균형이 맞는다.
+산을 넣었으므로 pH는 7보다 조금 작아야 하고, 워낙 묽으므로 7에서 크게 벗어날 수도 없다. 6.98은 두 조건을 모두 만족한다.</p>
+<div class="lq__miss"><b>자주 걸리는 자리</b> 매우 묽은 강산에서는 pH = −log(산의 농도) 공식을 그대로 쓸 수 없고, 물의 이온화까지 포함한 전하 균형으로 풀어야 한다.</div>
 </div></div>
 <div class="lq__q" data-lq="3">
-<div class="lq__stem"><b>3.</b> 25 °C에서 일양성자 약산 HA(K_a = 4.0×10⁻⁶) 0.20 M 수용액이 있다. 이 수용액에 물을 넣어 부피를 정확히 10배로 묽혔을 때 용액의 pH는? (단, 이온화한 양은 처음 농도에 비해 작다고 보아 [H⁺] = √(K_a × C) 근사식을 사용하며, 물의 자체 이온화는 무시하고 log 2.83 = 0.45, log 8.94 = 0.95 이다.)</div>
-<ol class="lq__opts" data-ans="3">
-<li><button type="button" class="lq__opt">2.55</button></li>
-<li><button type="button" class="lq__opt">3.05</button></li>
-<li><button type="button" class="lq__opt">3.55</button></li>
-<li><button type="button" class="lq__opt">4.05</button></li>
+<div class="lq__stem"><b>3.</b> 중수 D₂O도 물처럼 자체 이온화를 한다.<br><br>2D₂O ⇌ D₃O⁺ + OD⁻, Kw(D₂O) = [D₃O⁺][OD⁻] = 1.35×10⁻¹⁵ (25 °C)<br><br>pD = -log[D₃O⁺]로 정의할 때, 25 °C에서 순수한(중성인) D₂O의 pD로 가장 가까운 값은? (log 1.35 = 0.13)</div>
+<ol class="lq__opts" data-ans="2">
+<li><button type="button" class="lq__opt">6.57</button></li>
+<li><button type="button" class="lq__opt">7.43</button></li>
+<li><button type="button" class="lq__opt">7.00</button></li>
+<li><button type="button" class="lq__opt">14.87</button></li>
 </ol>
 <div class="lq__why" hidden>
-<div class="lq__ans">정답 <b>③</b></div>
-<p>묽히기 전 [H⁺] = √(4.0×10⁻⁶ × 0.20) = √(8.0×10⁻⁷) = 8.94×10⁻⁴ M 이므로 pH = 4 − 0.95 = 3.05 이다. 10배로 묽히면 C = 0.020 M 이 되어 [H⁺] = √(4.0×10⁻⁶ × 0.020) = √(8.0×10⁻⁸) = 2.83×10⁻⁴ M 이고 pH = 4 − 0.45 = 3.55 이다. 약산에서는 [H⁺] ∝ √C 이므로 농도를 10배 묽히면 [H⁺]는 1/10이 아니라 1/√10 배가 되고 pH는 1이 아니라 log√10 = 0.5 만큼만 올라간다.</p>
-<div class="lq__miss"><b>자주 걸리는 자리</b> 약산은 [H⁺]가 농도의 제곱근에 비례하므로 10배 희석해도 pH는 1이 아니라 0.5만 올라간다.</div>
+<div class="lq__ans">정답 <b>②</b></div>
+<p>중성이라는 것은 [D₃O⁺] = [OD⁻]라는 뜻이므로 [D₃O⁺]² = 1.35×10⁻¹⁵, 따라서 pD = pKw / 2이다. pKw = -log(1.35×10⁻¹⁵) = 15 - 0.13 = 14.87이므로 pD = 14.87 / 2 = 7.43이다. 중성의 기준값은 항상 7.00이 아니라 pKw의 절반이며, D₂O는 물(Kw = 1.0×10⁻¹⁴)보다 이온화가 덜 되어 Kw가 작으므로 중성점이 7보다 크게 나타난다.</p>
+<div class="lq__miss"><b>자주 걸리는 자리</b> &#x27;중성 = pH 7&#x27;을 용매와 온도에 무관한 절대 기준으로 외운다.</div>
 </div></div>
 <p class="lq__src">기출동형 은행에서 골랐습니다 (검수 표시가 붙은 3,300문항). 정답이 이상하면 선생님께 알려 주세요.</p>
 </div>

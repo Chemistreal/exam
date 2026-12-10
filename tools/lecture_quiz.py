@@ -39,6 +39,23 @@
     (오답 노트가 이미 쓰는 규칙이다 — "먼저 스스로 풀게 하고")
   · 두 문항도 못 찾은 강의는 **비운다.** 억지로 채우면 «이 강의를 들으면
     이걸 풀 수 있다» 가 거짓이 된다
+
+머리말을 사실대로 (2026-12-10)
+------------------------------
+머리말은 «방금 배운 것으로 풀 수 있는 3문항» 이었다. 그런데 개념 꼬리표로
+고르다 보니 **본문이 가르치지 않은 말**(Ksp · 압축 인자 · 격자 에너지 · 반감기 …)
+이 든 문항이 섞였다 — 084(pH 기초)의 세 문항이 다 Ka·완충 계산이었다.
+문항을 빼면 DT 성적표가 «확인 문제에만 있는 개념» 으로 걸어 둔 자리(#q)가
+비고 강의가 빈다. 그래서 **문항은 두고 말을 고친다.**
+
+  · 문항마다 `TERMS` 의 낱말이 지문·보기에 있는데 **이 강의와 그 앞 강의들**의
+    본문(확인 문제 덩이 밖)에 한 번도 없으면 «한 걸음 더 · 아직 안 나온 말: Ksp»
+    딱지를 붙인다. 뒤 강의가 그 말을 가르치면 그 절로 가는 링크를 단다(→ 110).
+    «앞» 은 가르치는 차례다 — 127·128 은 맨 앞, 126 은 005 뒤(목차 차례)
+  · 딱지가 하나라도 있으면 머리말을 «이 강의에서 이어지는 N문항» 으로 바꾸고
+    딱지의 뜻을 한 줄 적는다. 하나도 없을 때만 «방금 배운 것으로 풀 수 있는»
+  · `--check` 는 딱지 목록을 «선생님이 볼 줄» 로 찍는다(빨간불이 아니다).
+    본문에 그 내용을 더하면(예: 110·111 의 속도식·반감기 절) 딱지가 저절로 빠진다
 """
 
 import glob
@@ -56,6 +73,96 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PER_LECTURE = 3          # 한 강의에 세 문항 — 강의 끝나고 실제로 풀 만한 양
 MIN_LECTURE = 2          # 두 개도 못 채우면 아예 안 붙인다
 MAX_REUSE = 2            # 한 문항이 설 수 있는 강의 수
+
+# 본문에 없으면 «한 걸음 더» 로 표시할 낱말. (이름, [찾을 꼴 — 띄어쓰기를 지우고 맞춘다])
+# 흔한 낱말(밀도·농도 …)은 넣지 않는다 — 본문에 거의 늘 있어 아무것도 못 가른다.
+TERMS = [
+    ('용해도곱', ['Ksp', '용해도곱']), ('Kp', ['Kp']), ('평형 상수', ['평형상수', 'Kc']),
+    ('부분 압력', ['부분압력', '분압']), ('압축 인자', ['압축인자']),
+    ('반데르발스 식', ['반데르발스', '판데르발스']), ('격자 에너지', ['격자에너지']),
+    ('보른-하버 순환', ['보른-하버', '본-하버', '보른하버']), ('라울 법칙', ['라울']),
+    ('헨더슨-하셀바흐', ['헨더슨']), ('완충', ['완충']), ('반당량점', ['반당량점', '반중화점']),
+    ('Ka·Kb', ['Ka', 'Kb']), ('이온화도', ['이온화도']), ('반감기', ['반감기']),
+    ('속도 상수', ['속도상수']), ('반응 차수', ['반응차수', '0차반응', '1차반응', '2차반응']),
+    ('아레니우스', ['아레니우스']), ('패러데이', ['패러데이']), ('네른스트', ['네른스트']),
+    ('환원 전위', ['환원전위', '표준전위']), ('핵융합', ['핵융합']),
+    ('증기압 내림', ['증기압내림', '증기압력내림']), ('삼투압', ['삼투압']), ('몰랄 농도', ['몰랄']),
+    ('단위 세포', ['단위세포', '단위격자']), ('시소형·T자형', ['시소', 'T자']),
+    ('쌍극자 모멘트', ['쌍극자모멘트']), ('분자 오비탈', ['분자오비탈', '반결합성']),
+    ('결합 차수', ['결합차수']), ('혼성 오비탈', ['혼성']), ('자유 에너지', ['자유에너지', 'ΔG']),
+    ('엔트로피', ['엔트로피', 'ΔS']),
+]
+
+
+def _flat(t):
+    return re.sub(r'\s+', '', html.unescape(t or ''))
+
+
+# «다음 강(…)에서는 Ka·Kb 를 …» 같은 예고 문단은 가르친 것이 아니다 — 걷는다.
+PREVIEW = re.compile(r'<p>(?:(?!</p>).)*다음 (?:강|영역)(?:(?!</p>).)*</p>', re.S)
+
+
+def body_text(page_src):
+    """강의 본문 — 확인 문제 덩이·예고 문단·script·style·태그를 걷고 띄어쓰기를 지운 글."""
+    s = PREVIEW.sub(' ', strip_block(page_src))
+    s = re.sub(r'<(script|style)\b[^>]*>.*?</\1>', ' ', s, flags=re.S)
+    s = re.sub(r'<[^>]+>', ' ', s)
+    return _flat(s)
+
+
+# 가르치는 차례(목차 차례). 번호는 뒤에 붙었지만 127·128 은 001 앞, 126 은 005 뒤다.
+ORDER = {128: 0.1, 127: 0.2, 126: 5.5}
+
+
+def order(n):
+    return ORDER.get(n, float(n))
+
+
+SEC_RE = re.compile(r'<div class="sec" id="(s\d\d)">(.*?)(?=<div class="sec[ "]|<!-- 확인문제:시작|<footer)', re.S)
+
+
+def sections(page_src):
+    """[(sNN, 띄어쓰기 지운 글)] — 뒤 강의의 어느 절이 그 말을 가르치는지 찾을 때 쓴다."""
+    s = PREVIEW.sub(' ', strip_block(page_src))
+    out = []
+    for m in SEC_RE.finditer(s):
+        if '한 장' in re.sub(r'<[^>]+>', ' ', m.group(2)[:300]):
+            continue          # «한 장 정리» 는 가르치는 절이 아니라 모으는 절이다
+        t = re.sub(r'<(script|style)\b[^>]*>.*?</\1>', ' ', m.group(2), flags=re.S)
+        out.append((m.group(1), _flat(re.sub(r'<[^>]+>', ' ', t))))
+    return out
+
+
+def beyond(q, known):
+    """지문·보기에 있는데 이 강의·앞 강의 본문(known)에 없는 낱말 [(이름, 꼴들)]."""
+    t = _flat(q.get('stem', '') + ' ' + ' '.join(q.get('choices') or []))
+    return [(name, forms) for name, forms in TERMS
+            if any(f in t for f in forms) and not any(f in known for f in forms)]
+
+
+def where_taught(n, forms, secs, files):
+    """n 뒤(가르치는 차례)에서 그 말을 처음 가르치는 강의의 절 → (번호, 'lec-….html#sNN')."""
+    for m in sorted(secs, key=order):
+        if order(m) <= order(n):
+            continue
+        for sid, txt in secs[m]:
+            if any(f in txt for f in forms):
+                return m, os.path.basename(files[m]) + '#' + sid
+    return None
+
+
+def far_html(items):
+    """딱지 한 줄. 뒤 강의가 가르치면 그 절로 가는 링크."""
+    bits = []
+    for name, at in items:
+        if at:
+            bits.append(esc(name) + ' <a class="lq__go" href="' + esc(at[1]) + '">→ '
+                        + f'{at[0]:03d}</a>')
+        else:
+            bits.append(esc(name))
+    return ('<p class="lq__far" data-lq-far>한 걸음 더 · 아직 안 나온 말: '
+            + ' · '.join(bits) + '</p>')
+
 
 BEGIN = '<!-- 확인문제:시작 (tools/lecture_quiz.py 가 넣습니다. 손으로 고치지 마세요) -->'
 END = '<!-- 확인문제:끝 -->'
@@ -148,7 +255,7 @@ def esc(s):
     return html.escape(str(s or ''), quote=True)
 
 
-def block_html(n, picks):
+def block_html(n, picks, far=None):
     """확인 문제 한 덩이. 정답은 학생이 고른 뒤에 펼친다.
 
     ⚠ 옷(CSS)과 손(JS)을 **이 덩이 안에** 넣는다. `<head>` 에 넣었더니
@@ -159,15 +266,25 @@ def block_html(n, picks):
     # id="q" — 성적표가 «확인 문제» 로 바로 열 수 있는 닻. 본문 절의 id="sNN" 과
     # 같은 약속이고(tools/lec_anchor.py), 이 덩이는 여기서 다시 만들어지므로
     # 그쪽에서만 달면 다음 생성에서 사라진다. 두 자가 같은 바이트를 낸다.
+    far = far or [[] for _ in picks]
+    if any(far):
+        lead = ('<p class="lq__lead">이 강의에서 이어지는 '
+                f'{len(picks)}문항입니다. <b>한 걸음 더</b> 표시가 붙은 문항에는 아직 '
+                '안 배운 말이 나와요 — 막히면 해설로 배우거나 표시된 강의를 먼저 보세요. '
+                '답을 고르면 해설이 열립니다 — <b>먼저 스스로 고르고</b> 나서 보세요.</p>')
+    else:
+        lead = ('<p class="lq__lead">방금 배운 것으로 풀 수 있는 '
+                f'{len(picks)}문항입니다. 답을 고르면 해설이 열립니다 — '
+                '<b>먼저 스스로 고르고</b> 나서 보세요.</p>')
     parts = [BEGIN, CSS, JS,
              '<div class="sec lq" id="q" data-lecture-quiz>',
              '<div class="sec__h"><span class="sec__no">✓</span>'
              '<span class="sec__t">확인 문제</span></div>',
-             '<p class="lq__lead">방금 배운 것으로 풀 수 있는 '
-             f'{len(picks)}문항입니다. 답을 고르면 해설이 열립니다 — '
-             '<b>먼저 스스로 고르고</b> 나서 보세요.</p>']
+             lead]
     for i, q in enumerate(picks, 1):
         parts.append(f'<div class="lq__q" data-lq="{i}">')
+        if far[i - 1]:
+            parts.append(far_html(far[i - 1]))
         parts.append(f'<div class="lq__stem"><b>{i}.</b> '
                      + esc(q['stem']).replace('\n', '<br>') + '</div>')
         parts.append(f'<ol class="lq__opts" data-ans="{int(q["answer"])}">')
@@ -208,6 +325,10 @@ CSS = """<style data-lq-css>
 .lq__ans{font-weight:700;margin-bottom:6px}
 .lq__miss{margin-top:8px;font-size:13.5px;opacity:.88}
 .lq__src{font-size:12.5px;opacity:.6;margin-top:10px}
+.lq__far{display:inline-block;margin:0 0 8px;padding:2px 9px;font-size:12px;font-weight:600;
+  color:var(--brass-ink,#856738);background:#faf6e8;border:1px solid #e8ddb8;border-radius:999px}
+.lq__go{color:var(--teal,#0E5A4C);font-weight:700;text-underline-offset:2px}
+@media print{.lq__go{color:inherit;text-decoration:none}}
 @media print{.lq__why{display:block!important}}
 </style>"""
 
@@ -269,13 +390,28 @@ def main():
     num = lecture_pages()
     picks, cand = choose(pool, sorted(num))
 
-    changed, missing = [], []
+    srcs = {}
+    for n in num:
+        with io.open(num[n], encoding='utf-8') as fh:
+            srcs[n] = fh.read()
+    bodies = {n: body_text(srcs[n]) for n in num}
+    secs = {n: sections(srcs[n]) for n in num}
+
+    changed, missing, far = [], [], []
     for n in sorted(num):
         p = num[n]
         got = picks.get(n)
         if not got:
             missing.append(n)
-        block = block_html(n, got) if got else None
+        known = ''.join(bodies[m] for m in num if order(m) <= order(n))
+        tags = []
+        for i, q in enumerate(got or [], 1):
+            items = [(name, where_taught(n, forms, secs, num)) for name, forms in beyond(q, known)]
+            tags.append(items)
+            if items:
+                far.append(f'{n:03d}-{i} {q["_id"]}: ' + ' · '.join(
+                    name + (f' (→ {at[1]})' if at else ' (가르치는 강의 없음)') for name, at in items))
+        block = block_html(n, got, tags) if got else None
         out, diff = apply_to_page(p, block)
         if diff:
             changed.append(os.path.basename(p))
@@ -289,6 +425,12 @@ def main():
     if missing:
         print(f'  비운 강의 {len(missing)}강 — 풀에 맞는 문항이 {MIN_LECTURE}개도 없다: '
               + ', '.join(f'{n:03d}' for n in missing))
+    if far:
+        lec = sorted({x[:3] for x in far})
+        print(f'  «한 걸음 더» 딱지 {len(far)}문항 · {len(lec)}강 — 본문에 없는 말이 든 문항'
+              ' (선생님이 볼 줄 · 빨간불 아님):')
+        for x in far:
+            print('    ' + x)
     if check:
         if changed:
             print(f'\n어긋난 강의 {len(changed)}장 — `python3 tools/lecture_quiz.py` 로 다시 넣으세요.')

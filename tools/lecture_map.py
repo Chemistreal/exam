@@ -50,7 +50,7 @@
 
 import re
 
-# 강의번호: dict(concept=[…], area=[…], stem=r'…', wide=True)
+# 강의번호: dict(concept=[…], area=[…], stem=r'…', wide=True, avoid=r'…')
 LECTURE_MAP = {
     # ── 01 원자모형 (001–010) ──────────────────────────────────────────
     1:  dict(concept=['원자의구성입자', '동위원소', '원자의구조', '원자모형'],
@@ -178,7 +178,10 @@ LECTURE_MAP = {
     #  ⚠ 지문에 «짝염기» 가 나온다고 짝산-짝염기 문항이 아니다. 이양성자산
     #    적정(096강)과 산소산의 세기(085강)가 그 낱말로 끌려왔다. 뺐다.
     83: dict(concept=['물의자동이온화'], stem=r'자동 ?이온화|\bKw *=|이온화 ?상수곱'),
-    84: dict(concept=['pH계산', 'pH'], stem=r'\bpH\b|\bpOH\b'),
+    # 084 는 pH 의 정의·척도·pH+pOH 까지다. Ka·완충이 든 문항은 086·090 의 것이라
+    # «한 걸음 더» 가 아니라 다른 강의 문항이다(2026-12-10 점검 — 세 문항이 다 그랬다).
+    84: dict(concept=['pH계산', 'pH'], stem=r'\bpH\b|\bpOH\b',
+             avoid=r'\bK_?a\b|K_?a *=|Ka[₁₂12]|완충|헨더슨|이온화 ?상수|약산|아세트산|CH₃COOH|포화|용해|K_?b|약염기|적정|섞었|섞은|전극|전위'),
     85: dict(concept=['산의세기', '산소산의세기', '이온화도', '전기전도도'], stem=r'산의 세기|이온화도'),
     86: dict(concept=['이온화상수', '약산'], stem=r'약산|\bKa *=|K_?a *='),
     87: dict(concept=['약염기'], stem=r'약염기|\bKb *=|K_?b *='),
@@ -309,6 +312,10 @@ def matches(n, q):
     """
     spec = LECTURE_MAP.get(n)
     if not spec:
+        return None
+    # avoid — 이 강의가 가르치지 않는 것을 요구하는 문항은 꼬리표가 맞아도 뺀다
+    avoid = spec.get('avoid')
+    if avoid and re.search(avoid, q.get('stem', '') + ' ' + ' '.join(q.get('choices') or [])):
         return None
     area, concept = q.get('area', ''), q.get('concept', '')
     areas = spec.get('area')

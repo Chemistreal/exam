@@ -17,8 +17,8 @@
      · 바깥에서 **아무것도 안 받아 온다** — 글 안에 있어야 오프라인에서 열린다
      · 정답이 **눈에 먼저 안 띈다** — 화면 글에 정답 표시가 미리 없다
 
-   ⚠ 이 검사는 **정답이 맞는지 안 본다.** 문항은 이미 사람이 검수했다
-     (`verified: true`). 여기서 다시 채점하면 두 자가 같은 것을 다르게 말한다.
+   ⚠ 이 검사는 **정답이 맞는지 안 본다.** 문항에는 검수 표시가 붙어 있다
+     (`verified: true` — 들일 때 붙는 표시, donghyung/README.md). 여기서 다시 채점하면 두 자가 같은 것을 다르게 말한다.
 
    실행:
        PLAYWRIGHT_MODULE=… CHROMIUM_PATH=… node tests/lecture-quiz.js
@@ -139,6 +139,51 @@ catch (e) {
     });
     chk('두 번 눌러도 안 바뀐다', twice.key === 1 && twice.mine === 1,
         `정답 ${twice.key} · 고른 것 ${twice.mine}`);
+  }
+
+  /* ── 머리말이 사실을 말한다 (2026-12-10) ──────────────────────────
+     «방금 배운 것으로 풀 수 있는 3문항» 이라 적어 놓고 본문이 안 가르친
+     Ka·완충 계산을 냈다(084). 이제 아직 안 나온 말이 든 문항에는 «한 걸음 더»
+     딱지가 붙고, 그런 강의의 머리말은 «이 강의에서 이어지는» 이다.
+     딱지의 링크는 그 말을 가르치는 뒤 강의의 절로 간다 — 그 절이 있어야 한다. */
+  console.log('\n── 머리말과 «한 걸음 더» 딱지 ──');
+  let liar = [], dead = [], tagged = 0;
+  for (const f of withQuiz) {
+    const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    const quiz = src.slice(src.indexOf('data-lecture-quiz'));
+    const lead = (quiz.match(/<p class="lq__lead">([\s\S]*?)<\/p>/) || [])[1] || '';
+    const far = (quiz.match(/data-lq-far/g) || []).length;
+    if (far) tagged++;
+    if (far ? /방금 배운/.test(lead) : !/방금 배운/.test(lead)) liar.push(f);
+    for (const m of quiz.matchAll(/class="lq__go" href="([^"#]+)#(s\d\d)"/g)) {
+      const t = path.join(ROOT, m[1]);
+      if (!fs.existsSync(t) || !fs.readFileSync(t, 'utf8').includes(`id="${m[2]}"`)) dead.push(f + ' → ' + m[1] + '#' + m[2]);
+    }
+  }
+  chk('딱지가 있는 강의는 «방금 배운» 이라 말하지 않는다(없는 강의는 그대로)', liar.length === 0,
+      liar.slice(0, 4).join(' ') || `딱지 있는 강의 ${tagged}강`);
+  chk('딱지의 링크가 가리키는 강의·절이 있다', dead.length === 0, dead.slice(0, 3).join(' ') || '모두 있음');
+  /* 084(pH 기초)의 세 문항이 Ka·완충 계산이었다 — 이제 pH 정의·Kw 로 풀리는 문항만 고른다
+     (lecture_map.py 의 avoid). 지문에 Ka·Kb·완충이 없어야 한다. */
+  const lec084 = withQuiz.find(f => f.startsWith('lec-084-'));
+  if (lec084) {
+    const src = fs.readFileSync(path.join(ROOT, lec084), 'utf8');
+    const stems = [...src.matchAll(/<div class="lq__stem">([\s\S]*?)<\/div>/g)].map(m => m[1]).join(' ');
+    chk('084 확인 문제에 Ka·Kb·완충이 없다', !/\bK_?[ab]\b|완충|헨더슨/.test(stems));
+  }
+  /* 딱지가 붙은 강의 하나를 실제로 띄워, 딱지가 보이고 링크가 뒤 강의로 가는지 본다. */
+  const tagPage = withQuiz.find(f => /class="lq__go"/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
+  if (tagPage) {
+    await p.goto(`http://localhost:${PORT}/${tagPage}`, { waitUntil: 'load', timeout: 40000 });
+    const g = await p.evaluate(() => {
+      const far = document.querySelector('[data-lq-far]');
+      const a = far && far.querySelector('a.lq__go');
+      return { shown: !!(far && far.offsetParent), href: a ? a.getAttribute('href') : '',
+               lead: (document.querySelector('.lq__lead') || {}).textContent || '' };
+    });
+    const me = Number(tagPage.slice(4, 7)), to = Number((g.href.match(/^lec-(\d{3})-/) || [])[1]);
+    chk('딱지가 보이고 링크가 뒤 강의의 절로 간다 · 머리말은 «이어지는»',
+        g.shown && to > 0 && /#s\d\d$/.test(g.href) && /이어지는/.test(g.lead), tagPage + ' → ' + g.href);
   }
 
   console.log('\n' + (errs.length ? 'JS 오류: ' + errs.slice(0, 3).join(' | ') : 'JS 오류 없음'));
