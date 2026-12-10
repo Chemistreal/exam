@@ -106,10 +106,14 @@ JS = r'''<script data-lec-nav>
   document.addEventListener('scroll', function (e) {
     var t = e.target; if (t && t.classList && t.classList.contains('fm')) fm(t);
   }, true);
-  function put(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  put('lec:last', me);
+  /* 열쇠 이름을 글자 그대로 쓴다 — tools/store_ledger.py 가 이 칸을 세어 대장에 올린다. */
+  try { localStorage.setItem('lec:last', me); } catch (e) {}
   var end = document.getElementById('q') || nav, done = false;
-  function mark() { if (!done) { done = true; put('lec:read:' + me, String(Date.now())); } }
+  function mark() {
+    if (done) return;
+    done = true;
+    try { localStorage.setItem('lec:read:' + me, String(Date.now())); } catch (e) {}
+  }
   if ('IntersectionObserver' in window) {
     var ob = new IntersectionObserver(function (es) {
       for (var k = 0; k < es.length; k++) if (es[k].isIntersecting) { mark(); ob.disconnect(); }

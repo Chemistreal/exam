@@ -50,6 +50,9 @@ KNOWN = {
     'chemistreal:nudge:seen':   '넛지를 본 표. 같은 말을 두 번 안 하려고 둔다',
     'chemistreal:hint:gloss':   '용어 풀이를 한 번 펼쳐 봤나. 취향이다',
     'note:lastopen':            '마지막에 연 노트. 취향이다',
+    'lec:last':                 '마지막에 연 개념강의 번호. 목차의 «이어 읽기» 가 쓴다. 취향이다(tools/lec_nav.py)',
+    'lec:read:':                '개념강의를 끝(확인 문제)까지 내려 본 때. 목차의 ✓·«읽음 k/n». 서버로 안 간다(tools/lec_nav.py)',
+    'lq:':                      '강의 확인 문제에서 고른 번호. 다시 열면 칠해 두고 «다시 풀기» 로 지운다. 점수로 안 쓴다(tools/lecture_quiz.py)',
     'final:renames':            '이름을 고쳐 부른 것. 화면의 기억이다',
     'final:dhlog:':             '동형문제를 풀어 본 기록. 지워도 성적이 안 바뀐다',
     # 약점 60제로 발행한 시험지. **지우면 채점을 못 한다** — 학생이 손에 든
