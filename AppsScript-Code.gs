@@ -2213,6 +2213,11 @@ function rebuildBaseline() {
 
     var why = _baselineKeepWhy_(exams[id], n, handmade[id]);
     if (why) { kept.push(id + '(' + why + ')'); continue; }
+    /* 인원·분포가 그대로면 건너뛴다(2026-12-10). 예전에는 같은 n·hist 를 날짜(at)만
+       오늘로 바꿔 다시 적어, 새 채점이 없는 날에도 매일 04:52 에 «기준 기록 자동
+       갱신 · 4회차» 커밋이 올라왔다 — 그때마다 검사 세 판과 배포가 돌았다. */
+    if (exams[id] && exams[id].from === 'sheet' && Number(exams[id].n) === n &&
+        _sameHist_(exams[id].hist, hist)) continue;
     exams[id] = { n: n, hist: hist, from: 'sheet',
                   at: Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd') };
     made++;
@@ -2222,6 +2227,17 @@ function rebuildBaseline() {
   _ghPut_('cohort/baseline.json', JSON.stringify({ exams: exams }, null, 1),
           '기준 기록 자동 갱신 · ' + made + '회차');
   Logger.log('[기준] ' + made + '회차 갱신');
+}
+
+/* 두 점수 분포(hist)가 같은가. 열쇠는 JSON 에서 글자로 오므로 숫자로 견준다. */
+function _sameHist_(a, b) {
+  a = a || {}; b = b || {};
+  var ka = Object.keys(a), kb = Object.keys(b);
+  if (ka.length !== kb.length) return false;
+  for (var i = 0; i < ka.length; i++) {
+    if (Number(a[ka[i]]) !== Number(b[ka[i]])) return false;
+  }
+  return true;
 }
 
 /* 이 회차를 그대로 둘 이유. 없으면 빈 문자열(= 갱신해도 된다).

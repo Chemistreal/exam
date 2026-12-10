@@ -56,7 +56,21 @@ function cut(name) {
 const ctx = { console };
 vm.createContext(ctx);
 vm.runInContext(cut('_baselineKeepWhy_'), ctx);
+vm.runInContext(cut('_sameHist_'), ctx);
 const why = (old, n, flag) => ctx._baselineKeepWhy_(old, n, flag);
+
+/* 인원·분포가 그대로면 다시 적지 않는다(2026-12-10). 날짜만 바뀐 커밋이 매일
+   새벽 올라와 검사 세 판과 배포를 돌리고, 서비스워커 검사를 거짓으로 울렸다. */
+console.log('── 바뀐 것이 없으면 다시 적지 않는다 ──');
+{
+  chk('같은 분포(열쇠가 글자·숫자로 갈려도)', ctx._sameHist_({ '30': 2, '41': 1 }, { 30: 2, 41: 1 }), true);
+  chk('한 명이 옮기면 다르다', ctx._sameHist_({ '30': 2, '41': 1 }, { 30: 1, 41: 2 }), false);
+  chk('점수 칸이 늘면 다르다', ctx._sameHist_({ '30': 2 }, { 30: 2, 55: 1 }), false);
+  chk('옛 기록이 비었으면 다르다', ctx._sameHist_(undefined, { 30: 1 }), false);
+  const rb = cut('rebuildBaseline');
+  chk('갱신 전에 같은지 본다(시트에서 만든 것만)',
+      /from === 'sheet'[\s\S]{0,120}_sameHist_\(exams\[id\]\.hist, hist\)\) continue;[\s\S]{0,40}exams\[id\] = \{ n: n/.test(rb), true);
+}
 
 console.log('── 못 만드는 것은 안 지운다 ──');
 {
