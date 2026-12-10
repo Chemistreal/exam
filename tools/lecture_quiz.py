@@ -99,7 +99,8 @@ def _flat(t):
 
 
 # «다음 강(…)에서는 Ka·Kb 를 …» 같은 예고 문단은 가르친 것이 아니다 — 걷는다.
-PREVIEW = re.compile(r'<p>(?:(?!</p>).)*다음 (?:강|영역)(?:(?!</p>).)*</p>', re.S)
+PREVIEW = re.compile(r'<p>(?:(?!</p>).)*다음 (?:강|영역)(?:(?!</p>).)*</p>'
+                     r'|<!-- lec-nav:start.*?lec-nav:end -->', re.S)   # 끝 단추 줄의 강의 제목도 걷는다
 
 
 def body_text(page_src):

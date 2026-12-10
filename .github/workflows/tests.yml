@@ -1000,6 +1000,13 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python3 tools/lec_dt_banner.py --check
+      # 2026-12-10 점검 — 강의 끝에 갈 곳이 없었고, 목차를 거쳐 연 강의의 돌아가기가
+      # 잠긴 시험 목록이었다. 강의마다 이전·다음·목차 단추 줄(목차 차례대로)이 있고,
+      # 목차 카드의 분·절 제목·◆·도해 수가 강의 파일과 같은지 본다.
+      - name: 강의 끝 단추 줄과 목차 카드가 강의 파일과 맞는가
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: python3 tools/lec_nav.py --check && python3 tools/lec_index.py --check
       # 성적표의 배선은 «03절» 처럼 절을 적어 두는데, 강의 절에 id 가 없으면
       # 링크는 첫 줄로만 연다(9분짜리 통 강의를 처음부터). 절마다 인쇄 번호와
       # 같은 id="sNN"(확인 문제는 id="q")이 달려 있고 겹치지 않는지 본다.

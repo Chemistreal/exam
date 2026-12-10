@@ -46,8 +46,12 @@ MARK = re.compile(r'(?:\s*·\s*)?<span class="rt">[^<]*</span>')
 QUIZ = re.compile(r'<!-- 확인문제:시작.*?확인문제:끝 -->', re.S)
 
 
+# 강의 끝 단추 줄(tools/lec_nav.py)도 읽는 글이 아니다.
+NAV = re.compile(r'<!-- lec-nav:start.*?lec-nav:end -->', re.S)
+
+
 def minutes(src):
-    b = QUIZ.sub('', src)
+    b = NAV.sub('', QUIZ.sub('', src))
     b = re.sub(r'<(script|style)[\s\S]*?</\1>', '', b)
     b = MARK.sub('', b)
     t = re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', b)))

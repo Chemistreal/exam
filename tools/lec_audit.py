@@ -68,7 +68,13 @@ def shares(a, b):
     return False
 
 
+# 강의 끝 단추 줄(tools/lec_nav.py)은 글이 아니라 길 안내다. «다음 강의 › 127» 처럼
+# 목차 차례(127·128 은 001 앞)를 그대로 적으므로 앞뒤 자가 읽으면 안 된다.
+NAV = re.compile(r'<!-- lec-nav:start.*?lec-nav:end -->', re.S)
+
+
 def strip_tags(s):
+    s = NAV.sub(' ', s)
     s = re.sub(r'<[^>]+>', '', s)
     return re.sub(r'\s+', ' ', s)
 

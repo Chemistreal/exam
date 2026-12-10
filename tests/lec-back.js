@@ -17,6 +17,8 @@
    - 목록에서 연 강의는 예전 그대로 목록으로 간다(선생님 쪽 흐름을 안 바꾼다)
    - **남이 심어 둔 주소로는 안 나간다** — 같은 곳의 성적표만 받는다
    - 시험 목록은 여전히 코드를 묻는다(0000) · 성적표는 안 묻는다
+   - 성적표 → 목차 → 강의 두 걸음에도 돌아가기가 성적표다(목차 카드가 from 을 싣는다),
+     강의 끝 단추 줄(이전·다음·목차)도 from 을 싣고, 읽음은 이 기기에만 남는다
 
    실행 (먼저 저장소 루트에서 `python3 -m http.server 8931`):
        PLAYWRIGHT_MODULE=<경로> CHROMIUM_PATH=<경로> node tests/lec-back.js
@@ -131,6 +133,59 @@ const chk = (n, got, want) => {
       await page.evaluate(() => document.querySelector('a.back').getAttribute('href')),
       'final.html');
   }
+
+  /* ── 목차를 거쳐 강의로 (2026-12-10 점검) ───────────────────────────
+     성적표 → 목차 → 강의 → «돌아가기» 가 잠긴 시험 목록이었다. 목차 카드가
+     from 을 안 넘겼기 때문이다. 두 걸음을 걷고, 강의 끝 단추 줄과 이웃 강의
+     링크도 같은 from 을 싣는지 본다. 읽음 표시는 이 기기에만 남고 목차가 읽는다. */
+  console.log('\n── 성적표 → 목차 → 강의 → 돌아가기 ──');
+  const reportUrl = BASE + REPORT;
+  await page.goto(BASE + 'lecture-index.html?from=' + encodeURIComponent(reportUrl),
+                  { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(200);
+  const card = await page.evaluate(() => {
+    const a = document.querySelector('a.lec[href^="lec-045-"]');
+    return a ? a.getAttribute('href') : '';
+  });
+  chk('목차 카드가 돌아올 자리를 싣는다', /\?from=/.test(card) &&
+    decodeURIComponent(card.split('from=')[1] || '') === reportUrl, true);
+  await page.goto(BASE + card, { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(250);
+  const two = await page.evaluate(() => {
+    const a = document.querySelector('a.back');
+    const rep = document.querySelector('.lnav__rep');
+    const nxt = document.querySelector('.lnav a[rel="next"]');
+    const toc = document.querySelector('.lnav__toc');
+    return { back: a.href, text: a.textContent.trim(),
+             rep: rep && !rep.hidden ? rep.href : '', next: nxt ? nxt.getAttribute('href') : '',
+             toc: toc ? toc.getAttribute('href') : '' };
+  });
+  chk('두 걸음 뒤에도 돌아가기가 성적표다', two.back === reportUrl && two.text === '‹ 성적표로', true);
+  chk('강의 끝에 «성적표로 돌아가기» 가 뜬다', two.rep, reportUrl);
+  chk('다음 강 링크도 from 을 싣는다', /^lec-046-[^?]+\?from=/.test(two.next), true);
+  chk('목차 링크도 from 을 싣는다', /^lecture-index\.html\?from=/.test(two.toc), true);
+  await page.evaluate(() => document.getElementById('q').scrollIntoView());
+  await page.waitForTimeout(300);
+  const store = await page.evaluate(() => ({ last: localStorage.getItem('lec:last'),
+                                            read: !!localStorage.getItem('lec:read:045') }));
+  chk('이 기기에 «마지막으로 연 강의» 와 «읽음» 이 남는다', store, { last: '045', read: true });
+  await page.goto(BASE + 'lecture-index.html', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(200);
+  const idx = await page.evaluate(() => {
+    const a = document.querySelector('a.lec[href^="lec-045-"]');
+    const r = document.getElementById('lecResume');
+    return { read: a.classList.contains('is-read'), resume: r && !r.hidden ? r.textContent : '',
+             hrefPlain: a.getAttribute('href') };
+  });
+  chk('목차 카드에 읽음 표시', idx.read, true);
+  chk('목차 맨 위에 «이어 읽기 045»', /이어 읽기\s*045/.test(idx.resume), true);
+  chk('from 없이 연 목차는 카드 주소를 그대로 둔다', idx.hrefPlain, 'lec-045-boyle-charles.html');
+  await page.fill('#lecq', '반감기');
+  await page.waitForTimeout(100);
+  const hit = await page.evaluate(() => [].filter.call(document.querySelectorAll('a.lec'), a => !a.hidden)
+    .map(a => a.querySelector('.n').textContent));
+  chk('«반감기» 로 찾으면 010·111 이 나온다', hit.includes('010') && hit.includes('111') && hit.length < 20, true);
+  await page.fill('#lecq', '');
 
   console.log('\n── 시험 목록은 코드를 묻는다 ──');
   const ctx2 = await browser.newContext();          // 열쇠를 안 가진 브라우저

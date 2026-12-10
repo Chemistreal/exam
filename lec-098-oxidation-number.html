@@ -221,6 +221,73 @@ document.addEventListener('click', function (e) {
 <div class="hw"><b>직접 해보기 (숙제)</b><br>오답 났던 그 문제 다시 펴서, 거기 나온 화학종마다 위 네 단계 순서로 산화수를 직접 매겨봐. 규칙을 외워서가 아니라, "여기선 누가 전기음성도가 더 크지?"를 한 번씩 소리 내어 말하면서. 그렇게 한 바퀴 돌리고 오면 이 개념은 완전히 네 거다.</div>
 </div>
 
+<!-- lec-nav:start (tools/lec_nav.py 가 넣습니다. 손으로 고치지 마세요) -->
+<nav class="lnav" data-lec-nav="098" aria-label="강의 이동">
+<a class="lnav__go lnav__rep" href="final.html" hidden>‹ 성적표로 돌아가기</a>
+<a class="lnav__go" href="lec-097-neutralization-synthesis.html" rel="prev"><small>‹ 이전 강의</small>097 중화 반응 종합</a>
+<a class="lnav__go" href="lec-099-redox-definition.html" rel="next"><small>다음 강의 ›</small>099 산화·환원의 정의</a>
+<a class="lnav__go lnav__toc" href="lecture-index.html">전체 목차 · 강의 찾기</a>
+</nav>
+<style data-lec-nav>
+.lnav{display:grid;gap:8px;margin:22px 0 4px}
+.lnav [hidden]{display:none!important}
+.lnav__go{display:block;padding:11px 14px;border:1px solid var(--line,#E8E4DA);border-radius:10px;
+  background:#fff;color:var(--ink,#23201b);text-decoration:none;font-size:14px;font-weight:600;line-height:1.45}
+.lnav__go small{display:block;font-size:11.5px;font-weight:600;color:var(--muted,#6f6a5e)}
+.lnav__go:hover{border-color:var(--teal,#0E5A4C)}
+.lnav__rep,.lnav__toc{color:var(--teal,#0E5A4C)}
+.lnav__rep{border-color:var(--teal,#0E5A4C)}
+@media (min-width:620px){.lnav{grid-template-columns:1fr 1fr}.lnav__rep,.lnav__toc{grid-column:1/-1}}
+@media print{.lnav{display:none!important}}
+</style>
+<script data-lec-nav>
+/* 강의 끝의 단추 줄(tools/lec_nav.py 가 넣는다) — 성적표 주소를 이어 싣고, 이 기기에만 «읽음» 을 적는다. */
+(function () {
+  var nav = document.querySelector('[data-lec-nav]');
+  if (!nav) return;
+  var me = nav.getAttribute('data-lec-nav');
+  function ok(raw) {            /* lec_back.py 와 같은 규칙 — 같은 곳의 성적표만 */
+    if (!raw) return null;
+    try {
+      var u = new URL(raw, location.href);
+      if (u.origin !== location.origin) return null;
+      if (!/(^|\/)final\.html$/.test(u.pathname)) return null;
+      if (!/[#&]r=/.test(u.hash)) return null;
+      return u.href;
+    } catch (e) { return null; }
+  }
+  var from = null;
+  try { from = ok(new URL(location.href).searchParams.get('from')); } catch (e) {}
+  if (from) {
+    var links = document.querySelectorAll('main a[href^="lec-"], main a[href^="lecture-index.html"]');
+    for (var i = 0; i < links.length; i++) {
+      var h = links[i].getAttribute('href'), j = h.indexOf('#');
+      var base = j < 0 ? h : h.slice(0, j), tail = j < 0 ? '' : h.slice(j);
+      if (/[?&]from=/.test(base)) continue;
+      links[i].setAttribute('href', base + (base.indexOf('?') < 0 ? '?' : '&') +
+        'from=' + encodeURIComponent(from) + tail);
+    }
+    var rep = nav.querySelector('.lnav__rep');
+    if (rep) { rep.setAttribute('href', from); rep.hidden = false; }
+  }
+  function put(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  put('lec:last', me);
+  var end = document.getElementById('q') || nav, done = false;
+  function mark() { if (!done) { done = true; put('lec:read:' + me, String(Date.now())); } }
+  if ('IntersectionObserver' in window) {
+    var ob = new IntersectionObserver(function (es) {
+      for (var k = 0; k < es.length; k++) if (es[k].isIntersecting) { mark(); ob.disconnect(); }
+    });
+    ob.observe(end);
+  } else {
+    window.addEventListener('scroll', function () {
+      if (end.getBoundingClientRect().top < window.innerHeight) mark();
+    }, { passive: true });
+  }
+})();
+</script>
+<!-- lec-nav:end -->
+
 <footer>Chemistreal · 개념강의 1강 · 산화수</footer>
 
 
