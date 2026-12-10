@@ -29,6 +29,7 @@ main{max-width:760px;margin:0 auto;padding:16px 15px 64px}
 .big{font-family:"Nanum Myeongjo",Georgia,serif;font-size:18.5px;line-height:1.72;color:var(--teal);text-align:center;padding:16px 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:18px 0}
 .scale{font-family:var(--mono);font-size:13px;background:#0e5a4c;color:#eaf3f0;border-radius:9px;padding:13px 14px;margin:13px 0;line-height:1.9;text-align:center}
 .scale b{color:#f0c987}
+td.c{text-align:center;font-weight:600}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:24px 16px}
 
 /* 인쇄 — 종이에서만 산다. 화면은 하나도 안 바뀐다.
@@ -63,7 +64,7 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
   header .sub{letter-spacing:.01em}
 }</style>
 </head>
-<body><header><div class="logo">CHEMISTREAL · 개념강의</div><h1 class="serif">평형 상수 계산과 의미</h1><div class="sub">075 · 화학 평형<span class="rt">읽는 데 약 7분</span></div></header><main>
+<body><header><div class="logo">CHEMISTREAL · 개념강의</div><h1 class="serif">평형 상수 계산과 의미</h1><div class="sub">075 · 화학 평형<span class="rt">읽는 데 약 11분</span></div></header><main>
 <a class="back" href="final.html">‹ 파이널로</a>
 <div class="hw">이번 진단에서 <b>평형 상수 계산 · 의미</b>가 보강으로 잡혔어. 이 1강을 끝까지 읽고 <b>직접 해보기</b>까지. K 값을 구하고 그 크기를 해석하는 강의야. "K 크면 생성물 많음, K 작으면 반응물 많음"이 핵심이야.</div>
 
@@ -90,10 +91,38 @@ html{color-scheme:light;-webkit-text-size-adjust:100%}
 </div>
 
 <div class="sec" id="s04">
-<div class="sec__h"><span class="sec__no">04</span><span class="sec__t">한 장 정리와 다음 연결</span></div>
+<div class="sec__h"><span class="sec__no">04</span><span class="sec__t">처음 농도에서 평형 농도로 · ICE 표</span></div>
+<p>01절에서는 평형 농도를 다 알려 줬지. 시험은 보통 <b>처음 농도와 K</b> 만 주고 평형 농도를 물어. 이때 쓰는 게 <b>ICE 표</b>야 — 처음(Initial) · 변화(Change) · 평형(Equilibrium) 세 줄. 변화 줄은 반드시 <b>계수비</b>로 써(하나를 x 로 두면 나머지는 계수만큼).</p>
+<div class="eg"><span class="lab">예제 · ICE 표로 평형 농도 구하기</span><br>1.0 L 용기에 H₂ 1.00 mol 과 I₂ 1.00 mol 을 넣었다. <span class="fm">H₂(g) + I₂(g) ⇌ 2HI(g)</span>, 이 온도에서 K = 49. 평형 농도는?
+<table><tr><th scope="col"></th><th scope="col">[H₂]</th><th scope="col">[I₂]</th><th scope="col">[HI]</th></tr>
+<tr><td>처음</td><td>1.00</td><td>1.00</td><td>0</td></tr>
+<tr><td>변화</td><td>−x</td><td>−x</td><td>+2x</td></tr>
+<tr><td>평형</td><td>1.00 − x</td><td>1.00 − x</td><td>2x</td></tr></table>
+① K 식에 평형 줄을 넣어: <span class="fm">49 = (2x)² / (1.00 − x)²</span><br>
+② 양변이 완전제곱이니 제곱근: <span class="fm">7 = 2x / (1.00 − x)</span> → <span class="fm">9x = 7</span> → <span class="fm">x = 0.778</span><br>
+③ 평형: <span class="fm">[H₂] = [I₂] = 0.22 M</span>, <span class="fm">[HI] = 1.56 M</span><br>
+④ 검산: <span class="fm">1.56² / 0.22² ≈ 49</span> ✓</div>
+<p>제곱근이 안 되는 꼴이면 이차 방정식을 풀어. 그리고 <b>K 가 아주 작으면</b> x 가 처음 농도보다 훨씬 작아서 <span class="fm">1.00 − x ≈ 1.00</span> 으로 빼고 풀 수 있어(x 가 처음 농도의 5% 안이면 괜찮다 — 086 약산 계산에서 다시 써).</p>
+</div>
+
+<div class="sec" id="s05">
+<div class="sec__h"><span class="sec__no">05</span><span class="sec__t">기체는 압력으로 · Kp</span></div>
+<p>기체 반응은 농도 대신 <b>부분 압력(atm)</b>으로 K 를 쓸 수 있어. 이것이 <b>Kp</b> 야. 꼴은 똑같고 [ ] 자리에 부분 압력이 들어가.</p>
+<div class="big" style="font-size:16px">aA(g) ⇌ bB(g) &nbsp;·&nbsp; Kp = (P<sub>B</sub>)<sup>b</sup> / (P<sub>A</sub>)<sup>a</sup> &nbsp;·&nbsp; Kp = Kc(RT)<sup>Δn</sup></div>
+<p>Δn 은 (기체 생성물 계수 합) − (기체 반응물 계수 합)이야. Δn = 0 이면 Kp = Kc. 이때 R 은 0.082 atm·L/(mol·K), T 는 K 로 넣어.</p>
+<div class="eg"><span class="lab">예제 · 압력으로 ICE</span><br>25°C(298 K)에서 <span class="fm">N₂O₄(g) ⇌ 2NO₂(g)</span> 의 Kc 값은 4.6×10⁻³ 이다.<br>
+① Δn = 2 − 1 = 1 → <span class="fm">Kp = 4.6×10⁻³ × (0.082 × 298)</span> <span class="fm">≈ 0.11</span><br>
+② N₂O₄ 만 1.00 atm 넣었다면, 압력으로 ICE: N₂O₄ 1.00 − y, NO₂ 2y<br>
+③ <span class="fm">0.11 = (2y)² / (1.00 − y)</span> → <span class="fm">4y² + 0.11y − 0.11 = 0</span> → <span class="fm">y ≈ 0.153</span><br>
+④ 평형: <span class="fm">P(NO₂) ≈ 0.31 atm</span>, <span class="fm">P(N₂O₄) ≈ 0.85 atm</span>, 전체 1.15 atm<br>
+여기서 y 는 처음의 15% 라 «빼고 풀기» 를 하면 안 되는 경우야. 근사를 쓰기 전에 크기를 먼저 어림해.</div>
+</div>
+
+<div class="sec" id="s06">
+<div class="sec__h"><span class="sec__no">06</span><span class="sec__t">한 장 정리와 다음 연결</span></div>
 <p>오늘 들고 갈 한 문장.</p>
 <div class="big">"평형 농도 대입해 K 계산 · K 크면 생성물 많음, K 작으면 반응물 많음(위치, 속도 아님)."</div>
-<p>K 값은 평형 농도를 K 식에 대입해 구해. K가 크면 생성물이 많고(평형 오른쪽), 작으면 반응물이 많아(평형 왼쪽). K는 평형의 위치를 알려주는 값이지, 반응 속도와는 무관해.</p>
+<p>K 값은 평형 농도를 K 식에 대입해 구해. K가 크면 생성물이 많고(평형 오른쪽), 작으면 반응물이 많아(평형 왼쪽). K는 평형의 위치를 알려주는 값이지, 반응 속도와는 무관해. 처음 농도에서 평형 농도를 구할 때는 ICE 표(처음·변화·평형, 변화는 계수비)를 세워 K 식에 넣고, 기체는 부분 압력으로 Kp = Kc(RT)^Δn 을 써.</p>
 <p>다음 강(076 반응 지수 Q)에서는 아직 평형이 아닌 상태에서 반응이 어느 쪽으로 갈지를 예측해. K와 똑같은 식이지만 임의의 순간 농도로 계산한 Q를 K와 비교하는 거야. Q가 K보다 작으면 정반응, 크면 역반응으로 가지. 오늘의 K를 기준으로, 현재 상태를 판단하는 도구야. 오늘의 K 해석을 들고, Q로 넘어가자.</p>
 <!-- 확인문제:시작 (tools/lecture_quiz.py 가 넣습니다. 손으로 고치지 마세요) -->
 <style data-lq-css>
@@ -189,7 +218,7 @@ Kp = P(SO₂)² × P(O₂) / P(SO₃)² = (0.80² × 0.40)/1.20² = (0.64 × 0.4
 </div>
 <!-- 확인문제:끝 -->
 
-<div class="hw"><b>직접 해보기 (숙제)</b><br>오답 났던 문제에서 ① 평형 농도를 K 식에 대입해 K 계산 ② K 크기로 평형 위치 해석(크면 생성물·작으면 반응물) ③ K는 속도가 아니라 위치임을 구분. 그리고 입으로 말해. "K가 크면 생성물이 많고, 이건 평형의 위치이지 속도가 아니다." 한 바퀴 돌리면 이 개념은 네 거다.</div>
+<div class="hw"><b>직접 해보기 (숙제)</b><br>오답 났던 문제에서 ① 평형 농도를 K 식에 대입해 K 계산 ② K 크기로 평형 위치 해석(크면 생성물·작으면 반응물) ③ K는 속도가 아니라 위치임을 구분. 그리고 04절 예제(H₂ + I₂, K = 49)를 안 보고 ICE 표부터 다시 세워 x = 0.778 까지 가 봐. 그리고 입으로 말해. "K가 크면 생성물이 많고, 이건 평형의 위치이지 속도가 아니다." 한 바퀴 돌리면 이 개념은 네 거다.</div>
 </div>
 
 <footer>Chemistreal · 개념강의 075 · 평형 상수 계산과 의미</footer>
