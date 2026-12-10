@@ -7483,7 +7483,11 @@ async function downloadReportDOCX(){
   function TBL(colW,rows,borders){return new Table({columnWidths:colW,width:{size:colW.reduce(function(a,b){return a+b;},0),type:WidthType.DXA},borders:borders||{top:NB,bottom:NB,left:NB,right:NB,insideHorizontal:NB,insideVertical:NB},rows:rows});}
   function kicker(t){return txt(t,{align:AlignmentType.CENTER,color:GOLD,bold:true,size:18,cs:60,after:80});}
   function H(t,num){return P([run((num?num+'  ':''),{bold:true,color:GOLD,size:20}),run(t,{bold:true,color:EM,size:32,serif:true})],{before:120,after:120,border:{bottom:bdr(EM,10)}});}
-  function PB(){return new Paragraph({children:[new PageBreak()]});}
+  /* 장 나눔은 «다음 문단을 새 장에서 시작» 으로 건다. 예전에는 쪽 나눔 글자 하나만 든 문단을
+     따로 넣었는데, 앞 절이 장 바닥에 딱 맞게 끝나면 그 문단이 다음 장으로 밀린 뒤 **한 번 더**
+     장을 넘겨 빈 장이 생긴다(워드도 같다). LibreOffice 26.2 로 찍으니 134쪽 가운데 셋이 그랬다
+     (2026-12-10, tests/docx-pages.js). pageBreakBefore 는 이미 장 맨 위면 더 넘기지 않는다. */
+  function PB(){return new Paragraph({pageBreakBefore:true,spacing:{before:0,after:0,line:240,lineRule:LineRule.AUTO},children:[]});}
   function imgPara(u8,maxW){ var d=_pngDims(u8)||{w:maxW,h:Math.round(maxW*0.4)}; var w=Math.min(maxW,d.w||maxW), h=Math.round(w*(d.h||1)/(d.w||1)); return P([new ImageRun({type:'png',data:u8,transformation:{width:w,height:h}})],{after:120}); }
   // 전면 배경 이미지(페이지 전체, 텍스트 뒤) — 헤더에 넣어 모든 페이지에 반복(프레임/표지)
   function bgFullPara(u8,type){ if(!u8) return new Paragraph({children:[]}); return new Paragraph({spacing:{after:0,before:0,line:1,lineRule:LineRule.AUTO},children:[new ImageRun({type:type||'png',data:u8,transformation:{width:794,height:1123},floating:{horizontalPosition:{relative:HPos.PAGE,offset:0},verticalPosition:{relative:VPos.PAGE,offset:0},behindDocument:true,allowOverlap:true,wrap:{type:TWrap.NONE}}})]}); }
@@ -7716,7 +7720,9 @@ async function downloadReportDOCX(){
     + 1                                                    // 숫자 셋
     + 1;                                                   // 채점일·발행일
   var COVER_LINE = 460;      // 줄 하나가 먹는 세로(트윕, 문단 여백 포함)
-  var COVER_SAFE = 1800;     // 워드가 더 크게 재도 버틸 여유(≈90pt)
+  /* LibreOffice 26.2 는 줄 높이를 워드에 가깝게(더 크게) 잰다 — 같은 표지가 24.2 에서 114pt,
+     26.2 에서 64pt 남았다(2026-12-10). 400 트윕(20pt)을 더 남겨 두 줄치 여유를 지킨다. */
+  var COVER_SAFE = 2200;     // 워드가 더 크게 재도 버틸 여유(≈110pt)
   var coverGap = Math.max(1200, 8000 - COVER_LINE * _covLines - COVER_SAFE);
   // ── 표지 (배경 길로셰+化 씰은 첫 페이지 헤더 이미지. 텍스트는 상단(제목)·하단(이름)에 배치) ──
   body.push(P([],{before:1300}),
