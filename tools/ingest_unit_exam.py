@@ -23,6 +23,12 @@ tools/ingest_legacy_exam.py 의 ALIAS 와 같다 — 같은 내용이 같은 대
 쓰기:
     python3 tools/ingest_unit_exam.py <파일.hwpx>            # 재어 보기만
     python3 tools/ingest_unit_exam.py <파일.hwpx> --write    # 심는다
+
+다음 반 시험(2026-12-10 부터): 회차 id·제목·범위·과목을 주면 같은 길로 들인다.
+안 주면 처음 들인 총괄평가(kch1to3-s) 값이다 — 그 회차를 다시 심을 때와 같다.
+    python3 tools/ingest_unit_exam.py <파일.hwpx> --id kch1to4-s
+        --title "화학1 1-4단원 총괄평가 (심화반)" --range "몰과 양적관계 ~ 산화 환원"
+        --group 화학1 [--write]          (한 줄로 이어 친다)
 """
 import base64, html, json, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
@@ -531,8 +537,28 @@ def write_answers(d):
     (ROOT / 'answers' / ('%s.json' % EXAM['id'])).write_text(text + '\n', encoding='utf-8')
 
 
+OPTS = ('--id', '--title', '--range', '--group')
+
+
+def take_opts(argv):
+    """--id/--title/--range/--group 값을 EXAM 에 얹고, 남은 파일 이름들을 돌려준다."""
+    rest, i = [], 0
+    while i < len(argv):
+        a = argv[i]
+        if a in OPTS and i + 1 < len(argv):
+            EXAM[a[2:]] = argv[i + 1]
+            i += 2
+            continue
+        if not a.startswith('--'):
+            rest.append(a)
+        i += 1
+    if not re.match(r'^[a-z0-9][a-z0-9-]*$', EXAM['id']):
+        raise SystemExit('회차 id 는 영문 소문자·숫자·- 만 쓴다: %r' % EXAM['id'])
+    return rest
+
+
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    args = take_opts(sys.argv[1:])
     if not args:
         print(__doc__)
         return 2
