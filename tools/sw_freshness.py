@@ -32,7 +32,10 @@ stale-while-revalidate — **캐시를 먼저 주고** 새것은 *다음* 열람
 -----------
   ① 숫자를 만드는 자료(`cohort/`)가 **캐시 먼저**로 잡혀 있지 않은가
   ② `chemistreal-data` 처럼 **버전 없는 캐시**에 그것이 들어가지 않는가
-  ③ 그 자료가 `ASSETS` 에 있어 배포마다 이름이 바뀌는가
+  ③ 그 자료가 `ASSETS` 에 있어 설치 때 미리 받아 두는가(오프라인 첫 열람에도
+     분모가 빈칸이 안 되게). ⚠ 캐시 **이름**을 짓는 데는 안 쓴다 — 망 먼저라
+     이름과 상관없이 늘 새것이 오고, 날짜만 바뀌는 자동 갱신이 이름을 흔들어
+     거짓 빨간불을 냈다(2026-12-10, gen_sw_version.py 머리말).
 
     python3 tools/sw_freshness.py           # 무엇이 어느 칸에 있나
     python3 tools/sw_freshness.py --check   # 숫자 자료가 캐시 먼저면 빨간불
@@ -87,13 +90,13 @@ def main():
             bad.append('`%s` 가 FRESH 에 없다 — 어느 칸으로 가는지 이 파일만 '
                        '보고는 알 수 없다.' % path)
 
-    # ③ 배포마다 이름이 바뀌는가 (gen_sw_version 이 ASSETS 를 해시한다)
+    # ③ 설치 때 미리 받아 두는가 (ASSETS). 이름 짓기에서는 빠진다 — 위 머리말.
     m = re.search(r'const ASSETS = \[([^\]]*)\]', s, re.S)
     assets = re.findall(r"'([^']+)'", m.group(1)) if m else []
     for path in MUST_BE_FRESH:
         if not any(path.strip('/') in a for a in assets):
-            bad.append('`%s` 가 ASSETS 에 없다 — 배포해도 캐시 이름이 안 바뀐다'
-                       % path)
+            bad.append('`%s` 가 ASSETS 에 없다 — 설치 때 미리 받아 두지 않아 '
+                       '오프라인 첫 열람에 분모가 빈다' % path)
 
     # ② 버전 없는 캐시에 넣고 있지 않은가
     if re.search(r'FRESH\.test[^}]{0,200}put\(\s*DATA', s, re.S):
