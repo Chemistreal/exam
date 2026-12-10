@@ -143,6 +143,37 @@ function pickTarget() {
   chk('고른 보기에 이름표가 붙는다', /고른 것/.test(got.mine), true);
   chk('정답 보기에 이름표가 붙는다', /정답/.test(got.key), true);
   chk('고른 것과 정답이 서로 다른 보기다', got.mine !== got.key, true);
+  /* ── «되풀이되는 오개념» 칸의 강의 문 (2026-12-10 점검 lec-sys-1) ──────────
+     이 칸만 글자 겹침(lecForType)으로 강의를 골라, 손으로 이은 표(PAIRLEC·TYPELEC)
+     를 건너뛰었다 — 격자에너지가 보어 모형으로 열렸다. 다른 칸과 같이 lecFor. */
+  const mis = await page.evaluate(() => {
+    const ex = FINAL_EXAMS.filter(e => e.type && e.area && e.nQ);
+    let A = null, B = null;
+    for (let i = 0; i < ex.length && !A; i++) for (let j = i + 1; j < ex.length && !A; j++) {
+      const shared = ex[i].type.filter(t => t && ex[j].type.indexOf(t) >= 0 && TYPELEC[t]);
+      if (shared.length >= 3) { A = ex[i]; B = ex[j]; }
+    }
+    if (!A) return null;
+    const blank = e => { const a = []; for (let q = 1; q <= e.nQ; q++) a.push(0); return a; };
+    const oc = window.curName, oh = window.histOf;
+    window.curName = () => '가짜학생';
+    window.histOf = () => [{ e: A, r: { ans: blank(A) } }, { e: B, r: { ans: blank(B) } }];
+    let out = null;
+    try {
+      const rows = repeatedMisses(A);
+      const html = misconceptionSec(A);
+      const d = document.createElement('div'); d.innerHTML = html;
+      const hrefs = [...d.querySelectorAll('a')].map(a => a.getAttribute('href'));
+      out = { n: rows.length, hasArea: rows.every(r => typeof r.area === 'string'),
+              same: rows.every((r, k) => (lecFor(r.area, r.ty) || null) === (hrefs.filter(Boolean)[k] || null) || !lecFor(r.area, r.ty)),
+              want: rows.map(r => lecFor(r.area, r.ty)).filter(Boolean), got: hrefs };
+    } finally { window.curName = oc; window.histOf = oh; }
+    return out;
+  });
+  chk('되풀이 오개념 칸이 그려진다', !!(mis && mis.n), true);
+  chk('되풀이 오개념 줄이 영역을 들고 온다', !!(mis && mis.hasArea), true);
+  chk('되풀이 오개념의 강의 문 == lecFor(영역, 유형)', mis ? JSON.stringify(mis.got) : '', mis ? JSON.stringify(mis.want) : 'x');
+
   chk('JS 오류 없음', errs, []);
 
   await browser.close();

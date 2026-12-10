@@ -5018,14 +5018,17 @@ function repeatedMisses(exam){
     for(var q=1;q<=t.e.nQ;q++){
       var ty=(t.e.type&&t.e.type[q-1])||(t.e.area&&t.e.area[q-1])||'';
       if(!ty) continue;
-      var st=stat[ty]||(stat[ty]={met:0,bad:0,exams:{}});
+      var st=stat[ty]||(stat[ty]={met:0,bad:0,exams:{},areas:{}});
       st.met++;
+      var ar=(t.e.area&&t.e.area[q-1])||''; if(ar) st.areas[ar]=(st.areas[ar]||0)+1;
       if(!okq(t.e,q,t.ans[q-1]||0)){ st.bad++; st.exams[t.e.id]=1; }
     }
   });
   var rows=Object.keys(stat).map(function(ty){
     var st=stat[ty];
-    return {ty:ty,met:st.met,bad:st.bad,nEx:Object.keys(st.exams).length,rate:st.bad/st.met};
+    /* 그 유형이 가장 많이 나온 영역 — 강의를 고를 때 손으로 이은 표(PAIRLEC)를 쓰려면 필요하다. */
+    var area=Object.keys(st.areas).sort(function(a,b){ return st.areas[b]-st.areas[a]; })[0]||'';
+    return {ty:ty,area:area,met:st.met,bad:st.bad,nEx:Object.keys(st.exams).length,rate:st.bad/st.met};
   }).filter(function(r){ return r.nEx>=2; })
     .sort(function(a,b){ return (b.nEx-a.nEx)||(b.rate-a.rate)||(b.bad-a.bad); })
     .slice(0,6);
@@ -5040,7 +5043,11 @@ function misconceptionSec(exam){
 
   var items=rows.map(function(r){
     var why=missWhy(exam,r.ty);
-    var lec=lecForType(r.ty);
+    /* ⚠ lecForType(글자 겹침)를 바로 쓰지 않는다 (2026-12-10 점검 lec-sys-1).
+       그 층은 «자신 있게 틀리는 층» 이라 맨 뒤로 뺐는데 이 칸만 손으로 이은 표를
+       건너뛰었다 — 격자에너지가 보어 모형으로, 루이스 산이 옥텟 규칙으로 열렸다.
+       다른 칸과 같이 lecFor(영역, 유형): PAIRLEC → TYPELEC → AREALEC → … 차례. */
+    var lec=lecFor(r.area||'', r.ty);
     var pct=Math.round(r.rate*100);
     return '<div class="note" style="margin:9px 0 0;border-left-color:'+(r.rate>=0.6?'var(--ms)':'var(--brass)')+'">'
       +'<div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">'
