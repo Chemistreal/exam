@@ -182,7 +182,7 @@ async function fillBoxes(p, sel, vals) {
       plan.repTypes === 0 || plan.onRep === plan.repTypes, plan.onRep + ' / ' + plan.repTypes);
 
   /* ── 개념강의를 읽고, 잇고, 새지 않는다 ────────────────
-     공부자료는 **선생님이 쓴 125편의 개념강의**를 종이에 옮긴 것이다.
+     공부자료는 **선생님이 쓴 개념강의**(지금 128편)를 종이에 옮긴 것이다.
      지어내지 않으므로 볼 것은 셋이다 — 목록을 읽었나, 개념을 강의에 제대로
      이었나, 옮기면서 글이 새지 않았나. */
   const lec = await p.evaluate(async () => {
@@ -212,7 +212,10 @@ async function fillBoxes(p, sel, vals) {
     }
     return { n: LECS.length, leaves, lost, bad };
   });
-  chk('개념강의 목차를 베끼지 않고 읽는다', lec.n === 125, '읽은 강의 ' + lec.n);
+  /* 기대값을 125 로 박아 두었더니 9/28 에 126~128강이 들어오자 이 줄만 빨간불이
+     됐다(강의는 멀쩡했다). 저장소의 강의 파일 수를 그 자리에서 센다. */
+  const LEC_FILES = fs.readdirSync(path.join(__dirname, '..')).filter(f => /^lec-\d{3}-.+\.html$/.test(f)).length;
+  chk('개념강의 목차를 베끼지 않고 읽는다 (강의 파일 ' + LEC_FILES + '편)', lec.n === LEC_FILES, '읽은 강의 ' + lec.n);
   chk('강의를 종이로 옮기며 글이 새지 않는다', lec.lost === 0,
       '샌 덩어리 ' + lec.lost + ' / ' + lec.leaves + '  ' + lec.bad.join(' · '));
 
