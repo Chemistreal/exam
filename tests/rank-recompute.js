@@ -262,8 +262,16 @@ const EX50 = (() => {
      따로 센다.** 숨기지 않는다 — 그 회차는 화면과 시트가 서로 다른 인원을
      말하고 있고, 선생님이 앱스크립트를 다시 배포해야 맞춰진다. */
   const drift = [], onlyScreen = [], onlySheet = [];
+  const sheetMade = [];
   exams.forEach(e => {
     const cfg = gas.EXAM_COHORT[e.title];
+    /* 시트에서 만든 기준 기록(from:'sheet')은 .gs 표에 **싣지 않는 것이 맞다** —
+       재계산이 같은 시트 줄을 또 세면 한 사람이 두 번 세어진다(2026-12-21,
+       조준모의고사 0회 18명 → 36명). 표에 실려 있으면 그것이 잘못이다. */
+    if ((baseline[e.id] || {}).from === 'sheet') {
+      if (((cfg && cfg.base) || []).length) sheetMade.push(e.id);
+      return;
+    }
     const want = [];
     const hist = (baseline[e.id] || {}).hist || {};
     Object.keys(hist).sort((a, b) => a - b).forEach(k => {
@@ -276,6 +284,7 @@ const EX50 = (() => {
     if (JSON.stringify(got) !== JSON.stringify(want.sort((a, b) => a - b))) drift.push(e.id);
   });
   chk('기준 기록이 화면과 같은 단위다(맞은 문항 수)', drift, []);
+  chk('시트에서 만든 기준 기록은 표에 안 싣는다(두 번 세지 않게)', sheetMade, []);
   if (onlyScreen.length)
     console.log('  ⚠ 화면에만 기준 기록이 있는 회차 ' + onlyScreen.length + '개 — ' +
       onlyScreen.join(' ') + '\n     앱스크립트 EXAM_COHORT 의 base 가 비어 있다. ' +
@@ -300,7 +309,9 @@ const EX50 = (() => {
      응시 인원으로 세운 반쪽 기록(from:'rate')이 그렇다. 또래 정답률은 서지만
      석차 모집단은 만들 수 없으므로 .gs 표에 실을 값 자체가 없다. 안 실린 것이
      맞으니 견주는 대상에서 뺀다 (2026-08-23). */
-  const rank = id => !!(baseline[id] && baseline[id].hist);
+  /* 시트에서 만든 기준 기록(from:'sheet')은 .gs 에 일부러 안 싣는다 — 위
+     «두 번 세지 않게» 참고. 재계산은 그 회차를 시트 줄로 센다. */
+  const rank = id => !!(baseline[id] && baseline[id].hist && baseline[id].from !== 'sheet');
   const known = Object.keys(baseline)
     .filter(id => rank(id) && exams.some(e => e.id === id));
   const orphan = Object.keys(baseline).filter(id => !exams.some(e => e.id === id));

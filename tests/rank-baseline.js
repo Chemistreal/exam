@@ -202,6 +202,39 @@ const RANKS = `(function(){ var out=[];
     chk('표본이 몇 명인지 같이 적는다', /응시 \d+명 기준의 잠정치/.test(noBase.body), true);
   }
 
+  // ── 4부. 시트에서 만든 기준 기록(from:'sheet')은 두 번 세지 않는다 ──
+  /* 밤마다 앱스크립트가 시트 줄로 기준 기록을 다시 세운다. 그건 시트에 있는
+     **바로 그 학생들**이라, 시트 대답(live)을 또 더하면 18명이 36명이 됐다
+     (조준모의고사 0회, 2026-12-21). */
+  console.log('\n── 시트에서 만든 기준 기록 ──');
+  const sh = await page.evaluate(() => {
+    const ex = FINAL_EXAMS.find(e => BASELINE[cohortKey(e.id)] && BASELINE[cohortKey(e.id)].from === 'sheet');
+    if (!ex) return null;
+    const key = cohortKey(ex.id), keep = BASELINE[key], keepLive = LIVE_POOL;
+    BASELINE[key] = { n: 3, hist: { '40': 2, '50': 1 }, from: 'sheet' };
+    const out = {};
+    LIVE_POOL = { id: ex.id, hist: { '40': 2, '50': 1, '55': 1 }, yhist: {} };
+    out.live = rankPool(ex, { totals: [] });
+    LIVE_POOL = null;
+    out.local = rankPool(ex, { totals: [40, 55] });
+    out.none = rankPool(ex, { totals: [] });
+    BASELINE[key] = { n: 3, hist: { '40': 2, '50': 1 } };          // 엑셀에서 온 기준 기록
+    out.excel = rankPool(ex, { totals: [40, 55] });
+    BASELINE[key] = keep; LIVE_POOL = keepLive;
+    return { id: ex.id, live: out.live.N, local: out.local.pool.join(','), none: out.none.N,
+             excel: out.excel.N, liveBase: out.live.fromBaseline };
+  });
+  if (sh) {
+    console.log('  ' + JSON.stringify(sh));
+    chk('시트가 대답하면 시트만 센다(더하지 않는다)', sh.live, 4);
+    chk('그때는 «응시 기록 N명 +» 라고 말하지 않는다', sh.liveBase, false);
+    chk('시트가 없으면 점수마다 많은 쪽만 센다', sh.local, '40,40,50,55');
+    chk('이 브라우저에 아무도 없으면 기준 기록 그대로', sh.none, 3);
+    chk('엑셀에서 온 기준 기록은 예전처럼 더한다', sh.excel, 5);
+  } else {
+    console.log('  (시트에서 만든 기준 기록이 있는 회차가 지금은 없다 — 건너뜀)');
+  }
+
   chk('JS 오류 없음', errs, []);
   await browser.close();
   console.log(fail ? `\n실패 ${fail}건` : '\n전부 통과');
