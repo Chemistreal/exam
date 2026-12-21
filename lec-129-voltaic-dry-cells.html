@@ -1,0 +1,521 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5"><title>볼타 전지와 건전지 · 개념강의</title><style>
+:root{--cream:#FBFAF6;--paper:#fff;--ink:#23201b;--ink-2:#5a564d;--muted:#6f6a5e;--teal:#0E5A4C;--teal-d:#3A7A6B;--brass:#B08D57;--line:#E8E4DA;--ms:#C0603A;--ok-bg:#eef5f2;--mono:ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font-family:-apple-system,"Noto Sans KR",sans-serif;line-height:1.62}
+.serif{font-family:"Nanum Myeongjo",Georgia,serif}
+header{background:linear-gradient(180deg,#0E5A4C,#0b4a3f);color:#fff;padding:24px 20px;text-align:center}
+header .logo{font-size:12px;letter-spacing:.18em;opacity:.82;font-weight:600}header h1{margin:6px 0 4px;font-size:23px}header .sub{font-size:12.5px;opacity:.86}
+/* 읽는 데 걸리는 시간(어림). 제목 옆에 흐리게 둔다 — 시작 전에 알아야 시작한다. */
+/* ⚠ 머리는 짙은 옥색 바탕에 흰 글씨다. 회색(--muted)을 얹으면 1.78:1 로
+   사실상 안 보인다 — tests/theme.js 가 잡았다. 옆의 .sub 와 같은 방식으로,
+   흰 글씨를 살짝 낮춰 쓴다(같은 바탕에서 8:1 이 넘는다). */
+.rt{color:#fff;opacity:.72;font-size:12.5px;white-space:nowrap}
+main{max-width:760px;margin:0 auto;padding:16px 15px 64px}
+.back{display:inline-flex;gap:5px;color:var(--teal);text-decoration:none;font-size:14px;font-weight:600;padding:8px 0}
+.hw{background:#fff;border:1px solid var(--line);border-left:3px solid var(--brass);border-radius:9px;padding:12px 15px;font-size:13.5px;color:var(--ink-2);margin:12px 0}
+.hw b{color:var(--ink)}
+.lead{font-size:16.5px;line-height:1.78;margin:18px 2px 6px}
+.sec{background:#fff;border:1px solid var(--line);border-radius:13px;padding:18px 20px;margin:14px 0}
+.sec{scroll-margin-top:14px}/* #s03 처럼 절로 열 때 절 머리가 화면 위에 딱 붙지 않게 — tools/lec_anchor.py 가 넣는다 */
+.sec__h{display:flex;align-items:center;gap:9px;margin:0 0 13px}
+.sec__no{font-family:var(--mono);font-size:12px;font-weight:700;color:#fff;background:var(--teal);width:24px;height:24px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex:none}
+.sec__t{font-size:16px;font-weight:700}
+.sec p{margin:12px 0}.sec p:first-of-type{margin-top:0}.sec p:last-child{margin-bottom:0}
+.key{background:var(--ok-bg);border-left:3px solid var(--teal);border-radius:9px;padding:13px 16px;margin:15px 0;font-weight:600;color:#13463b;line-height:1.7}
+.trap{background:#fbf2ec;border-left:3px solid var(--ms);border-radius:9px;padding:12px 16px;margin:14px 0;font-size:14.5px;line-height:1.66}
+.trap .lab{font-weight:700;color:var(--ms);font-size:13px;letter-spacing:.02em}
+.eg{background:#faf8f1;border:1px dashed var(--line);border-radius:9px;padding:12px 15px;margin:12px 0;font-size:14.5px;line-height:1.66}
+.eg .lab{font-weight:700;color:var(--brass);font-size:12.5px}
+.fm{font-family:var(--mono);font-size:.95em;white-space:nowrap;display:inline-block;max-width:100%;overflow-x:auto;vertical-align:bottom}
+.big{font-family:"Nanum Myeongjo",Georgia,serif;font-size:18.5px;line-height:1.72;color:var(--teal);text-align:center;padding:16px 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:18px 0}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:8px 0}
+th,td{padding:7px 9px;border-bottom:1px solid #f1ede4;text-align:left}th{color:var(--muted);font-size:12px;font-weight:600;border-bottom:1.5px solid var(--line)}
+td.mono{font-family:var(--mono)}
+.shape{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:14px 0}
+.shape figure{margin:0;text-align:center;background:#faf8f1;border:1px solid var(--line);border-radius:10px;padding:10px 8px 7px;flex:1 1 150px;min-width:150px;max-width:230px}
+.shape svg{width:100%;height:auto;max-width:170px}
+.shape figcaption{font-size:12px;color:var(--ink-2);margin-top:4px;line-height:1.45}
+.shape figcaption b{color:var(--teal)}
+.fig{text-align:center;background:#faf8f1;border:1px solid var(--line);border-radius:10px;padding:12px 8px;margin:14px 0}
+.fig svg{width:100%;height:auto;max-width:400px}
+.fig figcaption{font-size:12px;color:var(--ink-2);margin-top:6px;line-height:1.45}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:24px 16px}
+
+/* 인쇄 — 종이에서만 산다. 화면은 하나도 안 바뀐다.
+   브라우저는 인쇄할 때 배경을 기본으로 안 찍는다. 색 배경 위의 흰 글씨는
+   그래서 흰 종이에 흰 글씨가 된다 — 제목과 절 번호가 통째로 사라졌다. */
+@page{size:A4;margin:15mm 13mm}
+@media print{
+  body{background:#fff}
+  header{background:#fff;color:#000;border-bottom:2px solid #000;padding:8mm 0 5mm}
+  header .logo,header .sub{color:#333;opacity:1}
+  .sec__no{background:#fff;color:#000;border:1.5px solid #000}
+  .steps li::before,.flow .node{background:#fff;color:#000;border:1.5px solid #000}
+  .back{display:none}
+  .sec,.key,.trap,.eg,.fm,.fig,.shape figure{break-inside:avoid}
+}
+</style><style id="ct-theme" data-v="4" data-fam="lec" data-seal="1">/* 이 조각은 tools/theme.py 가 넣습니다. 손으로 고치지 마세요 —
+   다음 실행에서 덮어써집니다. 색을 바꾸려면 그 파일을 고치세요. */
+:root{--ink:#23201b;--ink-2:#5a564d;--muted:#6f6a5e;--line:#E8E4DA;--line-2:#D8D2C4;--paper:#fff;--cream:#FBFAF6;--bg:#FBFAF6;--sunk:#F4F1E9;--teal:#0E5A4C;--teal-d:#3A7A6B;--wash:#EDF4F1;--brass:#B08D57;--gold:#B08D57;/* 놋쇠는 두 가지 일을 한다. 밑선·테두리(그림, 3:1)는 밝은 쪽이 예쁘고,      흰 글씨를 얹는 바탕이나 글자색으로 쓰면 3.09:1 로 못 읽는다.      그래서 **글자용 놋쇠**를 따로 둔다. 흰 종이만 보고 4.95:1 로 맞춰      두었더니 가라앉은 바탕(--sunk #F4F1E9) 위에서 4.38:1 이라 모자랐다.      가장 어두운 바탕에서도 넘도록 조금 더 어둡게 잡는다 —      흰 5.26 · 크림 5.03 · 가라앉은 4.66. */   --brass-ink:#856738;--ms:#B8562F;--ok:#2F7A4F;--ok-bg:#eef5f2;--serif:"Hahmlet","Nanum Myeongjo",serif;--mono:ui-monospace,Menlo,monospace}
+html{color-scheme:light;-webkit-text-size-adjust:100%}
+@media screen{
+  body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  ::selection{background:#0E5A4C26}
+  :focus-visible{outline:2px solid #AF8B55;outline-offset:2px;border-radius:3px}
+  table{font-variant-numeric:tabular-nums}
+  hr{border:0;border-top:1px solid var(--line)}
+  @media (min-width:1080px){body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='560' viewBox='0 0 520 560'%3E%3Cg fill='none' stroke='%230E5A4C' stroke-width='9' stroke-linejoin='round' opacity='0.055'%3E%3Cpath d='M260 60 L433 160 L433 360 L260 460 L87 360 L87 160 Z'/%3E%3Cpath d='M260 120 L381 190 L381 330 L260 400 L139 330 L139 190 Z'/%3E%3Cpath d='M260 60 L260 0 M433 160 L485 130 M433 360 L485 390 M260 460 L260 520 M87 360 L35 390 M87 160 L35 130'/%3E%3C/g%3E%3Cg fill='%230E5A4C' opacity='0.05'%3E%3Ccircle cx='260' cy='60' r='17'/%3E%3Ccircle cx='433' cy='160' r='17'/%3E%3Ccircle cx='433' cy='360' r='17'/%3E%3Ccircle cx='260' cy='460' r='17'/%3E%3Ccircle cx='87' cy='360' r='17'/%3E%3Ccircle cx='87' cy='160' r='17'/%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat;background-attachment:fixed;background-position:right -110px top 90px;background-size:520px 560px}}
+  header{position:relative;overflow:hidden;background:#0E5A4C linear-gradient(135deg,#0E5A4C 0%,#0B4238 100%);border-bottom:2px solid #AF8B55}
+  header::after{content:'';position:absolute;inset:0;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='104' viewBox='0 0 200 104'%3E%3Cg fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' opacity='0.20'%3E%3Cpath d='M0 72 L25 38 L50 72 L75 38 L100 72 L125 38 L150 72 L175 38 L200 72'/%3E%3Cpath d='M25 38 L25 15 M75 38 L75 15 M125 38 L125 15 M175 38 L175 15'/%3E%3C/g%3E%3Cg fill='%23000' opacity='0.17'%3E%3Ccircle cx='25' cy='38' r='6'/%3E%3Ccircle cx='75' cy='38' r='6'/%3E%3Ccircle cx='125' cy='38' r='6'/%3E%3Ccircle cx='175' cy='38' r='6'/%3E%3Ccircle cx='50' cy='72' r='6'/%3E%3Ccircle cx='100' cy='72' r='6'/%3E%3Ccircle cx='150' cy='72' r='6'/%3E%3Ccircle cx='0' cy='72' r='6'/%3E%3Ccircle cx='200' cy='72' r='6'/%3E%3Ccircle cx='25' cy='15' r='3.4'/%3E%3Ccircle cx='75' cy='15' r='3.4'/%3E%3Ccircle cx='125' cy='15' r='3.4'/%3E%3Ccircle cx='175' cy='15' r='3.4'/%3E%3C/g%3E%3C/svg%3E");background-size:200px 104px;background-position:center;-webkit-mask-image:radial-gradient(ellipse 62% 130% at 50% 50%,rgba(0,0,0,0) 0%,rgba(0,0,0,0) 42%,#000 100%);mask-image:radial-gradient(ellipse 62% 130% at 50% 50%,rgba(0,0,0,0) 0%,rgba(0,0,0,0) 42%,#000 100%)}
+  header>*{position:relative;z-index:1}
+  header .logo{letter-spacing:.18em;font-weight:600;opacity:.92}
+  header h1{letter-spacing:-.01em}
+  header .sub{letter-spacing:.01em}
+}</style>
+</head>
+<body><header><div class="logo">CHEMISTREAL · 개념강의</div><h1 class="serif">볼타 전지와 건전지</h1><div class="sub">129 · 산화 환원<span class="rt">읽는 데 약 15분</span></div></header><main>
+<a class="back" href="final.html">‹ 파이널로</a>
+<div class="hw">이번 진단에서 <b>볼타 전지 · 염다리 · 건전지</b>가 보강으로 잡혔어. 이 1강을 끝까지 읽고 <b>직접 해보기</b>까지. "(+)극에서 전자를 받아 실제로 환원되는 건 누구지?" 이 물음 하나로 다 풀려.</div>
+
+<p class="lead"><a class="xr" href="lec-104-galvanic-cell.html" title="104 화학 전지">104</a>강(화학 전지)에서 전지의 뼈대를 잡았지. 반응성 큰 금속이 (−)극 · 산화 전극이 되고, 전자는 도선을 따라 (+)극 · 환원 전극으로 가. 오늘은 볼타 전지와 그 약점인 분극, 두 용액을 잇는 염다리, 그리고 건전지까지 볼 거야. 꿰뚫는 질문은 하나야. <b>(+)극에서 환원되는 물질은 무엇인가.</b></p>
+
+<div class="sec" id="s01">
+<div class="sec__h"><span class="sec__no">01</span><span class="sec__t">볼타 전지 · (+)극에서 환원되는 것은 H⁺</span></div>
+<p>볼타 전지는 묽은 황산 한 그릇에 Zn 판과 Cu 판을 꽂고 도선으로 이은 전지야.</p>
+<figure class="fig"><svg viewBox="0 0 300 184"><rect x="55" y="72" width="190" height="84" rx="4" fill="#eef5f2" stroke="#bdb8ac" stroke-width="1.4"/><rect x="90" y="50" width="11" height="90" fill="#9a958a"/><rect x="199" y="50" width="11" height="90" fill="#B08D57"/><polyline points="95,50 95,28 205,28 205,50" fill="none" stroke="#23201b" stroke-width="1.6"/><circle cx="150" cy="28" r="10" fill="#fff" stroke="#23201b" stroke-width="1.4"/><text x="150" y="32" text-anchor="middle" fill="#5a564d" font-size="10" font-weight="700">A</text><polygon points="124,28 116,24 116,32" fill="#0E5A4C"/><polygon points="186,28 178,24 178,32" fill="#0E5A4C"/><text x="150" y="14" text-anchor="middle" fill="#0E5A4C" font-size="11" font-weight="700">e⁻ →</text><text x="78" y="46" text-anchor="middle" fill="#23201b" font-size="12" font-weight="700">Zn</text><text x="224" y="46" text-anchor="middle" fill="#23201b" font-size="12" font-weight="700">Cu</text><circle cx="218" cy="128" r="3" fill="none" stroke="#C0603A"/><circle cx="221" cy="112" r="2.6" fill="none" stroke="#C0603A"/><circle cx="216" cy="98" r="2.2" fill="none" stroke="#C0603A"/><text x="232" y="92" text-anchor="middle" fill="#C0603A" font-size="11" font-weight="700">H₂</text><text x="124" y="104" text-anchor="middle" fill="#5a564d" font-size="11">Zn²⁺</text><text x="170" y="122" text-anchor="middle" fill="#5a564d" font-size="11">H⁺</text><text x="150" y="150" text-anchor="middle" fill="#5a564d" font-size="10.5">묽은 H₂SO₄</text><text x="95" y="176" text-anchor="middle" fill="#C0603A" font-size="11" font-weight="700">(−)극 · 산화</text><text x="205" y="176" text-anchor="middle" fill="#0E5A4C" font-size="11" font-weight="700">(+)극 · 환원</text></svg><figcaption>Zn이 내놓은 전자가 Cu 판에서 H⁺에게 넘어간다 · 기포는 Cu 판에서</figcaption></figure>
+<table><tr><th scope="col">전극</th><th scope="col">반응</th><th scope="col">보이는 변화</th></tr>
+<tr><td>Zn · (−)극 · 산화 전극</td><td class="mono">Zn → Zn²⁺ + 2e⁻</td><td>Zn 판 질량 감소</td></tr>
+<tr><td>Cu · (+)극 · 환원 전극</td><td class="mono">2H⁺ + 2e⁻ → H₂</td><td>H₂ 기체 발생, Cu 질량 일정</td></tr></table>
+<p><a class="xr" href="lec-104-galvanic-cell.html" title="104 화학 전지">104</a>강의 아연-구리 전지에서는 용액에 Cu²⁺가 있어서 (+)극에 Cu가 붙었지. 볼타 전지의 묽은 황산에는 Cu²⁺가 없어서 전자를 받을 수 있는 건 H⁺뿐이야. Cu 판은 전자를 H⁺에게 넘겨주는 받침대일 뿐 자기는 변하지 않아.</p>
+<div class="trap"><span class="lab">함정 · 전극을 바꾸면 반응도 바뀐다?</span><br>"Cu 전극을 흑연 막대로 바꾸면 (+)극에서 수소가 안 생긴다"는 틀렸어. Ag로 바꿔도, 흑연으로 바꿔도 (+)극 반응은 그대로 <span class="fm">2H⁺ + 2e⁻ → H₂</span>야. 환원되는 건 전극이 아니라 용액의 H⁺거든. "(+)극 금속 = 환원되는 물질"로 외우면 여기서 걸려.</div>
+</div>
+
+<div class="sec" id="s02">
+<div class="sec__h"><span class="sec__no">02</span><span class="sec__t">수용액의 변화 · 양이온 수는 줄고 pH는 커진다</span></div>
+<p>용액 속 이온을 세어 보자. 전자 2개가 도선을 지날 때마다 (−)극에서 Zn²⁺ 1개가 녹아 들어오고, (+)극에서 H⁺ 2개가 H₂ 1개가 되어 빠져나가. SO₄²⁻는 반응에 끼지 않아.</p>
+<table><tr><th scope="col">이온</th><th scope="col">전자 2개가 흐를 때</th><th scope="col">결과</th></tr>
+<tr><td>H⁺</td><td>2개 감소</td><td>산성이 약해짐 → pH 증가</td></tr>
+<tr><td>Zn²⁺</td><td>1개 증가</td><td>용액에 쌓임</td></tr>
+<tr><td>SO₄²⁻</td><td>변화 없음</td><td>반응에 안 끼는 이온</td></tr>
+<tr><td>양이온 전체</td><td>2개 줄고 1개 늚</td><td>1개 감소 · 전체 이온 수도 감소</td></tr></table>
+<div class="eg"><span class="lab">예제 · 전자 0.2 mol이 흐르면 (Zn 원자량 65)</span><br>① (+)극: H⁺ 0.2 mol이 환원되어 줄고, H₂ 0.1 mol이 생겨.<br>② (−)극: Zn 0.1 mol, 곧 <span class="fm">0.1 × 65 = 6.5 g</span>이 녹아 Zn²⁺ 0.1 mol이 늘어.<br>③ 양이온 총량: <span class="fm">−0.2 + 0.1 = −0.1 mol</span>, 즉 <b>0.1 mol 감소</b>.<br>④ Zn 판은 6.5 g 줄고 Cu 판은 그대로, pH는 커져.</div>
+</div>
+
+<div class="sec" id="s03">
+<div class="sec__h"><span class="sec__no">03</span><span class="sec__t">분극 현상과 감극제 · H₂를 치우는 산화제</span></div>
+<p>볼타 전지는 연결하자마자 전압이 금방 떨어져. 범인은 (+)극에서 생긴 H₂야. 기포가 Cu 판 표면을 덮으면 H⁺가 전극에 닿아 전자를 받기 어려워져. 이렇게 <b>(+)극에 생긴 H₂가 H⁺의 환원을 방해하는 현상</b>을 분극이라고 해.</p>
+<p>H₂를 물로 바꿔 치우려고 넣는 물질이 <b>감극제</b>야. MnO₂, H₂O₂, K₂Cr₂O₇이 대표적이야.</p>
+<div class="key"><span class="fm">H₂O₂ + H₂ → 2H₂O</span><br><span class="fm">2MnO₂ + H₂ → Mn₂O₃ + H₂O</span><br>H의 산화수 0 → +1(산화) · Mn의 산화수 +4 → +3(환원). 남을 산화시키고 자기는 환원되니 감극제는 <b>산화제</b>야.</div>
+<div class="trap"><span class="lab">함정 · 감극제는 환원제?</span><br>"MnO₂는 (+)극 표면의 H₂를 환원시키는 환원제"는 틀렸어. H₂는 H⁺가 이미 전자를 받아 <b>환원된 결과물</b>이야. 그걸 없애려면 전자를 다시 빼앗아야(산화) 해. <a class="xr" href="lec-101-oxidizing-reducing-agent.html" title="101 산화제·환원제">101</a>강(산화제·환원제)의 기준대로, 자기가 환원되는 쪽이 산화제야.</div>
+</div>
+
+<div class="sec" id="s04">
+<div class="sec__h"><span class="sec__no">04</span><span class="sec__t">염다리 · 이온이 두 용액의 전하 균형을 맞춘다</span></div>
+<p><a class="xr" href="lec-104-galvanic-cell.html" title="104 화학 전지">104</a>강에서 본 아연-구리 전지(다니엘 전지)는 Zn을 ZnSO₄ 수용액에, Cu를 CuSO₄ 수용액에 따로 담그고 두 용액을 <b>염다리</b>로 이어. 염다리는 KCl, KNO₃ 같은 전해질을 U자관이나 거름종이에 머금게 한 거야.</p>
+<p>반응이 진행되면 Zn 쪽 용액에는 Zn²⁺가 늘어 양전하가 남고, Cu 쪽 용액에서는 Cu²⁺가 빠져나가 SO₄²⁻가 남으니 음전하가 쌓여. 이 쏠림을 그냥 두면 전류가 곧 멈춰. 염다리의 이온이 움직여 이걸 지워.</p>
+<figure class="fig"><svg viewBox="0 0 320 190"><rect x="25" y="92" width="100" height="70" rx="3" fill="#eef5f2" stroke="#bdb8ac" stroke-width="1.4"/><rect x="195" y="92" width="100" height="70" rx="3" fill="#eef5f2" stroke="#bdb8ac" stroke-width="1.4"/><path d="M100 120 L100 72 L220 72 L220 120" fill="none" stroke="#cfc9bd" stroke-width="15" stroke-linejoin="round"/><path d="M100 120 L100 72 L220 72 L220 120" fill="none" stroke="#f0ead8" stroke-width="12" stroke-linejoin="round"/><text x="160" y="76" text-anchor="middle" fill="#5a564d" font-size="10.5">염다리 KNO₃</text><text x="160" y="98" text-anchor="middle" fill="#C0603A" font-size="11" font-weight="700">← NO₃⁻</text><text x="160" y="114" text-anchor="middle" fill="#0E5A4C" font-size="11" font-weight="700">K⁺ →</text><rect x="50" y="56" width="11" height="70" fill="#9a958a"/><rect x="259" y="56" width="11" height="70" fill="#B08D57"/><polyline points="55,56 55,26 265,26 265,56" fill="none" stroke="#23201b" stroke-width="1.6"/><polygon points="168,26 160,22 160,30" fill="#0E5A4C"/><text x="150" y="18" text-anchor="middle" fill="#0E5A4C" font-size="11" font-weight="700">e⁻ (도선으로만)</text><text x="38" y="52" text-anchor="middle" fill="#23201b" font-size="12" font-weight="700">Zn</text><text x="283" y="52" text-anchor="middle" fill="#23201b" font-size="12" font-weight="700">Cu</text><text x="85" y="140" text-anchor="middle" fill="#5a564d" font-size="10.5">Zn²⁺ 늘어남</text><text x="85" y="154" text-anchor="middle" fill="#5a564d" font-size="10.5">(+ 남음)</text><text x="235" y="140" text-anchor="middle" fill="#5a564d" font-size="10.5">Cu²⁺ 줄어듦</text><text x="235" y="154" text-anchor="middle" fill="#5a564d" font-size="10.5">(− 남음)</text><text x="60" y="180" text-anchor="middle" fill="#C0603A" font-size="11" font-weight="700">(−)극 · 산화</text><text x="262" y="180" text-anchor="middle" fill="#0E5A4C" font-size="11" font-weight="700">(+)극 · 환원</text></svg><figcaption>음이온은 양전하가 남는 쪽으로, 양이온은 음전하가 남는 쪽으로</figcaption></figure>
+<div class="key">염다리의 음이온은 (−)극 쪽, 양이온은 (+)극 쪽 용액으로 이동해 전하 균형을 맞춘다. 전자는 도선으로, 용액과 염다리 속에서는 이온이 전하를 나른다.</div>
+<div class="trap"><span class="lab">함정 두 개</span><br>① "염다리는 전자가 이동하는 통로" ✗ 전자는 금속 도선으로만 다녀. 염다리 안에서 움직이는 건 이온이야.<br>② "다니엘 전지에서 염다리의 음이온은 Cu 전극 쪽으로 간다" ✗ 음이온은 양전하가 남는 Zn 쪽((−)극)으로 가. "음이온은 (+)극으로 끌린다"는 연상이 함정이야. 이온을 끄는 건 전극의 이름이 아니라 <b>용액에 남은 전하</b>야.</div>
+<div class="eg"><span class="lab">예제 · Zn│Zn²⁺ ∥ Ag⁺│Ag, 염다리 KNO₃</span><br>│는 전극과 용액의 경계, ∥는 염다리야.<br>① Zn이 Ag보다 반응성이 크니 Zn이 (−)극 · 산화 전극, Ag가 (+)극 · 환원 전극.<br>② Zn 쪽은 Zn²⁺가 늘어 양전하가 남고, Ag 쪽은 Ag⁺가 줄어 NO₃⁻가 남아.<br>③ 그래서 염다리의 <b>NO₃⁻은 Zn 쪽</b>, K⁺은 Ag 쪽으로 이동해.</div>
+</div>
+
+<div class="sec" id="s05">
+<div class="sec__h"><span class="sec__no">05</span><span class="sec__t">실용 전지 · 건전지에서 리튬 공기 전지까지</span></div>
+<p>실용 전지도 뼈대는 같아. 산화가 일어나는 <b>(−)극</b>, 환원이 일어나는 <b>(+)극</b>, 이온이 지나가는 <b>전해질</b>. 다만 (+)극에서 환원되는 건 H⁺ 대신 MnO₂, Ag₂O, O₂ 같은 산화제야. 그리고 충전할 수 있느냐로 나눠. 다 쓰면 끝인 전지가 <b>일차 전지</b>, 충전해서 다시 쓰는 전지가 <b>이차 전지</b>(납축전지, 리튬 이온 전지 등)야. 건전지 둘과 산화 은 전지는 모두 Zn이 (−)극인 일차 전지야.</p>
+<table><tr><th scope="col">전지</th><th scope="col">(−)극</th><th scope="col">(+)극에서 환원</th><th scope="col">전해질</th></tr>
+<tr><td>망가니즈 건전지</td><td>Zn 통</td><td>MnO₂</td><td>NH₄Cl (산성)</td></tr>
+<tr><td>알칼리 건전지</td><td>Zn</td><td>MnO₂</td><td>KOH (염기성)</td></tr>
+<tr><td>산화 은 전지</td><td>Zn</td><td>Ag₂O</td><td>KOH</td></tr>
+<tr><td>리튬 공기 전지</td><td>Li</td><td>공기 중 O₂</td><td>Li⁺가 지나가는 전해질</td></tr></table>
+<p><b>망가니즈 건전지</b>는 Zn 통이 (−)극이고, 가운데 탄소 막대 둘레의 MnO₂가 (+)극에서 환원돼. 볼타 전지의 Cu처럼 탄소 막대는 전자만 건네줘. 약점은 전해질 NH₄Cl이야. NH₄⁺가 물과 반응해 용액이 산성을 띠고(<a class="xr" href="lec-089-salt-acidity.html" title="089 염의 액성">089</a>강(염의 액성)의 가수 분해), 이 산이 Zn 통을 조금씩 부식시켜. <b>알칼리 건전지</b>는 전해질을 KOH로 바꿔 이 부식을 줄였어. 그래서 전압은 둘 다 약 1.5 V지만 알칼리 건전지가 수명이 길어. 알칼리 건전지의 전체 반응은 <span class="fm">Zn + 2MnO₂ → ZnO + Mn₂O₃</span>야(망가니즈 건전지는 산성이라 Zn이 ZnO가 아니라 Zn²⁺로 녹아 나와).</p>
+<div class="trap"><span class="lab">함정 · KOH로 바꾸면 수명이 짧아진다?</span><br>거꾸로야. 산성 NH₄Cl이 Zn 통을 갉아 먹는 게 약점이었고, KOH로 바꾸면 그 부식이 줄어 <b>수명이 길어</b>.</div>
+<p><b>산화 은 전지</b>는 <span class="fm">Zn + Ag₂O → ZnO + 2Ag</span>로 작동해. 작고 전압이 일정해 시계에 들어가. <b>리튬 공기 전지</b>는 (−)극의 Li가 Li⁺로 산화되고, (+)극에서는 공기에서 들어온 O₂가 환원돼(<span class="fm">2Li + O₂ → Li₂O₂</span>).</p>
+<div class="eg"><span class="lab">예제 · 리튬 공기 전지의 질량 (원자량 Li 7, O 16)</span><br>전자 0.2 mol이 흐르면<br>① Li 0.2 mol(<span class="fm">0.2 × 7 = 1.4 g</span>)이 Li⁺가 돼. Li 전극은 1.4 g 가벼워져.<br>② O₂ 한 분자가 전자 2개를 받으니 O₂ 0.1 mol(3.2 g)이 공기에서 들어와.<br>③ Li₂O₂ 0.1 mol, 곧 <span class="fm">0.1 × 46 = 4.6 g</span>이 전지 안에 생겨(1.4 + 3.2).<br>④ 전지 전체는 받아들인 O₂만큼 <b>3.2 g 증가</b>해.</div>
+<p>전지 전체 질량은 바깥과 주고받는 것만 봐. H₂가 빠져나가는 볼타 전지는 줄고, O₂를 받아들이는 리튬 공기 전지는 늘어.</p>
+</div>
+
+<div class="sec" id="s06">
+<div class="sec__h"><span class="sec__no">06</span><span class="sec__t">한 장 정리와 다음 연결</span></div>
+<p>오늘 들고 갈 한 문장.</p>
+<div class="big">"(+)극에서 환원되는 건 전극이 아니라 H⁺ · MnO₂ · Ag₂O · O₂ 같은 산화제 · 전자는 도선으로, 전하 균형은 염다리의 이온이."</div>
+<p>볼타 전지는 H⁺가 환원되어 양이온이 줄고 pH가 커지며, 생긴 H₂의 분극은 산화제인 감극제로 치워. 실용 전지는 (+)극의 산화제와 전해질을 바꿔 수명과 크기를 맞춘 거야. 충전해서 다시 쓰는 전지도 이 뼈대 위에 있어. 어떤 전지든 (−)극과 (+)극에서 누가 산화·환원되는지부터 적어.</p>
+<!-- 확인문제:시작 (tools/lecture_quiz.py 가 넣습니다. 손으로 고치지 마세요) -->
+<style data-lq-css>
+.lq__lead{font-size:14px;opacity:.85}
+.lq__q{border:1px solid var(--line,#E8E4DA);border-radius:12px;padding:14px 16px;margin:12px 0}
+.lq__stem{margin-bottom:10px;line-height:1.7}
+.lq__opts{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.lq__opts li{margin:0}
+.lq__opt{display:block;width:100%;text-align:left;padding:9px 12px;font:inherit;line-height:1.55;
+  border:1px solid var(--line,#E8E4DA);border-radius:9px;background:transparent;cursor:pointer}
+.lq__opt:hover{border-color:var(--teal,#0E5A4C)}
+.lq__opt:focus-visible{outline:2px solid var(--teal,#0E5A4C);outline-offset:2px}
+.lq__opt.is-key{border-color:var(--teal,#0E5A4C);box-shadow:inset 3px 0 0 var(--teal,#0E5A4C)}
+.lq__opt.is-miss{opacity:.55;text-decoration:line-through}
+.lq__why{margin-top:11px;padding-top:11px;border-top:1px dashed var(--line,#E8E4DA);font-size:14px;line-height:1.75}
+.lq__why p{white-space:pre-line}
+.lq__ans{font-weight:700;margin-bottom:6px}
+.lq__miss{margin-top:8px;font-size:13.5px;opacity:.88}
+.lq__src{font-size:12.5px;opacity:.6;margin-top:10px}
+.lq__mem{font-size:13px;margin:4px 0 8px;color:var(--teal,#0E5A4C);font-weight:600}
+.lq__again{font:inherit;font-size:12.5px;margin-left:6px;padding:3px 10px;border:1px solid var(--teal,#0E5A4C);
+  border-radius:999px;background:transparent;color:var(--teal,#0E5A4C);cursor:pointer}
+@media print{.lq__mem{display:none}}
+.lq__far{display:inline-block;margin:0 0 8px;padding:2px 9px;font-size:12px;font-weight:600;
+  color:var(--brass-ink,#856738);background:#faf6e8;border:1px solid #e8ddb8;border-radius:999px}
+.lq__go{color:var(--teal,#0E5A4C);font-weight:700;text-underline-offset:2px}
+@media print{.lq__go{color:inherit;text-decoration:none}}
+@media print{.lq__why{display:block!important}}
+</style>
+<script data-lq-js>
+/* 고르면 그때 해설이 열린다. 처음부터 열어 두면 학생은 읽고 지나간다 —
+   자기 판단을 한 번 걸고 넘어가야 «왜 하필 그걸 골랐는지» 를 짚을 수 있다.
+   인쇄할 때는 CSS 가 해설을 펼친다(종이에는 누를 것이 없다).
+   고른 답은 **이 기기에만** 남긴다(localStorage 'lq:번호' — 서버로 안 간다,
+   docs/오십-개-답.md #19·#20). 다시 열면 «지난번 · 3문항 중 2개 맞음» 과
+   «다시 풀기» 가 뜬다. 저장이 막힌 브라우저에서는 예전처럼 그 자리에서만 산다. */
+(function () {
+  function box() { return document.querySelector('[data-lecture-quiz]'); }
+  function num() { var b = box(); return (b && b.getAttribute('data-lq-n')) || location.pathname; }
+  /* 열쇠 이름을 글자 그대로 쓴다 — tools/store_ledger.py 가 이 칸을 세어 대장에 올린다. */
+  function load() { try { return JSON.parse(localStorage.getItem('lq:' + num()) || '{}') || {}; } catch (e) { return {}; } }
+  function save(o) { try { localStorage.setItem('lq:' + num(), JSON.stringify(o)); } catch (e) {} }
+  function pick(q, b) {
+    var ol = q.querySelector('.lq__opts');
+    if (!ol || ol.dataset.done) return null;
+    ol.dataset.done = '1';
+    var k = Number(ol.dataset.ans), opts = ol.querySelectorAll('.lq__opt'), mine = 0;
+    [].forEach.call(opts, function (o, i) {
+      if (i + 1 === k) o.classList.add('is-key');
+      else if (o === b) o.classList.add('is-miss');
+      if (o === b) mine = i + 1;
+    });
+    var why = q.querySelector('.lq__why');
+    if (why) why.hidden = false;
+    return mine;
+  }
+  function summary() {
+    var b = box(); if (!b) return;
+    var got = load(), qs = b.querySelectorAll('.lq__q'), n = 0, ok = 0;
+    [].forEach.call(qs, function (q) {
+      var a = got[q.getAttribute('data-lq')];
+      if (a) { n++; if (Number(a) === Number(q.querySelector('.lq__opts').dataset.ans)) ok++; }
+    });
+    var line = b.querySelector('.lq__mem');
+    if (!n) { if (line) line.hidden = true; return; }
+    if (!line) {
+      line = document.createElement('p'); line.className = 'lq__mem';
+      var t = document.createElement('span'), r = document.createElement('button');
+      r.type = 'button'; r.className = 'lq__again'; r.textContent = '다시 풀기';   /* 다시 풀기 */
+      r.addEventListener('click', function () {
+        save({});
+        [].forEach.call(b.querySelectorAll('.lq__q'), function (q) {
+          var ol = q.querySelector('.lq__opts'); if (ol) delete ol.dataset.done;
+          [].forEach.call(q.querySelectorAll('.lq__opt'), function (o) { o.classList.remove('is-key', 'is-miss'); });
+          var w = q.querySelector('.lq__why'); if (w) w.hidden = true;
+        });
+        line.hidden = true;
+      });
+      line.appendChild(t); line.appendChild(r);
+      var lead = b.querySelector('.lq__lead');
+      if (lead && lead.parentNode) lead.parentNode.insertBefore(line, lead.nextSibling);
+    }
+    line.hidden = false;
+    /* 이 기기에 남은 기록 · N문항 중 M개 맞음 */
+    line.firstChild.textContent = '이 기기에 남은 기록 · ' + qs.length +
+      '문항 중 ' + n + '개 풀었고 ' + ok + '개 맞음 ';
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.lq__opt');
+    if (!b) return;
+    var q = b.closest('.lq__q');
+    if (!q) return;
+    var mine = pick(q, b);
+    if (mine) { var got = load(); got[q.getAttribute('data-lq')] = mine; save(got); summary(); }
+  });
+  function restore() {
+    var b = box(); if (!b) return;
+    var got = load();
+    [].forEach.call(b.querySelectorAll('.lq__q'), function (q) {
+      var a = Number(got[q.getAttribute('data-lq')] || 0);
+      var o = a && q.querySelectorAll('.lq__opt')[a - 1];
+      if (o) pick(q, o);
+    });
+    summary();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', restore);
+  else restore();
+})();
+</script>
+<div class="sec lq" id="q" data-lecture-quiz data-lq-n="129">
+<div class="sec__h"><span class="sec__no">✓</span><span class="sec__t">확인 문제</span></div>
+<p class="lq__lead">방금 배운 것으로 풀 수 있는 3문항입니다. 답을 고르면 해설이 열립니다 — <b>먼저 스스로 고르고</b> 나서 보세요.</p>
+<div class="lq__q" data-lq="1">
+<div class="lq__stem"><b>1.</b> 아연 통을 쓰는 아연-망가니즈 건전지와, 염기성 전해질을 쓰는 수소-산소 연료전지에 대한 설명이다. 옳지 않은 것은?</div>
+<ol class="lq__opts" data-ans="3">
+<li><button type="button" class="lq__opt">아연-망가니즈 건전지에서 아연 통은 Zn → Zn²⁺ + 2e⁻로 산화되며 (−)극 역할을 한다.</button></li>
+<li><button type="button" class="lq__opt">수소-산소 연료전지에서 H₂는 전자를 내놓으며 산화되고, 그 전극이 (−)극이다.</button></li>
+<li><button type="button" class="lq__opt">수소-산소 연료전지에서 O₂는 전자를 내놓으므로 (−)극에서 반응한다.</button></li>
+<li><button type="button" class="lq__opt">수소-산소 연료전지의 전체 반응 생성물은 물이며, 화학 에너지를 전기 에너지로 직접 바꾸므로 열기관보다 이론 효율이 높을 수 있다.</button></li>
+</ol>
+<div class="lq__why" hidden>
+<div class="lq__ans">정답 <b>③</b></div>
+<p>전지에서 전자를 내놓는(산화되는) 전극이 (−)극이고, 전자를 받는(환원되는) 전극이 (+)극이다. 건전지의 Zn과 연료전지의 H₂는 모두 전자를 내놓는 쪽이므로 (−)극이다. 반면 O₂는 O₂ + 2H₂O + 4e⁻ → 4OH⁻처럼 전자를 &#x27;받아&#x27; 환원되는 쪽이므로 (+)극에서 반응한다. 따라서 보기 3이 틀렸다. 연료전지의 전체 반응은 2H₂ + O₂ → 2H₂O로 생성물이 물이며, 카르노 효율의 제약을 받지 않아 이론 효율이 높다.</p>
+<div class="lq__miss"><b>자주 걸리는 자리</b> 산화되는 쪽(전자 방출)이 (−)극, 환원되는 쪽(전자 수용)이 (+)극이다. 산소는 전자를 받는 쪽이라 (+)극이다.</div>
+</div></div>
+<div class="lq__q" data-lq="2">
+<div class="lq__stem"><b>2.</b> 리튬-공기 전지는 대기 중 산소를 환원 전극의 활물질로 사용하며, 방전 시 전체 반응은 다음과 같다.<br>2Li(s) + O₂(g) → Li₂O₂(s)<br>전지는 공기가 드나들 수 있는 통기구를 갖추고 있으며, 전극·전해질·용기를 포함한 전지 전체를 저울에 올려 질량을 측정한다. 원자량은 Li 6.94, O 16.00이다. 이 전지에 대한 설명으로 옳지 않은 것은?</div>
+<ol class="lq__opts" data-ans="2">
+<li><button type="button" class="lq__opt">방전 중 Li 금속 전극에서 Li → Li⁺ + e⁻ 의 산화가 일어난다.</button></li>
+<li><button type="button" class="lq__opt">산소가 대기에서 계속 공급되는 개방계이므로 방전 중에도 전지 전체의 질량은 일정하게 유지된다.</button></li>
+<li><button type="button" class="lq__opt">Li 1.00 g이 모두 반응할 때까지 방전하면 전지 전체의 질량은 약 2.3 g 증가한다.</button></li>
+<li><button type="button" class="lq__opt">충전할 때는 Li₂O₂가 분해되면서 O₂가 대기로 방출되므로 전지 전체의 질량이 감소한다.</button></li>
+</ol>
+<div class="lq__why" hidden>
+<div class="lq__ans">정답 <b>②</b></div>
+<p>리튬-공기 전지는 대기의 O₂를 끌어들여 Li₂O₂ 고체로 전지 내부에 고정하므로, 방전이 진행되면 전지 전체의 질량이 증가한다. 따라서 2번이 틀렸다.
+정량 확인: Li 1.00 g = 1.00/6.94 = 0.1441 mol, 반응 계수비에 따라 O₂ = 0.1441/2 = 0.0720 mol, 질량 = 0.0720 × 32.00 = 2.31 g. 즉 약 2.3 g 증가한다(3번은 옳다). 충전 시에는 반대로 O₂가 빠져나가 질량이 줄어든다.</p>
+<div class="lq__miss"><b>자주 걸리는 자리</b> 전극 물질만 순환할 뿐 물질 출입이 없다고 보아, 공기 전지의 질량이 변하지 않는다고 생각한다.</div>
+</div></div>
+<div class="lq__q" data-lq="3">
+<div class="lq__stem"><b>3.</b> 리튬 공기 전지는 금속 Li 전극과 다공성 탄소 전극을 쓰고, 산화제로 외부 공기 중의 O₂ 를 끌어들여 사용한다. 방전 시 알짜 반응은 2Li(s) + O₂(g) → Li₂O₂(s) 이고, 충전하면 이 반응이 역방향으로 진행된다. 이 전지에 대한 설명으로 옳지 않은 것은?</div>
+<ol class="lq__opts" data-ans="4">
+<li><button type="button" class="lq__opt">방전할 때 Li 전극이 산화 전극(음극)이며, Li 이 산화되어 Li⁺ 로 된다</button></li>
+<li><button type="button" class="lq__opt">방전 생성물은 Li₂O₂ 와 같은 리튬 산화물이며, 다공성 탄소 전극 쪽에 쌓인다</button></li>
+<li><button type="button" class="lq__opt">방전할 때 외부 공기의 O₂ 를 흡수하므로 전지 전체의 질량이 증가한다</button></li>
+<li><button type="button" class="lq__opt">산화제인 O₂ 를 공기에서 얻으므로 방전과 충전 과정에서 전지 전체의 질량은 변하지 않는다</button></li>
+</ol>
+<div class="lq__why" hidden>
+<div class="lq__ans">정답 <b>④</b></div>
+<p>공기 전지는 반응물 중 하나(O₂)를 전지 안에 미리 담아 두지 않고 외부 공기와 주고받는 열린 계다. 방전 시 O₂ 가 전지 안으로 들어와 Li₂O₂ 로 고정되므로 전지 질량은 늘어나고, 충전 시 Li₂O₂ 가 분해되어 O₂ 를 방출하므로 질량은 줄어든다. 즉 질량이 변하지 않는다는 진술이 틀렸다(질량이 일정한 것은 모든 반응물을 내부에 갖고 있는 리튬 이온 전지 같은 닫힌 계의 특징이다).</p>
+<div class="lq__miss"><b>자주 걸리는 자리</b> 모든 전지를 닫힌 계로 보아 &#x27;충·방전 중 질량 보존&#x27;이라고 단정한다. 공기 전지는 O₂ 를 외부와 교환하는 열린 계여서 질량이 변한다.</div>
+</div></div>
+<p class="lq__src">기출동형 은행에서 골랐습니다 (검수 표시가 붙은 3,300문항). 정답이 이상하면 선생님께 알려 주세요.</p>
+</div>
+<!-- 확인문제:끝 -->
+
+<div class="hw"><b>직접 해보기 (숙제)</b><br>① 볼타 전지와 다니엘 전지를 그리고, (+)극에서 환원되는 물질에 동그라미를 쳐 봐. ② 볼타 전지에서 전자 0.4 mol이 흐르면 양이온 총량은 얼마나 변할까(답 0.2 mol 감소)? ③ <span class="fm">Cu│Cu²⁺ ∥ Ag⁺│Ag</span> 전지의 KNO₃ 염다리에서 NO₃⁻은 어느 쪽으로 갈까(답 Cu 쪽)? 그리고 입으로 말해. "환원되는 건 전극이 아니라 산화제, 염다리 음이온은 (−)극 쪽." 한 바퀴 돌리면 이 개념은 네 거다.</div>
+</div>
+
+<!-- lec-nav:start (tools/lec_nav.py 가 넣습니다. 손으로 고치지 마세요) -->
+<nav class="lnav" data-lec-nav="129" aria-label="강의 이동">
+<a class="lnav__go lnav__rep" href="final.html" hidden>‹ 성적표로 돌아가기</a>
+<a class="lnav__go" href="lec-106-redox-synthesis.html" rel="prev"><small>‹ 이전 강의</small>106 산화 환원 종합</a>
+<a class="lnav__go" href="lec-130-secondary-fuel-cells.html" rel="next"><small>다음 강의 ›</small>130 이차 전지와 연료 전지</a>
+<a class="lnav__go lnav__toc" href="lecture-index.html">전체 목차 · 강의 찾기</a>
+</nav>
+<style data-lec-nav>
+.lnav{display:grid;gap:8px;margin:22px 0 4px}
+.lnav [hidden]{display:none!important}
+.lnav__go{display:block;padding:11px 14px;border:1px solid var(--line,#E8E4DA);border-radius:10px;
+  background:#fff;color:var(--ink,#23201b);text-decoration:none;font-size:14px;font-weight:600;line-height:1.45}
+.lnav__go small{display:block;font-size:11.5px;font-weight:600;color:var(--muted,#6f6a5e)}
+.lnav__go:hover{border-color:var(--teal,#0E5A4C)}
+.lnav__rep,.lnav__toc{color:var(--teal,#0E5A4C)}
+.lnav__rep{border-color:var(--teal,#0E5A4C)}
+@media (min-width:620px){.lnav{grid-template-columns:1fr 1fr}.lnav__rep,.lnav__toc{grid-column:1/-1}}
+@media print{.lnav{display:none!important}}
+/* 줄 안에서 옆으로 구르는 식(.fm — 줄을 바꾸면 못 읽어서 일부러 nowrap, tests/narrow.js)은
+   휴대폰에서 끝(답)이 가려져도 표시가 없었다. 넘치는 식에만 가장자리 그림자를 단다(아래 JS). */
+.fm.fm--more{box-shadow:inset -14px 0 10px -10px rgba(35,32,27,.45)}
+.fm.fm--less{box-shadow:inset 14px 0 10px -10px rgba(35,32,27,.45)}
+.fm.fm--more.fm--less{box-shadow:inset -14px 0 10px -10px rgba(35,32,27,.45),inset 14px 0 10px -10px rgba(35,32,27,.45)}
+/* 휴대폰에서 그림 상자 안쪽 여백을 줄여 그림(과 그 속 글씨)을 조금이라도 크게 */
+@media (max-width:420px){.fig{padding:10px 4px}}
+/* 본문의 강의 번호 링크(tools/lec_xref.py) — 글 색은 그대로, 밑줄로만 누를 수 있다고 알린다 */
+.xr{color:inherit;font-weight:600;text-decoration:underline;text-decoration-color:var(--teal,#0E5A4C);
+  text-decoration-thickness:1.5px;text-underline-offset:2px}
+</style>
+<script data-lec-nav>
+/* 강의 끝의 단추 줄(tools/lec_nav.py 가 넣는다) — 성적표 주소를 이어 싣고, 이 기기에만 «읽음» 을 적는다. */
+(function () {
+  var nav = document.querySelector('[data-lec-nav]');
+  if (!nav) return;
+  var me = nav.getAttribute('data-lec-nav');
+  function ok(raw) {            /* lec_back.py 와 같은 규칙 — 같은 곳의 성적표만 */
+    if (!raw) return null;
+    try {
+      var u = new URL(raw, location.href);
+      if (u.origin !== location.origin) return null;
+      if (!/(^|\/)final\.html$/.test(u.pathname)) return null;
+      if (!/[#&]r=/.test(u.hash)) return null;
+      return u.href;
+    } catch (e) { return null; }
+  }
+  var from = null;
+  try { from = ok(new URL(location.href).searchParams.get('from')); } catch (e) {}
+  if (from) {
+    var links = document.querySelectorAll('main a[href^="lec-"], main a[href^="lecture-index.html"]');
+    for (var i = 0; i < links.length; i++) {
+      var h = links[i].getAttribute('href'), j = h.indexOf('#');
+      var base = j < 0 ? h : h.slice(0, j), tail = j < 0 ? '' : h.slice(j);
+      if (/[?&]from=/.test(base)) continue;
+      links[i].setAttribute('href', base + (base.indexOf('?') < 0 ? '?' : '&') +
+        'from=' + encodeURIComponent(from) + tail);
+    }
+    var rep = nav.querySelector('.lnav__rep');
+    if (rep) { rep.setAttribute('href', from); rep.hidden = false; }
+  }
+  /* 넘치는 식에 «더 있다» 그림자 — 굴리면 따라 바뀐다 */
+  function fm(e) {
+    var over = e.scrollWidth > e.clientWidth + 1;
+    e.classList.toggle('fm--more', over && e.scrollLeft + e.clientWidth < e.scrollWidth - 1);
+    e.classList.toggle('fm--less', over && e.scrollLeft > 1);
+  }
+  function fms() { var a = document.querySelectorAll('main .fm'); for (var i = 0; i < a.length; i++) fm(a[i]); }
+  fms();
+  window.addEventListener('resize', fms);
+  window.addEventListener('load', fms);
+  document.addEventListener('scroll', function (e) {
+    var t = e.target; if (t && t.classList && t.classList.contains('fm')) fm(t);
+  }, true);
+  /* 열쇠 이름을 글자 그대로 쓴다 — tools/store_ledger.py 가 이 칸을 세어 대장에 올린다. */
+  try { localStorage.setItem('lec:last', me); } catch (e) {}
+  var end = document.getElementById('q') || nav, done = false;
+  function mark() {
+    if (done) return;
+    done = true;
+    try { localStorage.setItem('lec:read:' + me, String(Date.now())); } catch (e) {}
+  }
+  if ('IntersectionObserver' in window) {
+    var ob = new IntersectionObserver(function (es) {
+      for (var k = 0; k < es.length; k++) if (es[k].isIntersecting) { mark(); ob.disconnect(); }
+    });
+    ob.observe(end);
+  } else {
+    window.addEventListener('scroll', function () {
+      if (end.getBoundingClientRect().top < window.innerHeight) mark();
+    }, { passive: true });
+  }
+})();
+</script>
+<!-- lec-nav:end -->
+
+<footer>Chemistreal · 개념강의 129 · 볼타 전지와 건전지</footer>
+
+
+
+<!-- lec-dt-banner:start (tools/lec_dt_banner.py 가 넣습니다. 손으로 고치지 마세요) -->
+<style data-lec-dt>
+/* DT 성적표에서 온 학생에게만 뜨는 한 줄. 문서 흐름 맨 위에 앉는다(떠 있지
+   않다) — #s03 으로 열어도 절 머리를 가리지 않는다. */
+.dtb{display:block;margin:10px 0 4px;padding:10px 14px;
+  background:var(--wash,#EDF4F1);border:1px solid var(--line,#E8E4DA);border-left:3px solid var(--teal,#0E5A4C);
+  border-radius:9px;color:var(--ink,#23201b);font-size:14px;line-height:1.55}
+.dtb__t{font-weight:600}
+.dtb__sep{color:var(--muted,#6f6a5e)}
+.dtb__go{color:var(--teal,#0E5A4C);font-weight:700;text-decoration:underline;text-underline-offset:2px;
+  white-space:nowrap;display:inline-block;padding:4px 0}
+@media print{.dtb{display:none!important}}
+</style>
+<script data-lec-dt>
+/* DT 주간 성적표에서 연 강의(?from=dt&c=…&r=…)에 한 줄을 띄운다 —
+   tools/lec_dt_banner.py 머리말. 주소의 글자는 화면에 옮기지 않는다:
+   정해 둔 값과 맞는지만 보고, 쓰는 글자는 아래 표에 있는 것뿐이다. */
+(function () {
+  var DT = 'https://chemistreal.github.io/DT/report.html';
+  var SUBJ = { ch1: '\ud654\ud559\u2160', ch1s: '\ud654\ud559\u2160 \uc2ec\ud654', ch2: '\ud654\ud559\u2161', ch2n: '\ud654\ud559\u2161', gc: '\uc77c\ubc18\ud654\ud559' };
+  try {
+    var q = new URL(location.href).searchParams;
+    if (q.get('from') !== 'dt') return;
+    var c = q.get('c'), r = q.get('r');
+    var subj = (c && Object.prototype.hasOwnProperty.call(SUBJ, c)) ? SUBJ[c] : null;
+    var n = (r && /^[1-9][0-9]?$/.test(r)) ? String(Number(r)) : null;
+    var main = document.querySelector('main');
+    if (!main) return;
+
+    /* 파이널 쪽 돌아가는 단추를 걷는다 — 누르면 시험 목록(잠금 화면)이다.
+       .back 에 display 가 걸려 있어 hidden 속성만으로는 안 숨는다. */
+    var back = main.querySelector('a.back');
+    if (back) back.style.display = 'none';
+
+    /* 첫 칸의 «이번 진단에서 …가 보강으로 잡혔어.» 는 파이널 진단의 말이다.
+       그 한 문장만 걷고 나머지(이 1강을 끝까지 …)는 둔다. 문장 끝을 못 찾으면
+       칸을 통째로 접는다. */
+    var hw = main.querySelector('.hw');
+    if (hw && /^\s*\uc774\ubc88 \uc9c4\ub2e8\uc5d0\uc11c/.test(hw.textContent)) {
+      var cut = false, drop = [];
+      for (var k = hw.firstChild; k && !cut; k = k.nextSibling) {
+        var i = k.nodeType === 3 ? k.nodeValue.indexOf('. ') : -1;
+        if (i >= 0) { k.nodeValue = k.nodeValue.slice(i + 2); cut = true; }
+        else drop.push(k);
+      }
+      if (cut) drop.forEach(function (x) { hw.removeChild(x); });
+      else hw.style.display = 'none';
+    }
+
+    var box = document.createElement('div');
+    box.className = 'dtb';
+    box.setAttribute('role', 'note');
+    box.setAttribute('data-lec-dt-banner', '');
+    var t = document.createElement('span');
+    t.className = 'dtb__t';
+    /* DT {과목} {N}회에서 틀린 개념입니다 / DT 성적표에서 틀린 개념입니다 */
+    t.textContent = (subj && n)
+      ? 'DT ' + subj + ' ' + n + '\ud68c\uc5d0\uc11c \ud2c0\ub9b0 \uac1c\ub150\uc785\ub2c8\ub2e4'
+      : 'DT \uc131\uc801\ud45c\uc5d0\uc11c \ud2c0\ub9b0 \uac1c\ub150\uc785\ub2c8\ub2e4';
+    var sep = document.createElement('span');
+    sep.className = 'dtb__sep';
+    sep.setAttribute('aria-hidden', 'true');
+    sep.textContent = ' \u00b7 ';
+    var go = document.createElement('a');
+    go.className = 'dtb__go';
+    go.href = DT;
+    go.textContent = '\uc131\uc801\ud45c\ub85c \ub3cc\uc544\uac00\uae30';   /* 성적표로 돌아가기 */
+    /* 새 탭에서 열렸으니 닫아서 성적표 탭으로 돌려보낸다. 브라우저가 닫기를
+       막으면 잠시 뒤 뒤로(갈 곳이 있을 때) 또는 DT 성적표 첫 화면으로. */
+    go.addEventListener('click', function (e) {
+      if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      try { window.close(); } catch (x) {}
+      setTimeout(function () {
+        if (window.closed) return;
+        if (history.length > 1) history.back();
+        else location.href = DT;
+      }, 300);
+    });
+    box.appendChild(t);
+    box.appendChild(sep);
+    box.appendChild(go);
+    if (back) main.insertBefore(box, back);
+    else main.insertBefore(box, main.firstChild);
+    document.documentElement.setAttribute('data-from', 'dt');
+  } catch (e) {}
+})();
+</script>
+<!-- lec-dt-banner:end -->
+<script data-lec-back>
+/* 성적표에서 왔으면 성적표로 돌려보낸다(tools/lec_back.py 가 넣는다).
+
+   학생이 강의를 여는 길은 하나다 — 자기 성적표의 '오답 개념 클리닉'.
+   그런데 돌아가는 단추가 시험 목록으로 박혀 있어서, 눌러도 자기 성적표가
+   아니라 남의 이름과 점수가 있는 목록(잠금 화면)이 나왔다.
+
+   주소를 **받기만** 하고 믿지는 않는다. 같은 곳의 final.html 이고 성적표(#r=)
+   일 때만 쓴다 — 아니면 손대지 않고 예전대로 목록으로 간다. 남이 심어 둔
+   주소로 학생을 내보내는 길을 열지 않는다. */
+(function () {
+  function ok(raw) {
+    if (!raw) return null;
+    try {
+      var u = new URL(raw, location.href);
+      if (u.origin !== location.origin) return null;
+      if (!/(^|\/)final\.html$/.test(u.pathname)) return null;
+      if (!/[#&]r=/.test(u.hash)) return null;
+      return u.href;
+    } catch (e) { return null; }
+  }
+  try {
+    var a = document.querySelector('a.back');
+    if (!a) return;
+    /* **주소에 실려 온 것만** 본다. 강의는 새 탭에서 열리고(rel=noopener)
+       새 탭은 sessionStorage 를 물려받지 않으니 그쪽은 도움이 안 되는데,
+       같은 탭에서는 한 번 적힌 것이 계속 남아 목록에서 연 강의까지 성적표로
+       보내 버린다. 얻는 것 없이 끈적하기만 하다. */
+    var to = ok(new URL(location.href).searchParams.get('from'));
+    if (!to) return;
+    a.href = to;
+    a.textContent = '\u2039 \uc131\uc801\ud45c\ub85c';   /* ‹ 성적표로 */
+  } catch (e) {}
+})();
+</script>
+</main></body></html>
