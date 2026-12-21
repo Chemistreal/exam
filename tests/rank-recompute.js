@@ -227,8 +227,8 @@ const EX50 = (() => {
   const gas = load(fakeSheet([]));
   /* ⚠ `EXAM_COHORT` 를 직접 들여다보면 **결정하는 자리를 안 보는 것**이다.
      실제로 설정을 정하는 것은 `_recomputeConfigFor(title)` 이고, 그 안에는
-     표를 거치지 않는 갈래가 있다 — 「조준모의고사 0회」는 J0_BASE_TOTALS 로
-     따로 간다. 표만 보면 그 회차가 «설정이 없다» 고 나온다(2026-08-29 에
+     표를 거치지 않는 갈래가 있었다 — 「조준모의고사 0회」는 J0_BASE_TOTALS 로
+     따로 갔다(2026-12-21 에 없앴다 — 아래 «기준 점수가 문항 수를 넘지 않는다»). 표만 보면 그 회차가 «설정이 없다» 고 나온다(2026-08-29 에
      j0 을 exams.json 에 들이자마자 그렇게 걸렸다. 회차는 멀쩡했다).
      그래서 표가 아니라 **함수에게 묻는다.** 갈래가 또 생겨도 안 깨진다. */
   const missing = exams.filter(e => !gas._recomputeConfigFor(e.title)).map(e => e.id);
@@ -283,7 +283,11 @@ const EX50 = (() => {
   if (onlySheet.length)
     console.log('  ⚠ 시트에만 기준 기록이 있는 회차 ' + onlySheet.length + '개 — ' + onlySheet.join(' '));
   // 맞은 문항 수는 문항 수를 넘을 수 없다. 곱셈이 섞이면 여기서 걸린다.
-  const over = exams.filter(e => ((gas.EXAM_COHORT[e.title] || {}).base || [])
+  /* ⚠ 여기도 표가 아니라 **함수에게 묻는다.** 표만 보던 때에는 「조준모의고사
+     0회」가 함수 안의 갈래로 원점수 분포(J0_BASE_TOTALS, 최댓값 171)를 쓰는
+     것을 못 잡았다 — 시트 줄은 맞은 문항 수(60 이하)라서 석차가 통째로 틀렸다
+     (2026-12-21). */
+  const over = exams.filter(e => ((gas._recomputeConfigFor(e.title) || {}).base || [])
                                    .some(v => v > e.nQ)).map(e => e.id);
   chk('기준 점수가 문항 수를 넘지 않는다', over, []);
 

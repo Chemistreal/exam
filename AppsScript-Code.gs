@@ -360,9 +360,15 @@ function doPost(e) {
  * 회차는 재계산이 아예 돌지 않았고, 먼저 채점한 학생은 43명 중 몇 등, 나중 학생은
  * 44명 중 몇 등으로 저장 순간의 인원이 행에 굳은 채 남았다 — 그 숫자 그대로
  * 성적표 문자가 나갔다. 이제 EXAM_COHORT 에 있는 모든 회차가 재계산된다.
- * 표에 없는 제목(옛 kch* 시험 등)은 여전히 저장만 하고 넘어간다. */
+ * 표에 없는 제목(옛 kch* 시험 등)은 여전히 저장만 하고 넘어간다.
+ *
+ * ⚠ 예전에는 '조준모의고사 0회'만 표를 거치지 않고 J0_BASE_TOTALS(옛 엑셀 40명,
+ * **원점수** 단위 12~171)로 갔다. 그런데 그 회차의 시트 줄은 _unitFix_ 가
+ * **맞은 문항 수**(60 이하)로 고쳐 적는다. 맞은 수 48 을 원점수 분포에 세우면
+ * 석차·백분위·문자가 통째로 틀린다(2026-12-21 점검). 화면(final.html)은
+ * cohort/baseline.json 의 맞은 문항 수 분포를 쓰므로, 이 회차도 다른 회차처럼
+ * EXAM_COHORT 표를 따른다 — 화면과 문자가 같은 모집단을 본다. */
 function _recomputeConfigFor(title) {
-  if (String(title) === '조준모의고사 0회') return { base: J0_BASE_TOTALS, qCount: 60 };
   var c = EXAM_COHORT[String(title)];
   if (!c) return null;
   return { base: c.base || [], qCount: c.q || 60, pool: c.pool || [] };
@@ -973,8 +979,6 @@ function _sheetEdit(p) {
    - setupAllTriggers()를 1회 실행하면 매일 새벽 5시 백업 재계산 트리거도 설치된다.
    ============================================================ */
 
-/* 조준모의고사 0회 기준 코호트 총점 분포(익명 40명) — index.html의 BASE_TOTALS['j0']와 동일 */
-var J0_BASE_TOTALS = [12,21,32,37,40,44,54,54,54,59,59,60,60,63,69,69,71,75,78,82,86,87,87,93,93,96,99,100,102,105,108,111,112,117,126,129,129,141,144,171];
 
 /* 시험 제목 → { q: 문항 수, base: 기준 코호트 원점수 }.
  * 여기에 없는 제목은 재계산이 통째로 건너뛰어, 먼저 채점한 학생은 43명 기준·
@@ -1186,8 +1190,11 @@ function _msgExam(title, name, total, max, pct100, correct, qCount, percentile, 
     + link;
 }
 
-/* 조준모의고사 0회 전용 진입점 */
-function recomputeJ0() { recomputeExam('조준모의고사 0회', J0_BASE_TOTALS, 60); }
+/* 조준모의고사 0회 전용 진입점 — 다른 회차와 같은 설정(EXAM_COHORT)을 쓴다. */
+function recomputeJ0() {
+  var c = _recomputeConfigFor('조준모의고사 0회');
+  if (c) recomputeExam('조준모의고사 0회', c.base, c.qCount);
+}
 
 /* 시트에 쌓인 **모든 회차**를 다시 맞춘다.
  * 제출 때마다 이 함수가 돈다(doPost). 한 회차만 맞추면 다른 회차의 옛 행은

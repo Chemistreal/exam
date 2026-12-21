@@ -1018,9 +1018,10 @@ console.log('\n── 자료는 실제로 있는 것만 건다 ──');
       /['"](munje|haeseol|omr)_['"]?\s*\+|['"](munje|haeseol|omr)_\$\{/.test(CODE_ONLY), false);
   chk('못 읽으면 이유를 적는다', /materials\.json\)을 못 읽었습니다/.test(body), true);
   chk('강의 목차도 베끼지 않고 읽는다', /fetch\('lecture-index\.html'/.test(body), true);
-  /* 일곱 — 화학Ⅰ 심화(ch1s)가 2026-12-10 에 들어왔다(journey-3). */
-  chk('갈래가 일곱', ((body.match(/const MAT_GROUPS = \[([\s\S]*?)\];/)||['',''])[1]
-      .match(/key:'/g)||[]).length, 7);
+  /* 여덟 — 화학Ⅰ 심화(ch1s)가 2026-12-10, 화학Ⅱ(2022)(ch2n)가 2026-12-21 에 들어왔다. */
+  chk('갈래가 여덟', ((body.match(/const MAT_GROUPS = \[([\s\S]*?)\];/)||['',''])[1]
+      .match(/key:'/g)||[]).length, 8);
+  chk('자료 탭 갈래에 ch2n 이 있다', /\{ key:'ch2n',\s+label:'DT 화학Ⅱ\(2022\)' \}/.test(body), true);
 
   /* 도구 목록은 손으로 적은 유일한 곳이다. 그 파일이 실제로 있는지 본다 —
      페이지 이름이 바뀌거나 지워지면 셸에서 404 로 이어진다. */
