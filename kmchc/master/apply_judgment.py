@@ -40,6 +40,7 @@ def fold_re(text):
 #  ★해설의 오답 단평은 빌더에 그 꼴로 없다★ — '③ 선지문면: 되받이' 는 T.sol 이 wmap 에서
 #  지어 내는 줄이다. 그래서 단평 꼴이 오면 ★되받이만★ 떼어 바꾼다.
 #  ▸ 번호가 없는 꼴('자가진단: …' · '…본다: 손으로 할 일이야')도 같은 셈이다 — 번호를 뺀다.
+LABEL = re.compile(r'^\s*(?:\[정답\]\s*)?[①②③④]\s*(?=\S)')
 NOTE = re.compile(r'^\s*(?:[①②③④]\s*)?(?P<txt>.+?)\s*:\s*(?P<ret>.+?)\.?\s*$')
 
 
@@ -143,7 +144,7 @@ def main():
                 hit += 1
             elif ok is None or (after and after in seg) or (
                     #  정답 라벨 '② …' 은 T.sol 이 선지에서 짓는다 — 선지가 고쳐졌으면 할 일이 없다
-                    after[:1] in '①②③④' and after[1:].strip() and after[1:].strip() in seg):
+                    LABEL.match(after) and LABEL.sub('', after).strip() in seg):
                 skip += 1
             else:
                 miss.append('%s %s — 찾지 못했다: %s' % (x['id'], e.get('field'), before[:46]))
