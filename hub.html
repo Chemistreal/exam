@@ -618,6 +618,15 @@ td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:righ
   border-radius:4px;padding:0 5px}
 .sub2{font-size:12.5px;color:var(--muted);margin:14px 0 6px;font-weight:700;
   letter-spacing:.04em;text-transform:uppercase}
+/* ── 한동안 안 쓴 화면(도구 칸 맨 아래) ─ 접어만 둔다. 누르는 자리라 36px 은 되게. */
+.oldscr{margin:18px 0 0;border-top:1px solid var(--line);padding-top:6px}
+.oldscr>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;min-height:36px;
+  font-size:12.5px;font-weight:700;color:var(--muted)}
+.oldscr>summary::-webkit-details-marker{display:none}
+.oldscr>summary::before{content:'▸';color:var(--teal);font-size:11.5px;flex:0 0 auto}
+.oldscr[open]>summary::before{content:'▾'}
+.oldscr>summary:hover{color:var(--ink-2)}
+.oldscr>p{margin:0 0 8px;font-size:12.5px;color:var(--muted);line-height:1.6}
 tr.pick{cursor:pointer}
 tr.pick:hover td{background:var(--wash)}
 
@@ -1918,6 +1927,53 @@ function renderConn(){
 /* 차례가 곧 숫자키 차례다(1~9,0). 앞 다섯은 셸이 그리는 화면, 뒤 다섯은
    앱을 그대로 얹은 화면 — 머리의 두 줄과 같은 차례로 둔다. */
 const TABS = ['dash','stu','cls','rnd','con','mat','inc','exam','dt','dtp','dtr','km'];
+/* ── 어느 화면을 여는가 (2026-12-22) ─────────────────────────────────
+   도구 칸에 화면이 스물넷 걸려 있는데 무엇을 실제로 쓰는지 아무도 몰랐다.
+   **이 기기에서** 화면을 열 때마다 센다 — 연 횟수(n) · 마지막으로 연 때(last) ·
+   목록에서 처음 본 때(seen). 서버로는 안 보낸다(선생님 한 사람의 손버릇이다).
+   90일 넘게 안 연 화면은 도구 칸 아래 «한동안 안 쓴 화면» 접힌 묶음으로 내려간다
+   (renderMaterials). 지우지 않는다 — 거기서 열면 다음부터 제자리로 올라온다.
+
+   ⚠ seen 을 화면마다 따로 적는다. 세기 시작한 날 하나만 두면 넉 달 뒤에 새로 건
+     화면이 걸자마자 «안 쓴 화면» 으로 떨어진다.
+   ⚠ 저장이 막힌 기기에서는 아무것도 안 적히고, 그래서 아무것도 안 접힌다. */
+const OPEN_KEY = 'chemistreal:hub:opens';
+const OPEN_DAYS = 90;
+function opensLoad(){
+  try{ const v = JSON.parse(localStorage.getItem(OPEN_KEY) || 'null');
+       if(v && typeof v === 'object' && v.p && typeof v.p === 'object') return v; }catch(e){}
+  return null;
+}
+function opensStore(v){ try{ localStorage.setItem(OPEN_KEY, JSON.stringify(v)); }catch(e){} }
+/* 주소에서 꼬리(# · ?)를 뗀다 — «hub.html#mat?g=tool» 과 «hub.html» 은 같은 화면이다. */
+function openPath(href){ return String(href||'').split('#')[0].split('?')[0]; }
+function opensMark(path){
+  path = openPath(path); if(!path) return;
+  const now = Date.now();
+  const v = opensLoad() || { since: now, p: {} };
+  const r = v.p[path] || { n: 0, last: 0, seen: now };
+  r.n = (Number(r.n) || 0) + 1; r.last = now;
+  v.p[path] = r;
+  opensStore(v);
+}
+/* 걸려 있는 화면마다 «처음 본 때» 를 적고 표를 돌려준다. 목록에서 빠진 화면의 줄은 걷는다. */
+function opensSeen(paths){
+  const now = Date.now();
+  let v = opensLoad(), dirty = false;
+  if(!v){ v = { since: now, p: {} }; dirty = true; }
+  paths.forEach(function(p){
+    if(!v.p[p]){ v.p[p] = { n: 0, last: 0, seen: now }; dirty = true; } });
+  Object.keys(v.p).forEach(function(p){
+    if(paths.indexOf(p) < 0){ delete v.p[p]; dirty = true; } });
+  if(dirty) opensStore(v);
+  return v;
+}
+/* 접을 화면인가 — 연 때와 처음 본 때 가운데 늦은 쪽에서 90일이 넘었나. */
+function openStale(v, path, now){
+  const r = v && v.p ? v.p[path] : null; if(!r) return false;
+  const at = Math.max(Number(r.last) || 0, Number(r.seen) || 0);
+  return at > 0 && (now - at) > OPEN_DAYS * 864e5;
+}
 /* 탭 안에 얹는 화면. 셋은 앱의 첫 화면(APPS), 둘은 앱 안의 특정 화면(PAGES). */
 function frameOf(id){
   if(APPS[id]) return APPS[id];
@@ -2147,6 +2203,8 @@ function tabArrow(e){
   navReveal(list[to].id.slice(2));           // 잘려 있으면 보이게 민다
 }
 function show(id){
+  /* 같은 탭을 다시 그리는 것은 연 것이 아니다 — 옮겨 왔을 때만 센다(아래 app 줄). */
+  const was = curTab();
   TABS.forEach(function(t){
     const b = document.getElementById('t-'+t), p = document.getElementById('p-'+t);
     const on = (t===id);
@@ -2157,7 +2215,7 @@ function show(id){
   navReveal(id); navEdges(); renderViews();
   // 앱 화면은 처음 열 때만 붙인다 — 미리 다 띄우면 느리다
   const app = frameOf(id) ? id : null;
-  if(app) mountFrame(app);
+  if(app){ mountFrame(app); if(was !== id) opensMark(frameOf(id).path); }
   /* 수입 탭은 들어올 때마다 다시 그린다 — 잠금 화면이 먼저 떠야 한다. */
   if(id === 'inc') renderIncome();
   /* 자료 탭은 **처음 들어갈 때** 그린다(마디 614개). 첫 화면에서 미리 그리면
@@ -5913,6 +5971,27 @@ const MAT_TOOLS = [
   { g:'연구 시안 · 우리 반 기록 안 읽음', demo:true, path:'longitudinal.html',     name:'종단 비교' },
   { g:'연구 시안 · 우리 반 기록 안 읽음', demo:true, path:'calibration.html',      name:'신뢰도 보정' },
 ];let MAT_PICK = 'final', DT_MAT = null, DT_MAT_ERR = '', LECS = null;
+/* 세는 화면 = 도구 칸에 건 화면 + 탭에 얹는 화면. 허브 어디에서 누르든 같은 화면이면
+   같은 줄에 센다. 가운데 단추로 새 탭에 여는 것도 연 것이다(auxclick). */
+const OPEN_KNOWN = MAT_TOOLS.map(function(t){ return t.path; })
+  .concat(Object.keys(APPS).map(function(k){ return APPS[k].path; }),
+          Object.keys(PAGES).map(function(k){ return PAGES[k].path; }))
+  .filter(function(p, i, a){ return a.indexOf(p) === i; });
+function openClick(e){
+  if(e.type === 'auxclick' && e.button !== 1) return;
+  const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+  if(!a) return;
+  const p = openPath(a.getAttribute('href'));
+  if(OPEN_KNOWN.indexOf(p) >= 0) opensMark(p);
+}
+document.addEventListener('click', openClick, true);
+document.addEventListener('auxclick', openClick, true);
+/* 세기 시작한 날은 허브를 처음 연 날이다 — 도구 칸을 처음 연 날이 아니다. */
+opensSeen(OPEN_KNOWN);
+function openDay(ms){
+  const d = new Date(ms), z = function(n){ return (n < 10 ? '0' : '') + n; };
+  return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate());
+}
 function dtMaterials(){
   if(DT_MAT) return Promise.resolve(DT_MAT);
   return fetch('../DT/materials.json', {cache:'no-cache'})
@@ -6001,15 +6080,38 @@ function renderMaterials(){
     const rows = MAT_TOOLS.filter(function(t){
       return !q || normName(t.name).indexOf(q)>=0 || normName(t.g).indexOf(q)>=0; });
     if(!rows.length){ body.innerHTML = '<div class="spin" style="padding:16px">찾는 도구가 없습니다.</div>'; return; }
-    let last = '', out = '<div class="list">';
-    rows.forEach(function(t){
-      if(t.g !== last){ out += '</div><div class="sub2">'+esc(t.g)+'</div><div class="list">'; last = t.g; }
-      out += '<div class="row" style="cursor:default"><span class="nm">'+esc(t.name)+
+    /* 한동안 안 연 화면은 아래 접힌 묶음으로(«어느 화면을 여는가»). 찾는 말이 있으면
+       안 가른다 — 접힌 데 숨으면 못 찾은 것과 같다. 접을 것이 없으면 예전과 글자 하나 안 다르다. */
+    const now = Date.now();
+    const ov = q ? null : opensSeen(OPEN_KNOWN);
+    /* 전부 접힐 판이면 안 접는다 — 이 기기에서 도구를 아예 안 쓴 것이라 가를 것이 없다. */
+    let old = ov ? rows.filter(function(t){ return openStale(ov, t.path, now); }) : [];
+    if(old.length === rows.length) old = [];
+    const live = old.length ? rows.filter(function(t){ return old.indexOf(t) < 0; }) : rows;
+    const rowOf = function(t, why){
+      return '<div class="row" style="cursor:default"><span class="nm">'+esc(t.name)+
              (t.demo ? ' <span class="tag warn" title="우리 반 기록을 읽지 않는다 · 데모 단추는 가짜 학생을 만든다">시안 · 가짜 데이터</span>' : '')+'</span>'+
-             '<span class="where dim">'+esc(t.path)+'</span>'+
+             '<span class="where dim">'+esc(t.path)+(why ? ' · '+esc(why) : '')+'</span>'+
              '<span class="acts"><a class="mini" href="'+esc(t.path)+'">열기 →</a></span></div>';
+    };
+    let last = '', out = '<div class="list">';
+    live.forEach(function(t){
+      if(t.g !== last){ out += '</div><div class="sub2">'+esc(t.g)+'</div><div class="list">'; last = t.g; }
+      out += rowOf(t, '');
     });
-    body.innerHTML = out.replace(/^<div class="list"><\/div>/, '') + '</div>';
+    let html = out.replace(/^<div class="list"><\/div>/, '') + '</div>';
+    if(old.length){
+      const was = document.getElementById('oldScr');
+      html += '<details class="oldscr" id="oldScr"'+(was && was.open ? ' open' : '')+'>'+
+        '<summary>한동안 안 쓴 화면 '+old.length+'개</summary>'+
+        '<p>이 기기에서 '+OPEN_DAYS+'일 넘게 열지 않은 화면입니다('+esc(openDay(ov.since || now))+'부터 세었습니다). '+
+        '여기서 열면 다음부터 제자리로 올라갑니다. 이 기록은 이 기기에만 남습니다.</p>'+
+        '<div class="list">'+old.map(function(t){
+          const r = ov.p[t.path] || {};
+          return rowOf(t, r.last ? Math.floor((now - r.last) / 864e5)+'일 전에 엶' : '연 적 없음');
+        }).join('')+'</div></details>';
+    }
+    body.innerHTML = html;
     return;
   }
 
