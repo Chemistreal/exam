@@ -60,7 +60,15 @@ def smart_replace(seg, before, after):
     if a and b:
         ra, rb = a.group('ret'), b.group('ret')
         if ra != rb and ra in seg:
-            return seg.replace(ra, rb), True
+            #  ★되받이는 짧아서 계산 줄·해설에도 같은 말이 있다★ — 모두 바꾸면 '③ 깨지는 때도 있다
+            #  짝이 선다' 처럼 다른 문장이 조용히 망가진다(M03019). wmap 의 값 자리 하나만 바꾼다.
+            hits = list(re.finditer(r'(?P<h>["\']\s*:\s*["\'])' + re.escape(ra) + r'(?=\.?["\'])', seg))
+            if len(hits) == 1:
+                m = hits[0]
+                return seg[:m.end('h')] + rb + seg[m.end('h') + len(ra):], True
+            if seg.count(ra) == 1:
+                return seg.replace(ra, rb), True
+            return seg, False                           # 어느 자리인지 모른다 — 손으로
         if rb in seg:
             return seg, None                            # 이미 고쳐져 있다
     #  ★앞선 선지 치환이 이미 인용을 바꿔 버린 자리★ — 그러면 남은 것은 되받이 한 마디다.
@@ -68,8 +76,10 @@ def smart_replace(seg, before, after):
     for sep in ('라고 했어. ', '했어. ', '. '):
         pa, pb = before.rsplit(sep, 1), after.rsplit(sep, 1)
         if len(pa) == 2 and len(pb) == 2 and pa[1] != pb[1]:
-            if pa[1] in seg:
+            if seg.count(pa[1]) == 1:
                 return seg.replace(pa[1], pb[1]), True
+            if pa[1] in seg:
+                return seg, False                       # 여러 자리다 — 손으로
             if pb[1] in seg:
                 return seg, None
     return seg, False
