@@ -14,10 +14,11 @@ const JUDGE = obj({ judge: arr(obj({ id: S, verdict: { type: 'string', enum: ['�
   edits: arr(obj({ field: { type: 'string', enum: ['stem', 'choices', 'answer_proof', 'calc_check', 'solution', 'device'] }, before: S, after: S })) })) })
 
 const FORBID = '★절대 금지★ `/home/user/exam/kmchc/` 아래의 어떤 파일도 열지 마십시오. `master_bank.json` 에 정답과 해설이 들어 있어 검증이 무효가 됩니다. 지정한 파일 하나만 읽고, 그 디렉터리를 Grep·Glob 으로 훑지도 마십시오.'
-const SCOPE = '범위는 한국 고교 화학Ⅰ입니다. 대학 과정의 예외, 다른 정의나 척도처럼 범위 밖 지식으로만 서는 지적은 적지 마십시오. 지적을 위한 지적을 만들지 말고, 없으면 빈 배열을 돌려주십시오.'
+const LEVEL = args.scope || '한국 고교 화학Ⅰ'
+const SCOPE = `과정은 ${LEVEL} 입니다. 그 과정을 넘는 예외, 다른 정의나 척도처럼 범위 밖 지식으로만 서는 지적은 적지 마십시오. 지적을 위한 지적을 만들지 말고, 없으면 빈 배열을 돌려주십시오.`
 const P = {
   solver: (f, t) => `당신은 고교 화학 문항의 독립 검증자입니다. 정답을 모르는 상태에서 직접 풉니다.\n읽을 파일: ${f}/items_solve.md\n${FORBID}\n단원: ${t}\n문항마다 답과 확신도를 적습니다. 답이 둘로 갈리거나, 정답이 없거나, 발문의 정보로 답이 정해지지 않는 문항만 blocking 에 까닭과 함께 적습니다.\n${SCOPE}`,
-  defender: (f, t) => `당신은 4지선다 화학 문항의 적대적 검토자입니다. 오답으로 지정된 선지를 변호합니다.\n읽을 파일: ${f}/items_defend.md\n${FORBID}\n단원: ${t}\n오답마다 독립된 진술로 읽으면 참인지, 자연스러운 다른 독법에서 참인지, 정답이 과잉 일반화는 아닌지 따집니다. 화학Ⅰ을 잘 아는 학생이 정답 대신 고를 만큼 변호가 서는 것만 적습니다. 궁색한 변호는 좋은 오답이라는 뜻이므로 적지 않습니다.\n${SCOPE}`,
+  defender: (f, t) => `당신은 4지선다 화학 문항의 적대적 검토자입니다. 오답으로 지정된 선지를 변호합니다.\n읽을 파일: ${f}/items_defend.md\n${FORBID}\n단원: ${t}\n오답마다 독립된 진술로 읽으면 참인지, 자연스러운 다른 독법에서 참인지, 정답이 과잉 일반화는 아닌지 따집니다. 이 과정을 잘 아는 학생이 정답 대신 고를 만큼 변호가 서는 것만 적습니다. 궁색한 변호는 좋은 오답이라는 뜻이므로 적지 않습니다.\n${SCOPE}`,
   fact: (f, t) => `당신은 화학 해설문의 사실 검증자입니다.\n읽을 파일: ${f}/items_solution.md\n${FORBID}\n단원: ${t}\n근거·계산 줄·해설·단평을 문장 단위로 확인합니다. 사실이 틀렸거나, 정답 번호가 어긋났거나, 문항 안에서 서로 모순되면 errors 에, 학생이 실제로 잘못 일반화할 서술은 warnings 에 적습니다. 원자·전자·결합 수와 수치를 다시 셉니다.\n${SCOPE}`,
 }
 const RULES = `고침 규약
@@ -57,11 +58,11 @@ const res = await pipeline(args.ranges,
     const ids = Object.keys(F)
     const out = { r: x.r, missing, answers: v.solver ? v.solver.answers : [], findings: F, judge: [], judged: ids.length === 0 }
     if (!ids.length) return out
-    const j = await agent(`한국 고교 화학Ⅰ 문항 은행의 조치 담당자로서 검증자의 지적을 판정합니다.
+    const j = await agent(`${LEVEL} 문항 은행의 조치 담당자로서 검증자의 지적을 판정합니다.
 읽을 파일은 ${args.dir}/${x.r}/items_judge.json 하나입니다(문항의 지금 문면, answer 는 1부터). ${'`/home/user/exam/kmchc/`'} 아래는 열지 않습니다.
 
 판정
-· 검증자를 그대로 따르지 않는다. 지적이 화학Ⅰ 학생에게 실제로 성립하는지 본다.
+· 검증자를 그대로 따르지 않는다. 지적이 이 과정의 학생에게 실제로 성립하는지 본다.
 · 범위 밖 지식으로만 서는 변호, 지금 문면에 없는 문장을 인용한 지적, 낱말을 바꿔 읽어야 서는 변호는 오탐이다.
 · 답이 둘이 되는 자리, 사실이 틀린 문장, 다른 독법에서 참인 오답, 과잉 일반화한 정답은 고친다.
 ${RULES}

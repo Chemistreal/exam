@@ -26,6 +26,12 @@ def main():
     r = d.get('result', d)
     if isinstance(r, str):
         r = json.loads(r)
+    if r['kind'] == 'ledger':
+        f = os.path.join(HERE, 'drafts', 'ledger_%s.json' % r['theme'].replace(' ', '_'))
+        json.dump(r['areas'], io.open(f, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        json.dump(r['plan'], io.open(f.replace('.json', '_plan.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        print('갈래 %d/4 · 개념 %d → %s' % (len(r['areas']), sum(len(a['concepts']) for a in r['areas']), f))
+        return
     if r['kind'] == 'author':
         for b in r['batches']:
             if not b.get('items'):

@@ -41,7 +41,7 @@ T.COUNT = {count}
 T.EXPECT_LEN = {expect}
 T.THEME = {theme!r}
 T.TT = {tt}
-T.UNIT = 'I'
+T.UNIT = {unit!r}
 T.BATCH_NOTE = {note}
 
 
@@ -98,10 +98,11 @@ def main():
     note = sys.argv[7] if len(sys.argv) > 7 else title
     theme = sys.argv[8] if len(sys.argv) > 8 else '전자친화도·전기음성도'
     tt = int(sys.argv[9]) if len(sys.argv) > 9 else 16
+    unit = sys.argv[10] if len(sys.argv) > 10 else 'I'
     d = json.load(open(src, encoding='utf-8'))
     items = d['items'] if isinstance(d, dict) else d
     body = HEAD.format(title=title, start=start, count=len(items), expect=int(expect),
-                       note=lit(note), theme=theme, tt=tt)
+                       note=lit(note), theme=theme, tt=tt, unit=unit)
     for x in items:
         body += render(x)
     body += "    return it\n\n\n"

@@ -21,6 +21,7 @@ const ITEM = { type: 'object', properties: {
     'wrongs', 'dev', 'calc', 'scenario', 'objective', 'lead', 'prose', 'wmap', 'diag'] }
 const OUT = { type: 'object', properties: { items: { type: 'array', items: ITEM }, notes: S }, required: ['items'] }
 
+const SCOPE = args.scope || '한국 고교 화학Ⅰ'
 const RULES = `■ 형식 규약 (기계 검사가 하나라도 어긋나면 배치 전체가 막힌다)
 · answer 는 0부터 센 정답 자리다. 지시서의 answer 를 그대로 지킨다.
 · 선지 넷은 한국어 평서문이고 공백 포함 16~24자, 네 길이가 서로 다르며 (최장-최단)÷평균 ≤ 0.20 이다. 온점을 붙이지 않는다.
@@ -39,7 +40,7 @@ const RULES = `■ 형식 규약 (기계 검사가 하나라도 어긋나면 배
 · 배치 전체에서 일반 트랙 7개 이상(네 문항 배치면 3개), 쉬움 3개 이하. esr 은 0.25~0.80, dok 는 1~4.
 
 ■ 내용 규약
-· 고교 화학Ⅰ 범위만 쓴다. 수치는 교과서 표준값이고 근사값은 '약' 을 붙인다.
+· 과정: ${SCOPE}. 이 범위만 쓴다. 수치는 교과서 표준값이고 근사값은 '약' 을 붙인다.
 · 오답은 어떤 독법으로도 거짓이어야 한다. 다음 갈래로 읽어 참이 되면 고친다.
   ㉠ 낱말이 두 뜻인 자리(자리와 쌍, 배열 이름과 모양 이름, 원자가와 원자가 전자)
   ㉡ 전자점식·구조식의 표기 규약으로 읽으면 참 ㉢ 각 분자 자신의 기준값과 견주면 참
@@ -54,11 +55,11 @@ angle 이 이 문항이 겨눌 자리이고, stmt·values·note 는 개념 설�
 
 const batches = args.batches
 const res = await pipeline(batches,
-  b => agent(`한국 고교 화학Ⅰ 4지선다 문항의 출제자로서 배치 ${b.name} 을 짓는다.\n${read(b)}\n\n${RULES}\n\n다 지은 뒤 선지 글자 수를 다시 세고 규약을 하나씩 대조한 다음 돌려준다.`,
+  b => agent(`한국 고교생 대상 4지선다 화학 문항의 출제자로서 배치 ${b.name} 을 짓는다.\n${read(b)}\n\n${RULES}\n\n다 지은 뒤 선지 글자 수를 다시 세고 규약을 하나씩 대조한 다음 돌려준다.`,
     { label: `초안:${b.name}`, phase: '초안', schema: OUT }),
-  (d, b) => !d ? null : agent(`한국 고교 화학Ⅰ 문항의 적대적 검토자이자 교정자다. 배치 ${b.name} 의 초안을 검토하고 고친다.\n${read(b)}\n\n${RULES}\n\n할 일
+  (d, b) => !d ? null : agent(`한국 고교생 대상 화학 문항의 적대적 검토자이자 교정자다. 배치 ${b.name} 의 초안을 검토하고 고친다.\n${read(b)}\n\n${RULES}\n\n할 일
 1. 문항마다 정답을 모른다고 치고 직접 푼다. 답이 둘이거나 정답이 틀리면 고친다.
-2. 오답 셋을 하나씩 적극 변호해 본다. 변호가 화학Ⅰ 범위 안에서 서면 문면을 고친다.
+2. 오답 셋을 하나씩 적극 변호해 본다. 변호가 이 과정 안에서 서면 문면을 고친다.
 3. 해설·근거·계산 줄의 화학 사실과 수치를 확인한다. 원자 수, 전자 수, 결합 수를 다시 센다.
 4. 선지 글자 수·길이순위·인용·번호를 다시 센다. 선지를 고치면 wrongs·wmap·prose·calc·diag 를 함께 고친다.
 고칠 것이 없는 문항도 포함해 문항 전체를 돌려준다. notes 에 무엇을 왜 고쳤는지 짧게 적는다.\n\n초안:\n${JSON.stringify(d.items)}`,
