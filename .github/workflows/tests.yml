@@ -1362,6 +1362,19 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/health-quiet.js
+      # ── 저장소 셋이 나눠 쓰는 규칙 ────────────────────────────────
+      # 허브는 DT·학습진단의 창구를 부르고 통과선·수업료·과목 이름을 제 글로 한 벌
+      # 더 들고 있다. 앞 걸음은 자가 참·거짓을 가리는지(망 없이), 뒤 걸음은 지금
+      # 올라온 세 저장소가 정말 같은지 본다. 뒤 걸음은 다른 저장소의 공개 파일을
+      # 읽는다 — 못 읽은 날은 빨간불이 아니라 경고로 끝난다. 창구는 안 두드린다.
+      - name: 저장소 사이 규칙 대조가 참·거짓을 가린다
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
+        run: node tests/cross-rule.js
+      - name: 허브 · DT · 학습진단이 같은 규칙을 쓴다
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: node tools/cross_rule.js --check
       - name: 공유 링크 (답안 · 또래 통계)
         if: ${{ !cancelled() }}
         timeout-minutes: 5
