@@ -44,13 +44,27 @@ LABEL = re.compile(r'^\s*(?:\[정답\]\s*)?[①②③④]\s*(?=\S)')
 NOTE = re.compile(r'^\s*(?:[①②③④]\s*)?(?P<txt>.+?)\s*:\s*(?P<ret>.+?)\.?\s*$')
 
 
+def bare(text):
+    """★인용의 따옴표·번호·조사는 T.quote 가 렌더 때 채운다★ — 빌더에는 없을 수 있으니 뺀 꼴도 찾는다.
+    (따옴표만 뺀 꼴, 번호만 뺀 꼴, 둘 다 뺀 꼴)"""
+    q = re.sub(r"'([^'\n]+)'(?=라고 했)", r'\1', text)
+    n = re.sub(r"[①②③④][은는] (?='[^'\n]+'라고 했)", '', text)
+    nq = re.sub(r"'([^'\n]+)'(?=라고 했)", r'\1', n)
+    return [t for t in dict.fromkeys((q, n, nq)) if t != text]
+
+
 def smart_replace(seg, before, after):
     """붙였으면 (새 seg, True), 못 붙였으면 (seg, False)."""
-    if before in seg:
-        return seg.replace(before, after), True
-    m = fold_re(before).search(seg)                    # 접힌 문자열
-    if m:
-        return seg[:m.start()] + after + seg[m.end():], True
+    pairs = [(before, after)] + (list(zip(bare(before), bare(after)))
+                                 if len(bare(before)) == len(bare(after)) else [])
+    for bf, af in pairs:
+        if bf in seg:
+            return seg.replace(bf, af), True
+        m = fold_re(bf).search(seg)                    # 접힌 문자열
+        if m:
+            return seg[:m.start()] + af + seg[m.end():], True
+    if any(af in seg for _, af in pairs[1:]):
+        return seg, None                               # 선지를 고칠 때 인용도 함께 바뀌었다
     #  ★해설의 '— ' 는 T.sol 이 붙이는 이음표다★ — 빌더의 prose 는 그 뒤부터 시작한다.
     for lead in ('— ', '-- ', '– '):
         if before.startswith(lead) and after.startswith(lead):
