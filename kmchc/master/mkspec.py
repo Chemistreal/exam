@@ -68,6 +68,15 @@ def main():
                      't': a.get('t', '지식'), 'stmt': c['stmt'], 'values': c.get('values', ''),
                      'note': c.get('note', ''),
                      'answer': int(col[i]) - 1, 'rank': int(ranks[i])})
+    #  ★같은 개념으로 이미 지은 문항을 함께 싣는다★ — 저작 에이전트는 은행을 보지 못하므로
+    #  앞 배치의 오답을 모르고 다시 짓는다(M02965④ 와 M02970② 가 같은 오답이었다).
+    bank = json.load(io.open(os.path.join(HERE, 'master_bank.json'), encoding='utf-8'))
+    byid = {x['id']: x for x in bank}
+    for r in rows:
+        c = [c for c in json.load(io.open(CJ, encoding='utf-8'))[theme] if c['id'] == r['cid']][0]
+        ids = sorted({m for a in c['angles'] for m in a.get('by', [])})
+        r['prior'] = [{'id': m, 'stem': byid[m]['stem'], 'choices': byid[m]['choices'],
+                       'answer': byid[m]['answer'] + 1} for m in ids if m in byid]
     json.dump({'batch': batch, 'items': rows}, io.open(out, 'w', encoding='utf-8'),
               ensure_ascii=False, indent=1)
     print('✅ %s — %d제 (%s ~ %s)' % (out, count, rows[0]['id'], rows[-1]['id']))

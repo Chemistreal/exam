@@ -42,9 +42,9 @@ import glob, json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BANK = os.path.join(HERE, 'master_bank.json')
-OUT_ROOT = os.environ.get(
-    'KMCHC_VERIFY_DIR',
-    '/tmp/claude-0/-home-user-exam/5f2ecfac-9847-5091-89ed-a121f3b6410f/scratchpad/verify')
+sys.path.insert(0, HERE)
+import kwork                                                        # noqa: E402
+OUT_ROOT = os.environ.get('KMCHC_VERIFY_DIR') or os.path.join(kwork.WORK, 'verify')
 CIR = '①②③④'
 
 FORBID = ("★절대 금지★ `/home/user/exam/kmchc/` 아래의 어떤 파일도 열지 마십시오. "
@@ -112,6 +112,12 @@ def write_inputs(items, d):
             f.write(f"\n[근거] {x.get('answer_proof', '')}\n\n"
                     f"[계산 줄] {x.get('calc_check', '')}\n\n"
                     f"[도입 줄·해설·오답 단평·자가진단]\n{x['solution']}\n\n---\n\n")
+    # ⑤ judge — 판정자가 '지금 문면' 을 보도록 prep 때 함께 뽑는다(edits 의 before 가 여기서 나온다)
+    json.dump([{'id': x['id'], 'answer': x['answer'] + 1, 'stem': x['stem'], 'choices': x['choices'],
+                'calc_check': x.get('calc_check', ''), 'answer_proof': x.get('answer_proof', ''),
+                'device': x.get('device', ''), 'solution': x['solution']} for x in items],
+              open(os.path.join(d, 'items_judge.json'), 'w', encoding='utf-8'),
+              ensure_ascii=False, indent=1)
     # ④ student-sim — solver 와 같은 정보(정답 모름)
     with open(os.path.join(d, 'items_sim.md'), 'w', encoding='utf-8') as f:
         f.write("# 가상 응시 대상\n\n")

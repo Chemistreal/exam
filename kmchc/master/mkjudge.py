@@ -21,7 +21,8 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-S = '/tmp/claude-0/-home-user-exam/5f2ecfac-9847-5091-89ed-a121f3b6410f/scratchpad/'
+import kwork
+S = kwork.WORK + '/'
 ID = re.compile(r'M\d{5}')
 
 
