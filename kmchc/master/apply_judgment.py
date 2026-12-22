@@ -131,7 +131,9 @@ def main():
             seg, ok = smart_replace(seg, before, after)
             if ok is True:
                 hit += 1
-            elif ok is None or (after and after in seg):
+            elif ok is None or (after and after in seg) or (
+                    #  정답 라벨 '② …' 은 T.sol 이 선지에서 짓는다 — 선지가 고쳐졌으면 할 일이 없다
+                    after[:1] in '①②③④' and after[1:].strip() and after[1:].strip() in seg):
                 skip += 1
             else:
                 miss.append('%s %s — 찾지 못했다: %s' % (x['id'], e.get('field'), before[:46]))
