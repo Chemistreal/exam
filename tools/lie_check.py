@@ -261,6 +261,7 @@ CASES.append(('store_ledger 저장 칸', store_keys, [
 # 세는 쪽이 이미 바꾼 것을 또 잡으면 영영 빨간불이다.
 import lecture_quiz                                          # noqa: E402
 import lec_content                                           # noqa: E402
+import lecture_link                                          # noqa: E402
 
 CASES.append(('lecture_quiz 아래첨자', lecture_quiz.subs, [
     ('기호 하나', 'ΔT_f = K_f × m', 'ΔT<sub>f</sub> = K<sub>f</sub> × m'),
@@ -278,6 +279,25 @@ CASES.append(('lec_content 밑줄·붙임표', lec_content.raw_marks, [
     ('붙임표 전극을 잡는다', '<p>((-)→(+))</p>', ['((-)→(+)']),
     ('빼기표 전극은 넘긴다', '<p>(−)극 → (+)극</p>', []),
     ('스크립트 속 이름은 글이 아니다', '<script>var a_b = 1;</script>', []),
+]))
+
+
+def link_state(x):
+    name, word, src = x
+    return lecture_link.state_of(name, word, *lecture_link.lecture_text(src))
+
+
+LEC_SRC = ('<div class="sec" id="s01"><p>고체의 <b>충전율</b></p></div>'
+           '<div class="sec" id="s02"><p>용해도곱 K<sub>sp</sub> 와 이온곱</p></div>'
+           '<!-- 확인문제:시작 --><p>분자 오비탈</p><!-- 확인문제:끝 -->'
+           '<div class="hw">네른스트 식을 찾아봐</div><footer>라울 법칙</footer>')
+CASES.append(('lecture_link 본문·확인 문제·없음', link_state, [
+    ('본문에 이름 그대로 · 띄어쓰기는 무시', ('용해도 곱', '', LEC_SRC), ('본문', 's02')),
+    ('다른 말로 부르면 본문말로', ('고체의점유율', '충전율', LEC_SRC), ('본문', 's01')),
+    ('본문말이 없으면 못 찾는다', ('고체의점유율', '', LEC_SRC), ('없음', '')),
+    ('+ 로 이은 말은 한 절에 다 있어야', ('앙금', '충전율+Ksp', LEC_SRC), ('없음', '')),
+    ('확인 문제에만 있으면 본문이 아니다', ('분자오비탈', '', LEC_SRC), ('확인문제', '')),
+    ('숙제 · 꼬리말은 본문이 아니다', ('네른스트식', '네른스트', LEC_SRC), ('없음', '')),
 ]))
 
 

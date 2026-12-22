@@ -724,11 +724,12 @@ jobs:
         timeout-minutes: 8
         run: python3 tools/lecture_sync.py --check
 
-      # 세부개념이 개념강의로 이어지는지 (끊기거나 줄면 빨간불).
+      # 세부개념이 개념강의로 이어지는지 (끊기거나 줄면 빨간불). «본문에 있음 / 확인 문제에만
+      # 있음 / 없음» 을 따로 세고, 바닥은 본문에 있음으로 잰다. 표가 다 채워져 이제 진짜로 막는다.
       - name: 세부개념이 개념강의로 이어진다
         if: ${{ !cancelled() }}
         timeout-minutes: 5
-        run: python3 tools/lecture_link.py --check || echo "::warning title=개념강의 배선 미완::세부개념→강의 표(concept-lecture.json)가 아직 안 채워졌습니다."
+        run: python3 tools/lecture_link.py --check
 
       # 석차 모집단(hist)이 index.html 의 SEEDS 에서 되찾아진 채로 남아 있는지.
       - name: 단원평가 석차 모집단이 사라지지 않았다

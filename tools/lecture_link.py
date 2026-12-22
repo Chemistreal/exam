@@ -46,10 +46,25 @@
     · map 의 강의 번호가 실제 파일(lec-NNN-*.html)을 가리키는가
     · exams.json 의 세부개념이 map 이나 unmapped 중 **한 곳에는** 있는가
       (조용히 빠지는 길을 안 남긴다 — 빠지면 그 문항은 강의 없이 흘러간다)
-    · 덮는 문항 수가 **줄지 않았는가** (바닥은 늘기만 한다)
+    · 덮는 문항 수와 «본문에 있음» 문항 수가 **줄지 않았는가** (바닥은 늘기만 한다)
+    · 본문말 칸의 말이 그 강의에 정말 나오는가
 
-⚠ 이 자는 «배정이 옳은지» 를 안 본다. 「전기음성도」를 015강에 보낸 것이 맞는지는
-  화학을 아는 사람이 본다. 여기서 재는 것은 «이어져 있는가» 뿐이다.
+■ «이어져 있다» 와 «배울 수 있다» 는 다르다 (2026-12-22)
+
+표에 강의 번호가 적혀 있어도 그 강의가 그 개념을 안 가르치면 학생은 헛걸음한다.
+한때 네른스트 식이 104(식이 없던 강의), 용해도곱이 077 로 갔다. «이어진 문항
+98%» 는 그것을 못 봤다. 그래서 강의 글을 직접 읽어 셋으로 가른다.
+
+    본문에 있음          본문의 한 절에 그 말이 나온다
+    확인 문제에만 있음    본문에는 없고 확인 문제 · 풀이에만 나온다
+    없음                맞는 강의가 없거나(unmapped · 빈칸), 이어 놓은 강의 글에 안 나온다
+
+세부개념 이름이 강의에서 쓰는 말과 다르면(「고체의점유율」 ↔ «충전율») 표의 «본문말»
+칸에 본문에서 부르는 말을 적는다. 말은 실제로 강의에 있어야 한다 — 없으면 빨간불이다.
+**바닥은 «본문에 있음» 문항 수로 잰다.** 가까운 강의에 붙이기만 해서는 안 오른다.
+
+⚠ 이 자는 «배정이 옳은지» 를 안 본다. 그 말이 나온다고 잘 가르친다는 뜻은 아니다.
+  「전기음성도」를 015강에 보낸 것이 맞는지는 화학을 아는 사람이 본다.
 
     python3 tools/lecture_link.py           # 지금 얼마나 이어져 있나
     python3 tools/lecture_link.py --check   # 끊기거나 줄면 빨간불 (CI)
@@ -58,6 +73,7 @@
     python3 tools/lecture_link.py --emit    # 표를 final.html 의 TYPELEC·PAIRLEC 로
 """
 import collections
+import html
 import io
 import json
 import os
@@ -100,6 +116,87 @@ def pairs_of():
             if t:
                 c[a + PAIRSEP + t] += 1
     return c
+
+
+# ── 그 강의가 정말 그 개념을 말하는가 ─────────────────────────────
+
+QUIZ_RE = re.compile(r'<!-- 확인문제:시작.*?확인문제:끝 -->', re.S)
+SEC_RE = re.compile(r'<div class="sec" id="(s\d\d)">(.*?)(?=<div class="sec[ "]|<!-- 확인문제:시작'
+                    r'|<div class="hw">|<!-- lec-nav:start|<footer)', re.S)
+BODY, ONLYQUIZ, NONE = '본문', '확인문제', '없음'
+
+
+def norm(t):
+    """띄어쓰기 · 가운뎃점 · 이음표를 지우고 소문자로. «기체의 밀도» 와 «기체의밀도» 는 같은 말이다."""
+    return re.sub(r'[\s·\-–—()«»"“”\'‘’,./:]+', '', t).lower()
+
+
+def plain(h):
+    """글자만 남긴다. 아래첨자 · 굵은 글씨처럼 낱말 가운데 끼는 태그는 붙여서 지운다."""
+    h = re.sub(r'<(script|style)\b.*?</\1>|<!--.*?-->', ' ', h, flags=re.S)
+    h = re.sub(r'</?(?:b|sub|sup|a|span|tspan)\b[^>]*>', '', h)
+    return norm(html.unescape(re.sub(r'<[^>]+>', ' ', h)))
+
+
+def lecture_text(src):
+    """강의 한 편 → ([(절, 본문 글)], 확인 문제 글)."""
+    quiz = ' '.join(QUIZ_RE.findall(src))
+    return [(i, plain(b)) for i, b in SEC_RE.findall(src)], plain(quiz)
+
+
+def state_of(name, word, secs, quiz):
+    """(본문 · 확인문제 · 없음, 처음 나오는 절). word 는 본문말(«말+말» 은 한 절에 다 있어야 한다)."""
+    ways = [[norm(name)]]
+    if word:
+        ways.append([norm(w) for w in word.split('+')])
+    for sid, text in secs:
+        if any(all(w in text for w in way) for way in ways):
+            return BODY, sid
+    if any(all(w in quiz for w in way) for way in ways):
+        return ONLYQUIZ, ''
+    return NONE, ''
+
+
+def states(doc=None):
+    """(영역, 세부개념) 짝마다 {area, type, n, lec, state, sec}. 화면(lecture-usage.html)도 이것을 쓴다."""
+    doc = doc or json.load(io.open(MAP, encoding='utf-8'))
+    mp, pm, words = doc.get('map', {}), doc.get('pairMap', {}), doc.get('본문말', {})
+    texts, out = {}, []
+    for key, n in sorted(pairs_of().items()):
+        ar, ty = key.split(PAIRSEP, 1)
+        no = pm[key] if key in pm else mp.get(ty, '')
+        st, sec = NONE, ''
+        if no in doc['lectures']:
+            if no not in texts:
+                f = os.path.join(ROOT, doc['lectures'][no]['file'])
+                texts[no] = lecture_text(io.open(f, encoding='utf-8').read()) \
+                    if os.path.exists(f) else ([], '')
+            st, sec = state_of(ty, words.get(no, {}).get(ty), *texts[no])
+        out.append({'area': ar, 'type': ty, 'n': n, 'lec': no, 'state': st, 'sec': sec})
+    return out
+
+
+def tables(doc):
+    """표가 final.html 에 실릴 꼴 — (PAIRLEC, TYPELEC)."""
+    lec = doc.get('lectures', {})
+    fn = lambda n: (lec.get(n) or {}).get('file') or ''
+    tl = {t: fn(n) for t, n in sorted(doc.get('map', {}).items()) if fn(n)}
+    pl = {k: fn(n) for k, n in sorted(doc.get('pairMap', {}).items()) if fn(n)}
+    return pl, tl
+
+
+def not_emitted(doc):
+    """표와 final.html 이 갈린 칸 수. 표만 고치고 --emit 을 잊으면 화면은 옛 강의를 그대로 건다."""
+    s = io.open(os.path.join(ROOT, 'final.html'), encoding='utf-8').read()
+    n = 0
+    for name, want in zip(('PAIRLEC', 'TYPELEC'), tables(doc)):
+        m = re.search(r'const %s=(\{.*?\});\n' % name, s, re.S)
+        try:
+            have = json.loads(m.group(1)) if m else {}
+        except ValueError:
+            have = {}
+        n += sum(1 for k in set(want) | set(have) if want.get(k) != have.get(k))
+    return n
 
 
 def absorb():
@@ -175,10 +272,7 @@ def emit():
     아무도 못 본다 — 화면은 잘못된 강의를 자신 있게 걸고 표는 옳은 것을 담고 있다.
     """
     doc = json.load(io.open(MAP, encoding='utf-8'))
-    lec = doc.get('lectures', {})
-    fn = lambda n: (lec.get(n) or {}).get('file') or ''
-    tl = {t: fn(n) for t, n in sorted(doc.get('map', {}).items()) if fn(n)}
-    pl = {k: fn(n) for k, n in sorted(doc.get('pairMap', {}).items()) if fn(n)}
+    pl, tl = tables(doc)
     src = os.path.join(ROOT, 'final.html')
     s = io.open(src, encoding='utf-8').read()
 
@@ -285,10 +379,11 @@ def main():
                      if t not in mp and t not in un and t not in pair_types)
     stale = sorted(t for t in list(mp) + list(un) if t not in types)
     # ③ 덮는 문항 — pairMap 이 짝으로 덮는 문항도 함께 센다.
+    #    pairMap 의 빈칸은 «맞는 강의가 없다» 는 판정이니 덮은 것이 아니다.
     covered = set()
     for k, n in pairs.items():
         ar, ty = k.split(PAIRSEP, 1)
-        if ty in mp or k in pm:
+        if pm[k] if k in pm else ty in mp:
             covered.add(k)
     covQ = sum(pairs[k] for k in covered)
     covT = len({k.split(PAIRSEP, 1)[1] for k in covered})
@@ -301,7 +396,35 @@ def main():
         unQ = sum(types.get(t, 0) for t in un)
         print('못 이은 세부개념 %d종(문항 %d개) — 까닭이 적혀 있다' % (len(un), unQ))
 
+    # ④ 이어 놓은 강의가 정말 그 개념을 말하는가
+    st = states(doc)
+    stQ = collections.Counter()
+    for x in st:
+        stQ[x['state']] += x['n']
+        if x['state'] == NONE and x['lec']:
+            stQ['헛걸음'] += x['n']
+    print('본문에 있음 %d문항(%d%%) · 확인 문제에만 있음 %d문항 · 없음 %d문항(그 가운데 강의는 걸려 있는데 '
+          '그 말이 안 나오는 것 %d)' % (stQ[BODY], round(100 * stQ[BODY] / max(1, nQ)), stQ[ONLYQUIZ],
+                                stQ[NONE], stQ['헛걸음']))
+    if not check:
+        for want, title in ((ONLYQUIZ, '확인 문제에만 있는 것'), (NONE, '걸린 강의에 그 말이 없는 것')):
+            c = collections.Counter()
+            for x in st:
+                if x['state'] == want and x['lec']:
+                    c[(x['type'], x['lec'])] += x['n']
+            print('\n%s' % title)
+            for (t, no), n in c.most_common():
+                print('  %3d문항  %s → %s' % (n, t, no))
+    # 본문말에 적은 말이 강의에서 사라졌거나, 강의를 옮겨 놓고 말만 남은 칸
+    live = {(x['type'], x['lec']): x['state'] for x in st}
+    loose = ['%s@%s' % (t, no) for no, ws in sorted(doc.get('본문말', {}).items())
+             for t in sorted(ws) if live.get((t, no), NONE) == NONE]
+
     bad = False
+    if loose:
+        bad = True
+        print('\n본문말이 강의에 없거나 연결이 옮겨 간 칸 %d개: %s' % (len(loose), ', '.join(loose[:10])))
+        print('  → 강의에서 쓰는 말로 고치거나, 옮긴 강의 번호 아래로 함께 옮긴다.')
     if ghost:
         bad = True
         print('\n없는 강의로 보내는 세부개념 %d개: %s' % (len(ghost), ', '.join(ghost[:10])))
@@ -334,8 +457,8 @@ def main():
             print('  %-16s 빠진 단원: %s' % (t, ', '.join(gap[:6])))
 
     if seal:
-        json.dump({'설명': '이어진 문항 수. 이 수는 **늘기만 한다** — 줄면 빨간불이다.',
-                   '바닥': {'문항': covQ, '세부개념': covT}},
+        json.dump({'설명': '이어진 문항 수와 «본문에 있음» 문항 수. **늘기만 한다** — 줄면 빨간불이다.',
+                   '바닥': {'문항': covQ, '세부개념': covT, '본문 문항': stQ[BODY]}},
                   io.open(SEAL, 'w', encoding='utf-8'),
                   ensure_ascii=False, indent=1, sort_keys=True)
         io.open(SEAL, 'a', encoding='utf-8').write('\n')
@@ -350,6 +473,13 @@ def main():
         elif covQ > was.get('문항', 0):
             print('\n늘었다 — 이어진 문항 %d → %d. --seal 로 새 바닥을 적는다.'
                   % (was['문항'], covQ))
+        if stQ[BODY] < was.get('본문 문항', 0):
+            bad = True
+            print('\n**줄었다** — 본문에 있음 %d → %d. 강의 글에서 그 말이 빠졌거나 연결이 본문에 없는 강의로 갔다.'
+                  % (was['본문 문항'], stQ[BODY]))
+    gap = not_emitted(doc)
+    if gap:
+        print('\nfinal.html 이 표와 %d칸 다르다 — python3 tools/lecture_link.py --emit 으로 내보낸다.' % gap)
 
     if bad:
         return 1 if check else 0
