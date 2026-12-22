@@ -237,13 +237,17 @@ console.log('\n── 셸이 남의 데이터를 건드리지 않는다 ──')
                 시트와 맞출 때 지나가는 답에서 세어, 다음에 열 때 바로 보이게
                 둔다. 사람 수 · 건수 · 마지막 날뿐이고 이름은 없다. 지우면 다음
                 맞추기에 다시 센다.
+       OPEN_KEY   어느 화면을 몇 번 · 마지막으로 언제 열었나(2026-12-22 · 개선 분석 9).
+                화면 주소와 숫자뿐이다. 90일 넘게 안 연 화면을 도구 칸 아래
+                «한동안 안 쓴 화면» 으로 접는 데만 쓰고, 서버로 안 보낸다.
+                지우면 그날부터 다시 센다(tests/hub-usage.js 가 브라우저로 본다).
 
      앱 자료(파이널 기록·DT 명단)를 쓰는 것은 여전히 금지다. 아래 검사들이 본다. */
-  chk('쓰는 곳은 적어 둔 여덟 칸뿐',
+  chk('쓰는 곳은 적어 둔 아홉 칸뿐',
       (CODE_ONLY.match(/localStorage\.setItem\(\s*([A-Za-z_$][\w$]*)/g) || []).sort(),
       ['localStorage.setItem(FAIL_KEY', 'localStorage.setItem(KEY', 'localStorage.setItem(KM_KEY_SLOT',
        'localStorage.setItem(LES_KEY',
-       'localStorage.setItem(NDG_SEEN_KEY',
+       'localStorage.setItem(NDG_SEEN_KEY', 'localStorage.setItem(OPEN_KEY',
        'localStorage.setItem(PAL_KEY', 'localStorage.setItem(RETRY_KEY', 'localStorage.setItem(VIEW_KEY']);
   /* 넛지 기록은 이름을 담지 않는다 — 담기 시작하면 "지워도 되는 취향" 이
      아니게 된다. 넣는 쪽이 해시를 거치는지 여기서 본다. */
