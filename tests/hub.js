@@ -227,12 +227,24 @@ console.log('\n── 셸이 남의 데이터를 건드리지 않는다 ──')
                 해시로 접어 숫자만 남기고(`ndgHash`), 90일 지난 것은 읽을 때
                 버린다. 지워도 잃는 것은 "몇 건 봤다" 한 줄뿐이다.
 
+       KM_KEY_SLOT  학습진단 서버의 관리 열쇠(2026-12-22). 그 서버가 명단 조회에
+                열쇠를 요구할 때 선생님이 손으로 넣은 것이다. 파이널 열쇠
+                (chemistreal_admin_token)와 칸을 가른다 — 두 서버에 다른 낱말을
+                정했으면 하나가 다른 하나를 덮어 그쪽이 막힌다. 값은 이 브라우저에만
+                있고, 지우면 한 번 다시 묻는다.
+
+       RETRY_KEY  재도전을 낸 학생 **수**(2026-12-22 · 점검 exam-student-7). 파이널이
+                시트와 맞출 때 지나가는 답에서 세어, 다음에 열 때 바로 보이게
+                둔다. 사람 수 · 건수 · 마지막 날뿐이고 이름은 없다. 지우면 다음
+                맞추기에 다시 센다.
+
      앱 자료(파이널 기록·DT 명단)를 쓰는 것은 여전히 금지다. 아래 검사들이 본다. */
-  chk('쓰는 곳은 적어 둔 여섯 칸뿐',
+  chk('쓰는 곳은 적어 둔 여덟 칸뿐',
       (CODE_ONLY.match(/localStorage\.setItem\(\s*([A-Za-z_$][\w$]*)/g) || []).sort(),
-      ['localStorage.setItem(FAIL_KEY', 'localStorage.setItem(KEY', 'localStorage.setItem(LES_KEY',
+      ['localStorage.setItem(FAIL_KEY', 'localStorage.setItem(KEY', 'localStorage.setItem(KM_KEY_SLOT',
+       'localStorage.setItem(LES_KEY',
        'localStorage.setItem(NDG_SEEN_KEY',
-       'localStorage.setItem(PAL_KEY', 'localStorage.setItem(VIEW_KEY']);
+       'localStorage.setItem(PAL_KEY', 'localStorage.setItem(RETRY_KEY', 'localStorage.setItem(VIEW_KEY']);
   /* 넛지 기록은 이름을 담지 않는다 — 담기 시작하면 "지워도 되는 취향" 이
      아니게 된다. 넣는 쪽이 해시를 거치는지 여기서 본다. */
   chk('넛지 기록에는 이름이 안 들어간다',
@@ -255,11 +267,16 @@ console.log('\n── 셸이 남의 데이터를 건드리지 않는다 ──')
        함수 밖에서는 아무도 안 부른다'** 를 지킨다. 문을 우회하는 길이 새로
        생기면 여기서 걸린다. */
   {
-    /* 문 안쪽(모으는 곳·내보내는 곳)과 문 자체를 덜어 내고 남은 자리에서 센다. */
-    const outside = [cut('askOnce'), cut('askFlush'), cut('jsonp')]
+    /* 문 안쪽(모으는 곳·내보내는 곳)과 문 자체를 덜어 내고 남은 자리에서 센다.
+       [2026-12-22] 문이 `callApi` 하나로 모였다 — fetch 로 먼저 묻고, 안 읽히는
+       창구만 JSONP 로 되묻는다(점검 exam-hub-8). 세는 것은 그대로다: 모으는 둘과
+       문 말고는 아무도 창구를 안 부른다. fetch 길이 새로 생겼으니 그것도 센다. */
+    const outside = [cut('askOnce'), cut('askFlush'), cut('callApi'), cut('jsonp'), cut('fetchJson')]
       .reduce(function (t, part) { return t.replace(part, ''); }, body);
     chk('창구를 부르는 곳은 그 문 안쪽뿐',
-        (outside.match(/jsonp\s*\(/g) || []), []);
+        (outside.match(/(jsonp|callApi|fetchJson)\s*\(/g) || []), []);
+    chk('창구 주소를 직접 fetch 하는 곳도 없다',
+        (outside.match(/fetch\s*\(\s*[^)]*\.ep\b/g) || []), []);
     chk('그 문은 readOnce 가 쓴다', /askOnce\(app, action, extra\)\.then/.test(body), true);
   }
   chk('읽기 액션만 부른다',
@@ -657,7 +674,9 @@ console.log('\n── 어느 앱이 대답하는지 보여 준다 ──');
   chk('부르는 중과 실패를 가른다',
       /inflight && !s\.val\) return chip\(c\.name, 'wait'/.test(conn) &&
       /s\.err && !s\.val\) return chip\(c\.name, 'bad'/.test(conn), true);
-  chk('왜 안 되는지 적는다', /chip\(c\.name, 'bad', s\.err\)/.test(conn), true);
+  chk('왜 안 되는지 적는다', /chip\(c\.name, 'bad', s\.err \+ rest\(s\), s, c\.key\)/.test(conn), true);
+  // 물러서는 동안에는 단추로만 묻는다 — 단추 없는 고장 칩은 15분 동안 손쓸 길이 없다
+  chk('못 읽은 칸에 다시 부르는 단추가 있다', /againBtn\(key, 'conn__go'\)/.test(conn), true);
   // 읽기가 끝나거나 엎어질 때마다 다시 그려야 실시간으로 보인다
   const once = cut('readOnce');
   chk('성공해도 실패해도 다시 그린다',

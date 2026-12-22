@@ -280,13 +280,84 @@ const SHEET = {
   const dead = await q.evaluate(() => ({
     say: (document.getElementById('heroSay') || {}).textContent || '',
     todo: (document.getElementById('todo') || {}).textContent || '',
-    btn: !!document.querySelector('#heroSay [data-reread="absentees"]'),
+    btn: !!document.querySelector('#heroSay [data-reread="dt:absentees"]'),
   }));
   chk('«남은 일이 없습니다» 라고 하지 않는다', !/남은 일이 없습니다/.test(dead.say), dead.say.slice(0, 60));
   chk('미응시를 못 읽었다고 머리판 안에 적는다', /미응시를 아직 못 읽었습니다/.test(dead.say), dead.say.slice(0, 60));
   chk('그 자리에 «다시 부르기» 가 있다', dead.btn);
   chk('«오늘 할 일» 도 «남은 것이 없습니다» 라고 하지 않는다', !/남은 것이 없습니다/.test(dead.todo), dead.todo.slice(0, 60));
   await ctx2.close();
+
+  /* ── 정하실 것 한 줄 (2026-12-10 점검 exam-inventory-5) ─────────────────────
+     수의 원천은 결정 대장 하나다. 대장과 decisions.json 이 맞는지는
+     tools/gen_decisions.py --check 가 보고, 여기서는 **화면이 그 자료를 그대로
+     말하는지** 를 본다. */
+  console.log('\n── 정하실 것 한 줄 ──');
+  const DC = JSON.parse(fs.readFileSync(path.join(ROOT, 'decisions.json'), 'utf8'));
+  await p.waitForFunction(() => !!document.querySelector('#dcSum b'), null, { timeout: 15000 });
+  const dc = await p.evaluate(async () => {
+    const n = {}; document.querySelectorAll('#dcSum b').forEach(b => { n[b.dataset.dc] = Number(b.textContent); });
+    const before = document.querySelectorAll('#dcList li').length;
+    /* 펼침이 끝났다는 신호(toggle)를 기다린다 — 시간을 짐작해 재우지 않는다. */
+    await new Promise(z => { document.getElementById('dcBox').addEventListener('toggle', z, { once: true });
+      document.getElementById('dcSum').click(); });
+    const box = document.getElementById('dcList');
+    return { n: n, before: before, ids: box.querySelectorAll('.dc__id').length, text: box.textContent,
+             links: [].map.call(box.querySelectorAll('a'), a => a.getAttribute('href')) };
+  });
+  chk('세 수가 자료와 같다', JSON.stringify(dc.n) === JSON.stringify(
+    { decide: DC.n.decide, check: DC.n.check, files: DC.n.files }), JSON.stringify(dc.n));
+  chk('누르기 전에는 목록을 안 짓는다', dc.before === 0, dc.before + '줄');
+  chk('누르면 물음이 한 줄씩 나온다', dc.ids === DC.rows.length, dc.ids + '줄');
+  chk('무엇을 고르면 되는지 적는다', /고를 것 — /.test(dc.text) && /안 정하면 — /.test(dc.text));
+  const hid = DC.hidden.decide + DC.hidden.check + DC.hidden.files;
+  chk('안 실은 것이 있으면 몇 건인지 말한다', !hid || /글을 싣지 않은 것 \d+건/.test(dc.text), hid + '건');
+  chk('수 = 실은 줄 + 안 실은 줄', DC.n.decide + DC.n.check + DC.n.files === DC.rows.length + hid);
+  /* 도구가 거르고도 새는 것이 있는지 **나온 글** 쪽에서 한 번 더 본다. */
+  chk('열쇠 이름·창구 주소·학생 코드가 화면에 없다',
+    !/TOKEN|\?action=|\bs[0-9a-z]{11}\b|실명/.test(dc.text));
+  chk('결정 대장과 문항 메모로 가는 문이 있다',
+    dc.links.some(h => /docs\//.test(h)) && dc.links.indexOf('review-notes.html') >= 0);
+
+  /* ── 재도전 제출 (2026-12-10 점검 exam-student-7) ─────────────────────────
+     파이널이 시트와 맞출 때 지나가는 답에서 센다. 창구를 더 두드리면 안 된다. */
+  console.log('\n── 재도전 제출 ──');
+  const ctx3 = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+  let allCalls = 0;
+  const at = new Date(2026, 7, 21, 10).getTime();
+  const sub = (examId, exam, name, ts) => ({ examId, exam, name, school: '가나중', grade: '2',
+                                             answers: '1234123412', ts });
+  await ctx3.route('**://script.google*.com/**', r => {
+    const u = new URL(r.request().url());
+    const cb = u.searchParams.get('callback'), act = u.searchParams.get('action') || '';
+    if (act === 'all') allCalls++;
+    const body = JSON.stringify(act === 'all' ? { ok: true, rows: [
+        sub('s0a1b2c3d4e5-4', '즉시 재도전 10제 · s0a1b2c3d4e5', '가상갑', at - 864e5),
+        sub('s0a1b2c3d4e5-r5f', '즉석 재도전 10제 · s0a1b2c3d4e5', '가상갑', at),   // 같은 학생이 두 번
+        sub('hwol-2012-r2', '즉석 재도전 10제 · hwol-2012', '가상을', at - 2 * 864e5),
+        sub('s0a1b2c3d4e5-3', '실전 30제 · s0a1b2c3d4e5', '가상병', at),            // 재도전이 아니다
+        sub('donghyung-4', '기출동형 4회 (2018)', '가상병', at) ] }                  // -4 로 끝나지만 정규 회차
+      : Object.assign({}, SHEET, { rows: [], students: [], parts: {} }));
+    return r.fulfill({ status: 200, contentType: cb ? 'text/javascript' : 'application/json',
+      body: cb ? cb + '(' + body + ');' : body });
+  });
+  const t = await ctx3.newPage();
+  t.on('pageerror', e => errs.push(String(e).slice(0, 110)));
+  await t.goto(`http://localhost:${PORT}/hub.html`, { waitUntil: 'domcontentloaded', timeout: 40000 });
+  if (await t.$('#gateIn')) { await t.fill('#gateIn', '0000'); await t.click('#gateGo'); }
+  await t.waitForFunction(() => !!document.getElementById('retryCnt'), null, { timeout: 15000 });
+  chk('맞추기 전에는 0 이라고 하지 않는다',
+    await t.evaluate(() => localStorage.getItem('chemistreal:hub:retry') ? '셌다' : document.getElementById('retryCnt').textContent) !== '0');
+  await t.waitForFunction(() => /^\d+$/.test((document.getElementById('retryCnt') || {}).textContent || ''),
+    null, { timeout: 30000 }).catch(() => {});
+  const rt = await t.evaluate(() => ({
+    line: document.getElementById('retryCnt').closest('.flowline__i').textContent.replace(/\s+/g, ' ').trim(),
+    kept: localStorage.getItem('chemistreal:hub:retry') || '' }));
+  chk('재도전을 낸 학생 수를 센다', /재도전 제출 2명/.test(rt.line), rt.line);
+  chk('마지막 날을 적는다', /마지막 8\/21/.test(rt.line), rt.line);
+  chk('창구를 더 두드리지 않는다', allCalls === 1, 'all ' + allCalls + '번');
+  chk('적어 둔 칸에 이름이 없다', !!rt.kept && !/가상|가나/.test(rt.kept), rt.kept);
+  await ctx3.close();
 
   console.log('\n' + (errs.length ? 'JS 오류: ' + errs.slice(0, 3).join(' | ') : 'JS 오류 없음'));
   if (errs.length) fail++;

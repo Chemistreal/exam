@@ -52,6 +52,10 @@ const DT_EP = 'AKfycbzvFaPXgEgCBQ8HowtP8tPTtdiIVFtmZSUf0KFXUOVOh3ektrFMkz4KSR4I5
    목록이 촘촘한 것이 장점이라 36px 로 잡고 32px 아래로는 안 내려가게 지킨다. */
 const TAP_MIN = 32;
 
+/* 셸은 이제 fetch 로 먼저 묻는다(2026-12-10 점검 exam-hub-8). 그때는 콜백 이름이
+   없고, 진짜 창구는 순수 JSON 을 준다 — 이름이 있을 때만 그 이름으로 감싼다. */
+const wrapAns = (cb, body) => cb ? cb + '(' + JSON.stringify(body) + ');' : JSON.stringify(body);
+
 let fail = 0;
 const chk = (n, got, want) => {
   const ok = JSON.stringify(got) === JSON.stringify(want);
@@ -109,7 +113,7 @@ async function look(browser, { width, height, touch }) {
     status: 200, contentType: 'text/html; charset=utf-8',
     body: '<!doctype html><meta charset="utf-8">' }));
   await p.route('**/macros/s/**', r => {
-    const u = new URL(r.request().url()), cb = u.searchParams.get('callback') || 'cb';
+    const u = new URL(r.request().url()), cb = u.searchParams.get('callback');
     const isDT = u.pathname.includes(DT_EP), a = u.searchParams.get('action');
     let body;
     if (isDT && a === 'bundle') {
@@ -120,7 +124,7 @@ async function look(browser, { width, height, touch }) {
     } else if (isDT) body = part(a);
     else body = { ok: true, students: [] };
     return r.fulfill({ status: 200, contentType: 'text/javascript',
-      body: cb + '(' + JSON.stringify(body) + ');' });
+      body: wrapAns(cb, body) });
   });
   await p.goto(`http://localhost:${PORT}/hub.html`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(2600);

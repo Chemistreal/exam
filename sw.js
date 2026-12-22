@@ -21,7 +21,7 @@
  * 화면에 뜬 뒤 곧바로 미리 받아 두면 학생이 나중에 오프라인이 되어도 열린다.
  * (`loading="lazy"` 라 스크롤하지 않은 이미지는 저절로는 캐시되지 않는다)
  */
-const VERSION = '369c69a5377d';
+const VERSION = '769159a60eab';
 const SHELL = 'chemistreal-shell-' + VERSION;
 const DATA = 'chemistreal-data';          // 버전 없음 — 배포해도 남긴다
 const ASSETS = ['./', './index.html', './note.html', './hub.html', './final.html', './final-submit.html',
@@ -65,7 +65,7 @@ const REFRESHABLE = /\/(donghyung|answers)\//;   // 해설 — 하루 늦어도 
  * 정답표가 하루 늦게 반영되는 것은 «조금 낡음» 이 아니라 **틀린 채점**이다.
  * 그림(crops)만 cache-first 로 남기고, 정답을 실은 것은 전부 망을 먼저 본다.
  * 오프라인이면 그때만 캐시를 준다 — 화면이 빈칸이 되지는 않는다. */
-const FRESH = /\/cohort\/|\/(exams|student-finals|teacher-exams|student-packets|student-final-groups|retry-pool)\.json$/;
+const FRESH = /\/cohort\/|\/(exams|student-finals|teacher-exams|student-packets|student-final-groups|retry-pool|decisions)\.json$/;
 
 self.addEventListener('install', e => {
   // addAll 은 하나라도 404 면 전부 실패한다. 파일 목록이 바뀌어도 설치가

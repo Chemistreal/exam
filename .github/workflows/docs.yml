@@ -60,6 +60,12 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 3
         run: python3 tools/gen_tool_index.py --check
+      # 결정 대장(docs/결정-대장.md)을 고치면 허브가 읽는 decisions.json 도 다시
+      # 지어야 한다. 본 판은 docs/ 만 바뀐 커밋에서 안 돌므로 여기에도 건다.
+      - name: 허브의 «정하실 것» 이 결정 대장과 맞는다
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
+        run: python3 tools/gen_decisions.py --check
       # 판 끝 — 무엇이 몇 개 깨졌는지 실행 요약 맨 위에 적는다(판정은 안 한다).
       - name: 결과 요약
         if: ${{ always() }}

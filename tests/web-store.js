@@ -133,8 +133,10 @@ function stubSheet(page, state) {
     if (act === 'all') body = { ok: true, n: state.rows.length, rows: state.rows.slice() };
     else if (act === 'history') body = { ok: true, rows: [] };
     else if (act === 'list') body = { ok: true, students: [] };
+    /* 셸은 fetch 로 먼저 묻는다(2026-12-10 점검 exam-hub-8) — 그때는 콜백 이름이 없다. */
+    const json = JSON.stringify(body);
     return route.fulfill({ status: 200, contentType: 'application/javascript',
-                           body: cb + '(' + JSON.stringify(body) + ')' });
+                           body: cb ? cb + '(' + json + ')' : json });
   });
 }
 const row = (name, ans, extra) => Object.assign({
