@@ -17,7 +17,7 @@
 ##       순회 한 걸음: prep → verify_judge.js → wfsave.py → `showverdict.py <출력>` 으로 읽기 → applyround.py --write → commitfix.py
 ##    2. T20 분자의 극성 — 대장 C20 완성. P1~P9(M03283~M03372) 병합함(모두 마감). P10~P12(M03373~M03402) 병합함(마감). P13~P15(M03403~M03432) 병합함(순회 중). P16·P17(M03433~M03446) 지시서 drafts/t20p16~17_spec.json 으로 초안을 짓는 중(author.js, scope 는 theme_meta.json)
 ##       초안이 drafts/t20pN_draft.json 에 있으면 `addbatch.py 20 T20PN` 만 하면 된다. 병합한 배치는 바로 순회한다(scope 는 theme_meta.json)
-##    3. 순회 — 화학결합 164제(briefs/T17_마감문서.md) · 전자친화도 164제(briefs/T16_마감문서.md) 마감. 탄화수소 T22 164제(briefs/T22_마감문서.md 5절)도 v2 마감. 지금은 v1 로 닫은 M02299~M02318 · M02955~M03004 를 v2 로 재점검하는 중(현황은 roundstat)
+##    3. 순회 — 화학결합 164제(briefs/T17_마감문서.md) · 전자친화도 164제(briefs/T16_마감문서.md) 마감. 탄화수소 T22 164제(briefs/T22_마감문서.md 5절)도 v2 마감. 분자의 구조 앞 50제 M02955~M03004 도 v2 마감. 지금은 이온화에너지 M02299~M02338 · M02399~M02408 을 v2 로 재점검하는 중(현황은 roundstat). 순회 밖에서 문항을 손으로 고치면 순회대장에 방식 '손고침' 줄을 넣는다
 ##    4. 소급 부채 — audit_core --all 이 짚는 M01971~M02626 의 형식 단서 26문항
 ##    5. 마감문서 — T15 · T16 / v1 로 닫은 M02299~M02318 · M02955~M03004 를 v2 로 한 번 더 살핀다(v1 로 열두 번 돈 M02319~M02328 에서도 v2 가 다섯 문항을 고쳤다)
 ##    6. 옛 부채 — objective 1,742제 · 선지 길이 산포 183건 · 그 밖 형식 단서 약 300건
