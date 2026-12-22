@@ -71,6 +71,13 @@ def smart_replace(seg, before, after):
             seg2, ok2 = smart_replace(seg, before[len(lead):], after[len(lead):])
             if ok2 is not False:
                 return seg2, ok2
+    #  ★단평의 앞머리만 온 꼴★ — '② 선지문면:' 까지만 적혀 되받이가 없다(M02321). 번호와 쌍점을 떼고 본다.
+    ha, hb = (LABEL.sub('', t).rstrip().rstrip(':').rstrip() for t in (before, after))
+    if before.rstrip().endswith(':') and after.rstrip().endswith(':') and ha != hb:
+        if fold_re(hb).search(seg):
+            return seg, None                            # 선지를 고칠 때 함께 바뀌었다
+        if fold_re(ha).search(seg):
+            return smart_replace(seg, ha, hb)
     a, b = NOTE.match(before), NOTE.match(after)        # 오답 단평 → 되받이만
     if a and b:
         ra, rb = a.group('ret'), b.group('ret')
