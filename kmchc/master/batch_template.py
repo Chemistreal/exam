@@ -76,6 +76,7 @@ def mk(id, skill, track, dok, diff, esr, stem, choices, ans, proof, wrongs,
 def sol(it, lead, cor, wmap, diag):
     """해설 생성. lead=도입 1문장, cor=정답 설명, wmap={오답텍스트: 설명}, diag=자가진단"""
     c, a = it['choices'], it['answer']
+    cor = cor.lstrip('—- ')                  # 이음표는 아래에서 붙인다(90문항이 '— — ' 로 나가 있었다)
     it['solution'] = (f"{lead}\n\n[정답] {CIR[a]} {c[a]} — {cor}\n\n"
                       + "\n".join(f"{CIR[i]} {c[i]}: {wmap[c[i]]}" for i in range(4) if i != a)
                       + f"\n\n자가진단: {diag}")
