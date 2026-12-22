@@ -738,6 +738,13 @@ jobs:
         timeout-minutes: 5
         run: python3 tools/gen_lecture_usage.py --check
 
+      # 강의 링크가 맨 위가 아니라 그 절(#s03)로 열리는지 — 닻이 실제로 있고, 절이
+      # 끼어들어 번호가 밀리지 않았는지까지 본다.
+      - name: 강의 링크가 가리키는 절이 실제로 있다
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: python3 tools/lecture_section.py --check
+
       # 석차 모집단(hist)이 index.html 의 SEEDS 에서 되찾아진 채로 남아 있는지.
       - name: 단원평가 석차 모집단이 사라지지 않았다
         if: ${{ !cancelled() }}
