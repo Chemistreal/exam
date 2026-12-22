@@ -731,6 +731,13 @@ jobs:
         timeout-minutes: 5
         run: python3 tools/lecture_link.py --check
 
+      # 강의 대응표(선생님 화면)가 강의 본문 · 연결표 · 시험 목록과 맞는가. DT 저장소는 여기
+      # 없으므로 담아 둔 요약(tools/lecture_usage_dt.json)으로 본다. 어긋나면 --write.
+      - name: 강의 대응표가 자료와 맞는다
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: python3 tools/gen_lecture_usage.py --check
+
       # 석차 모집단(hist)이 index.html 의 SEEDS 에서 되찾아진 채로 남아 있는지.
       - name: 단원평가 석차 모집단이 사라지지 않았다
         if: ${{ !cancelled() }}

@@ -81,6 +81,7 @@ INTERNAL = {
              'item-response-theory.html',
              'knowledge-tracing.html',
              'learning-path.html',
+             'lecture-usage.html',
              'longitudinal.html',
              'mastery-learning.html',
              'mirt.html',
