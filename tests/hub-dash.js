@@ -280,7 +280,7 @@ const SHEET = {
   const dead = await q.evaluate(() => ({
     say: (document.getElementById('heroSay') || {}).textContent || '',
     todo: (document.getElementById('todo') || {}).textContent || '',
-    btn: !!document.querySelector('#heroSay [data-reread="absentees"]'),
+    btn: !!document.querySelector('#heroSay [data-reread="dt:absentees"]'),
   }));
   chk('«남은 일이 없습니다» 라고 하지 않는다', !/남은 일이 없습니다/.test(dead.say), dead.say.slice(0, 60));
   chk('미응시를 못 읽었다고 머리판 안에 적는다', /미응시를 아직 못 읽었습니다/.test(dead.say), dead.say.slice(0, 60));

@@ -118,7 +118,7 @@ function part(a) {
       status: 200, contentType: 'text/html; charset=utf-8',
       body: '<!doctype html><meta charset="utf-8">' }));
     await p.route('**/macros/s/**', r => {
-      const u = new URL(r.request().url()), cb = u.searchParams.get('callback') || 'cb';
+      const u = new URL(r.request().url()), cb = u.searchParams.get('callback');
       const isDT = u.pathname.includes(DT_EP), a = u.searchParams.get('action');
       let body;
       if (isDT && a === 'bundle') {
@@ -128,8 +128,10 @@ function part(a) {
         body = { ok: true, bundle: true, parts: ps };
       } else if (isDT) body = part(a);
       else body = { ok: true, students: [] };
+      /* 셸은 fetch 로 먼저 묻는다(2026-12-10 점검 exam-hub-8) — 그때는 콜백 이름이 없다. */
+      const json = JSON.stringify(body);
       return r.fulfill({ status: 200, contentType: 'text/javascript',
-        body: cb + '(' + JSON.stringify(body) + ');' });
+        body: cb ? cb + '(' + json + ');' : json });
     });
     await p.goto(`http://localhost:${PORT}/hub.html`, { waitUntil: 'domcontentloaded' });
     await p.waitForTimeout(2600);

@@ -577,7 +577,7 @@ td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:righ
 .mini.done{border-color:var(--ok);color:var(--ok)}
 .mini.msg{margin-left:8px;white-space:nowrap}
 .row.sub{padding-left:20px;background:rgba(0,0,0,.012)}
-.connbar{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 12px}
+.connbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-2px 0 12px}
 .conn{display:inline-flex;align-items:baseline;gap:5px;font-size:11.5px;font-weight:700;
   border:1px solid var(--line-2);border-radius:999px;padding:3px 10px;color:var(--ink-2);background:var(--paper)}
 .conn small{font-weight:600;font-size:11.5px;opacity:.75}
@@ -585,6 +585,11 @@ td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:righ
 .conn.bad{border-color:rgba(176,81,47,.45);color:#8a2f1d;background:rgba(176,81,47,.05)}
 .conn.warn{border-color:rgba(176,135,58,.45);color:#7a5d20}
 .conn.wait{opacity:.7}
+/* 쉬는 창구를 지금 다시 묻는 단추. 칩 안에 서지만 손가락에는 맞아야 한다. */
+.conn__go{border:0;background:none;padding:2px 0 2px 2px;font:inherit;color:inherit;
+  text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.conn__go[disabled]{opacity:.6;cursor:progress}
+@media (pointer:coarse){ .conn{align-items:center} .conn__go{min-height:32px;padding:0 6px} }
 .mini.copied{border-color:var(--ok);color:var(--ok);background:rgba(47,122,90,.06)}
 /* 무르는 단추는 눈에 덜 띄어야 한다 — 자주 쓸 것이 아니다. */
 .mini.undo{border-style:dashed;color:var(--muted)}
@@ -1362,25 +1367,108 @@ function mergeRosters(sources){
     });
 }
 
-/* ── JSONP ─────────────────────────────────────────────────────────
-   앱스크립트는 CORS 를 안 열어 준다. 기존 앱들이 쓰던 방식 그대로.
-   한 앱이 응답하지 않아도 나머지는 살아야 하므로 반드시 타임아웃을 건다. */
+/* ── 창구 하나에 묻는다: fetch 먼저, 안 열리면 JSONP (2026-12-10 점검 exam-hub-8) ──
+   여태는 전부 JSONP 였다. 스크립트로 실어 오는 것은 **취소가 안 되고**, 무엇이
+   막혔는지도 안 알려 준다 — 한도가 찬 날에도, 권한이 막힌 날에도, 그저 느린
+   날에도 화면에는 «시간 초과» 한 마디뿐이었다. 그래서 선생님이 할 일(기다리기 ·
+   다시 부르기 · 열쇠 넣기)을 못 골랐다.
+
+   DT 의 재시·문자 화면(pending.html)은 같은 서버를 진작부터 fetch 로 읽는다 —
+   콜백 이름을 안 주면 순수 JSON 이 온다. 여기도 그 길을 쓴다.
+
+   ⚠ JSONP 를 버리지는 않는다. 다른 출처의 글을 읽게 해 주느냐(CORS)는 저쪽
+     배포가 정하고, 여기서는 확인할 수 없다. fetch 가 «읽을 수 없다» 로 끊기면
+     그 자리에서 JSONP 로 한 번 더 묻고, 그 길이 되는 창구는 이 화면이 열려 있는
+     동안 JSONP 로만 부른다 — 부를 때마다 헛걸음을 한 번씩 더하지 않게.
+   ⚠ 느려서 끊긴 것은 JSONP 로 되묻지 않는다. 저쪽은 이미 그 일을 하고 있다. */
+const ASK_MS   = 12000;                    // 한 갈래를 기다리는 시간
+const ASK_MORE = 5000;                     // 묶음은 갈래가 하나 늘 때마다 이만큼 더
+const ASK_TAIL = 45000;                    // «느림» 이라 말한 뒤에도 늦은 답을 받아 주는 시간
+const VIA_JSONP = {};                      // 이 화면에서 fetch 로 안 읽히던 창구
+/* 막힌 까닭 — 화면에 적는 말과, 그 말에 올려 두면 뜨는 풀이. */
+const NET_SAY = {
+  quota:{ say:'한도 초과', why:'구글이 호출 한도를 넘겼다고 답했습니다. 잠시 뒤나 다음 날 풀립니다.' },
+  auth: { say:'권한 없음', why:'창구가 열쇠나 로그인을 요구했습니다. 열쇠나 배포의 접근 권한을 확인하세요.' },
+  slow: { say:'느림',      why:'정한 시간 안에 답이 안 왔습니다. 늦게라도 오면 저절로 채웁니다.' },
+  net:  { say:'연결 실패', why:'인터넷이 끊겼거나 구글이 오류 화면을 줬습니다. 한도나 권한 때문일 때도 이렇게 보일 수 있습니다.' },
+  bad:  { say:'응답 오류', why:'답은 왔는데 기록이 아닙니다.' },
+};
+function netErr(kind, say){
+  const e = new Error(say || (NET_SAY[kind] || NET_SAY.net).say); e.kind = kind; return e;
+}
+/* 사람이 읽는 오류 글에서 까닭을 가른다. 앱스크립트는 한도가 차도 상태 번호는
+   200 으로 주고 글로만 말하는 때가 있어, 번호만 봐서는 모른다. */
+function netKind(text, status, url){
+  const t = String(text||'').slice(0, 4000);
+  if(/실행 시간|maximum execution time|timed? ?out/i.test(t)) return 'slow';
+  if(status===429 || /too many|quota|rate limit|호출 한도|너무 많/i.test(t)) return 'quota';
+  if(status===401 || status===403 || /accounts\.google\.com/.test(url||'') ||
+     /permission|authoriz|access denied|sign in|권한|로그인/i.test(t)) return 'auth';
+  return '';
+}
+/* 답은 왔는데 ok 가 아니다 — 저쪽이 적어 준 까닭을 옮긴다. */
+function answerErr(d){
+  const raw = String((d && d.error) || '');
+  const kind = (d && d.needToken) || raw==='auth' ? 'auth' : raw==='slow' ? 'slow' : netKind(raw);
+  const e = kind ? netErr(kind) : netErr('bad', raw && raw!=='fail' ? raw : '');
+  e.needKey = !!(d && d.needToken);
+  return e;
+}
+function askUrl(url, params, cb){
+  const q = Object.keys(params||{}).map(function(k){
+    return encodeURIComponent(k)+'='+encodeURIComponent(params[k]);
+  }).concat(cb ? 'callback='+cb : []).join('&');
+  return url + (url.indexOf('?')<0?'?':'&') + q;
+}
+function fetchJson(url, params, ms){
+  const ctl = new AbortController();
+  const timer = setTimeout(function(){ ctl.abort(); }, ms);
+  const cut = function(e){ throw netErr(e && e.name==='AbortError' ? 'slow' : 'net'); };
+  return fetch(askUrl(url, params), { cache:'no-store', credentials:'omit', signal:ctl.signal })
+    .then(function(r){
+      return r.text().then(function(t){
+        try{ return JSON.parse(t); }catch(e){}
+        throw netErr(netKind(t, r.status, r.url) || 'bad');
+      }, cut);
+    }, cut)
+    .finally(function(){ clearTimeout(timer); });
+}
 function jsonp(url, params, ms){
   return new Promise(function(resolve, reject){
     const cb = '__hub'+Math.random().toString(36).slice(2,9);
-    const q = Object.keys(params||{}).map(function(k){
-      return encodeURIComponent(k)+'='+encodeURIComponent(params[k]);
-    }).concat('callback='+cb).join('&');
     const s = document.createElement('script');
     let done = false;
     const clean = function(){ try{ delete window[cb]; }catch(e){ window[cb]=undefined; }
       if(s.parentNode) s.parentNode.removeChild(s); };
-    const timer = setTimeout(function(){ if(done)return; done=true; clean(); reject(new Error('시간 초과')); }, ms||12000);
+    const timer = setTimeout(function(){ if(done)return; done=true; clean(); reject(netErr('slow')); }, ms||ASK_MS);
     window[cb] = function(data){ if(done)return; done=true; clearTimeout(timer); clean(); resolve(data); };
-    s.onerror = function(){ if(done)return; done=true; clearTimeout(timer); clean(); reject(new Error('연결 실패')); };
-    s.src = url + (url.indexOf('?')<0?'?':'&') + q;
+    /* 스크립트가 다 실렸는데 되부르지 않았다 — 기록이 아니라 다른 것이 왔다.
+       예전에는 이것도 끝까지 기다렸다가 «시간 초과» 라고 했다. */
+    s.onload  = function(){ if(done)return; done=true; clearTimeout(timer); clean(); reject(netErr('bad')); };
+    s.onerror = function(){ if(done)return; done=true; clearTimeout(timer); clean(); reject(netErr('net')); };
+    s.src = askUrl(url, params, cb);
     document.head.appendChild(s);
   });
+}
+/* 정한 시간이 지나면 «느림» 이라고 먼저 답한다. 보낸 것은 끊지 않고 조금 더
+   둔다 — 앱스크립트는 받는 쪽이 끊어도 하던 일을 끝까지 한다. 그 답을 버리고
+   다시 물으면 저쪽 줄만 길어진다. 늦은 답은 e.late 로 넘긴다. */
+function inTime(run, ms){
+  return new Promise(function(res, rej){
+    const t = setTimeout(function(){ const e = netErr('slow'); e.late = run; rej(e); }, ms);
+    run.then(function(d){ clearTimeout(t); res(d); }, function(e){ clearTimeout(t); rej(e); });
+  });
+}
+/* 창구로 나가는 **문은 여기 하나다.** n 은 한 번에 묻는 갈래 수 — 저쪽은 한
+   실행에서 갈래를 차례로 읽으니, 다섯을 물으면서 하나만큼만 기다리면 늘 끊긴다. */
+function callApi(url, params, n){
+  const ms = ASK_MS + ASK_MORE*Math.max(0, (n||1)-1), all = ms + ASK_TAIL;
+  const run = VIA_JSONP[url] ? jsonp(url, params, all)
+    : fetchJson(url, params, all).catch(function(e){
+        if(e.kind !== 'net' || navigator.onLine === false) throw e;
+        return jsonp(url, params, all).then(function(d){ VIA_JSONP[url] = true; return d; });
+      });
+  return inTime(run, ms);
 }
 
 /* ── 파이널: 이 브라우저에 쌓인 기록 ────────────────────────────────
@@ -1466,11 +1554,17 @@ function withExtra(q, extra){ for(const k in (extra||{})) q[k] = extra[k]; retur
 function askOnce(app, action, extra){
   /* 묶음은 DT 창구에만 있다. 나머지는 곧바로 부른다 — 창구가 다르면 어차피
      저쪽 실행도 따로 돈다(줄을 같이 서지 않는다). */
-  if(app !== 'dt') return jsonp(APPS[app].ep, withExtra({ action:action }, extra));
+  if(app !== 'dt') return callApi(APPS[app].ep, withExtra({ action:action }, extra));
   if(!ASK_Q){ ASK_Q = { items:[], extra:{} }; setTimeout(askFlush, ASK_WAIT); }
   const q = ASK_Q;
   withExtra(q.extra, extra);
   return new Promise(function(res, rej){ q.items.push({ action:action, res:res, rej:rej }); });
+}
+/* 묶음에서 제 갈래를 꺼낸다. */
+function partOf(d, action){
+  const p = d && d.parts && d.parts[action];
+  if(!p) throw netErr('bad', '응답 없음');
+  return p;
 }
 function askFlush(){
   if(ASK_BUSY) return;                      // 나가 있다. 돌아오면 그때 같이 보낸다
@@ -1481,24 +1575,56 @@ function askFlush(){
     ASK_BUSY = false;
     if(ASK_Q && ASK_Q.items.length) askFlush();   // 기다리던 것을 이제 보낸다
   };
+  /* 낱개로 되물을 때도 **차례로** 보낸다. 다섯을 한꺼번에 던지면 저쪽에서 줄만
+     선다. 한도가 찼다는 답이 오면 나머지는 묻지 않는다 — 물을수록 더 찬다. */
+  let full = null;
   const solo = function(it){
-    return jsonp(APPS.dt.ep, withExtra({ action:it.action }, q.extra)).then(it.res, it.rej);
-  };
-  if(q.items.length === 1){ solo(q.items[0]).then(done, done); return; }
-  const want = q.items.map(function(it){ return it.action; }).join(',');
-  jsonp(APPS.dt.ep, withExtra({ action:'bundle', want:want }, q.extra)).then(function(d){
-    if(!d || !d.ok || !d.parts) throw new Error('묶음 창구 없음');
-    q.items.forEach(function(it){
-      const p = d.parts[it.action];
-      if(p) it.res(p); else it.rej(new Error('응답 없음'));
+    if(full){ it.rej(full); return Promise.resolve(); }
+    return callApi(APPS.dt.ep, withExtra({ action:it.action }, q.extra)).then(it.res, function(e){
+      if(e.kind === 'quota') full = e;
+      it.rej(e);
     });
-    done();
-  }).catch(function(){
-    /* 옛 배포이거나 묶음이 터졌다. 하나씩 다시 묻는다 — 느릴 뿐 안 깨진다. */
-    Promise.all(q.items.map(function(it){ return solo(it).catch(function(){}); })).then(done, done);
-  });
+  };
+  const oneByOne = function(list){
+    return list.reduce(function(p, it){ return p.then(function(){ return solo(it); }); }, Promise.resolve());
+  };
+  if(q.items.length === 1){ oneByOne(q.items).then(done, done); return; }
+  const want = q.items.map(function(it){ return it.action; }).join(',');
+  callApi(APPS.dt.ep, withExtra({ action:'bundle', want:want }, q.extra), q.items.length).then(function(d){
+    const e = d && d.ok === false ? answerErr(d) : null;
+    if(e && e.kind !== 'bad') throw e;
+    /* 묶음 창구가 없는 옛 배포다. 하나씩 다시 묻는다 — 느릴 뿐 안 깨진다. */
+    if(!d || !d.ok || !d.parts) return oneByOne(q.items);
+    /* 저쪽은 정한 시간을 넘기면 남은 갈래를 'slow' 로 비워 돌려준다. 그 갈래만
+       따로 묻는다 — 혼자면 제 시간 안에 끝나는 때가 많다. */
+    const left = [];
+    q.items.forEach(function(it){
+      try{
+        const p = partOf(d, it.action);
+        if(p.ok === false && p.error === 'slow') left.push(it); else it.res(p);
+      }catch(e2){ it.rej(e2); }
+    });
+    return oneByOne(left);
+  }).catch(function(e){
+    /* 묶음이 통째로 안 왔다(느림 · 한도 · 권한 · 연결). 예전에는 여기서 낱개로
+       전부 다시 물었다 — 못 버티는 서버에 다섯 배를 던진 셈이다. 이제는 갈래마다
+       까닭을 적고 물러선다. 늦게라도 오면 제 갈래를 찾아 담는다. */
+    q.items.forEach(function(it){
+      const one = netErr(e.kind, e.message); one.needKey = e.needKey;
+      if(e.late) one.late = e.late.then(function(d){ return partOf(d, it.action); });
+      it.rej(one);
+    });
+  }).then(done, done);
 }
 
+/* 물러서는 시간 — 1분 → 5분 → 15분 (2026-12-10 점검 exam-hub-8). */
+function restMs(c){ return c.fails >= 3 ? 15*60e3 : (c.fails === 2 ? 5*60e3 : 60e3); }
+function takeAnswer(c, d, shape){
+  if(!d || !d.ok) throw answerErr(d);
+  c.val = shape(d); c.at = Date.now();
+  c.err = ''; c.kind = ''; c.needKey = false; c.fails = 0; c.failAt = 0;
+  return c.val;
+}
 function readOnce(app, action, shape, force, extra){
   const key = app+':'+action;
   const c = DT_CACHE[key] || (DT_CACHE[key] = {at:0, val:null, inflight:null});
@@ -1510,25 +1636,47 @@ function readOnce(app, action, shape, force, extra){
      DT 서버에. 실패가 이어지면 1분 → 5분 → 15분 물러서고, 그 사이는 옛 값(있으면)
      이나 실패로 바로 답한다. «다시 부르기»(force)는 물러섬을 건너뛴다. */
   if(!force && c.fails && c.failAt){
-    const wait = c.fails >= 3 ? 15*60e3 : (c.fails === 2 ? 5*60e3 : 60e3);
-    if(Date.now() - c.failAt < wait)
-      return c.val ? Promise.resolve(c.val) : Promise.reject(new Error(c.err || '실패'));
+    if(Date.now() - c.failAt < restMs(c))
+      return c.val ? Promise.resolve(c.val) : Promise.reject(netErr(c.kind, c.err || '실패'));
   }
+  /* 앞서 보낸 것이 아직 저쪽에서 돌고 있다. 새로 묻지 않고 그 답을 기다린다 —
+     (열쇠를 새로 넣고 다시 부른 것은 다른 물음이라 새로 묻는다) */
+  const asked = JSON.stringify(extra||{});
+  if(c.late && c.lateAsk === asked) return c.late;
   /* 곁들임(토큰 등)을 받되 창구는 여기 하나뿐이다 — 부르는 곳이 늘면 무엇을
      읽고 있는지 세는 검사가 뜻을 잃는다. */
   c.inflight = askOnce(app, action, extra).then(function(d){
-    if(!d || !d.ok) throw new Error((d&&d.error)||'응답 오류');
-    c.val = shape(d);
-    c.at = Date.now(); c.inflight = null; c.err = ''; c.fails = 0; c.failAt = 0;
+    const v = takeAnswer(c, d, shape);
+    c.inflight = null;
     renderConn();
-    return c.val;
+    return v;
   }).catch(function(e){
     c.inflight = null; c.err = e.message || '실패';
-    c.fails = (c.fails|0) + 1; c.failAt = Date.now();
+    noteFail(c, e, shape, asked);
     renderConn(); failRedraw(app);
     throw e;
   });
   return c.inflight;
+}
+/* 왜 · 몇 번째 · 언제부터를 적고, 늦은 답을 기다린다.
+   늦게 온 답도 담는다 — 예전에는 12초에 «시간 초과» 라 하고 귀를 닫아, 13초에
+   온 멀쩡한 답을 버렸다. 느린 날에는 몇 번을 불러도 한 번도 못 받았다. */
+function noteFail(c, e, shape, asked){
+  c.kind = e.kind || ''; c.needKey = !!e.needKey;
+  c.fails = (c.fails|0) + 1; c.failAt = Date.now();
+  if(!e.late) return;
+  const mine = c.late = e.late.then(function(d){ return takeAnswer(c, d, shape); });
+  c.lateAsk = asked;
+  const off = function(){ if(c.late === mine) c.late = null; renderConn(); };
+  mine.then(function(){ off(); reshow(); }, off);
+}
+/* 뒤늦게 채워진 것을 지금 보고 있는 화면에 얹는다. 묶음 하나에 갈래가 여럿이라
+   몰아서 한 번만 그린다. 이미 받아 둔 것이라 창구는 두드리지 않는다. */
+function reshow(){
+  clearTimeout(reshow._t);
+  reshow._t = setTimeout(function(){
+    try{ loadRoster(); if(curTab() === 'con') renderConcept(); }catch(e){}
+  }, 50);
 }
 /* 못 읽은 것도 머리판이 말해야 한다(exam-hub-2) — 성공 때만 다시 그리면
    «불러오는 중» 이 그대로 남는다. 한 번에 몰아 다시 그린다. */
@@ -1667,9 +1815,30 @@ const CONN = [
   { key:'dt:passed', name:'DT 통과' },
   { key:'km:names', name:'학습진단 명단' },
 ];
+/* 늘 세우지는 않지만, **못 읽었을 때만은** 칸을 내야 하는 창구들. 다시 부를
+   단추가 어디에도 없으면 물러서는 15분 동안 손쓸 길이 없다. */
+const CONN_MORE = [
+  { key:'dt:cohortmis', name:'DT 반 오개념' },
+  { key:'dt:mistags', name:'DT 개념' },
+  { key:'dt:sentlog', name:'DT 보낸 기록' },
+  { key:'dt:snoozelog', name:'DT 미룬 기록' },
+  { key:'dt:views', name:'DT 열람 기록' },
+];
+/* 창구 이름 → 다시 부르는 길. 단추는 전부 이 표를 거친다. */
+function askAgain(key){
+  const go = { 'dt:names':dtRoster, 'dt:pending':dtPending, 'dt:absentees':dtAbsentees,
+    'dt:passed':dtPassed, 'dt:cohortmis':dtMisRows, 'dt:mistags':dtMisNamed,
+    'dt:sentlog':dtSentLog, 'dt:snoozelog':dtSnoozeLog, 'dt:views':dtViews, 'km:names':kmRoster }[key];
+  return go ? go(true) : Promise.reject(netErr('bad', '모르는 창구'));
+}
+function againBtn(key, cls){
+  return '<button type="button" class="'+(cls||'lnk')+'" data-reread="'+esc(key)+'">다시 부르기</button>';
+}
+function clockOf(t){ const d = new Date(t); return d.getHours()+':'+('0'+d.getMinutes()).slice(-2); }
 function renderConn(){
   const el = document.getElementById('connBar'); if(!el) return;
-  const bits = CONN.map(function(c){
+  const more = CONN_MORE.filter(function(c){ const s = DT_CACHE[c.key]; return s && s.err; });
+  const bits = CONN.concat(more).map(function(c){
     if(c.key === 'sheet'){
       const at = lastSyncAt();
       if(SYNCING) return chip(c.name, 'wait', '맞추는 중');
@@ -1682,15 +1851,24 @@ function renderConn(){
        기다림이 다시 섞인다(exam-hub-8) — 몇 번째인지 적는다. */
     if(s.inflight && !s.val && s.err) return chip(c.name, 'bad', '다시 묻는 중(' + ((s.fails|0)+1) + '번째) · ' + s.err);
     if(s.inflight && !s.val) return chip(c.name, 'wait', '부르는 중');
-    if(s.err && !s.val) return chip(c.name, 'bad', s.err);
-    if(s.err) return chip(c.name, 'warn', '옛 값 · '+s.err);
+    /* 까닭(한도 초과 · 권한 없음 · 느림 …)과 언제까지 쉬는지를 적고, 그 사이에
+       다시 묻는 길은 단추 하나로 둔다. */
+    if(s.err && !s.val) return chip(c.name, 'bad', s.err + rest(s), s, c.key);
+    if(s.err) return chip(c.name, 'warn', '옛 값 · ' + s.err + rest(s), s, c.key);
     return chip(c.name, 'ok', (s.val.length!=null? s.val.length+'건' : '정상'));
   });
   el.innerHTML = bits.join('');
-  function chip(name, state, why){
+  function rest(s){
+    if(s.late) return ' · 늦은 답을 기다리는 중';
+    const till = (s.failAt||0) + restMs(s);
+    return till > Date.now() ? ' · ' + clockOf(till) + '까지 쉼' : '';
+  }
+  function chip(name, state, why, s, key){
     const mark = state==='ok' ? '✓' : state==='bad' ? '✗' : '…';
-    return '<span class="conn '+state+'" title="'+esc(name+' · '+why)+'">'+
-           mark+' '+esc(name)+'<small>'+esc(why)+'</small></span>';
+    const tip = s && NET_SAY[s.kind] ? NET_SAY[s.kind].why : '';
+    return '<span class="conn '+state+'" title="'+esc(name+' · '+why+(tip ? ' — '+tip : ''))+'">'+
+           mark+' '+esc(name)+'<small>'+esc(why)+'</small>'+
+           (key && !s.late ? againBtn(key, 'conn__go') : '')+'</span>';
   }
 }
 
@@ -3179,9 +3357,9 @@ function unknownSay(){
     if(st === 'wait'){ out.push('<b>' + x[1] + '</b>를 불러오는 중입니다'); return; }
     const s = DT_CACHE['dt:'+x[0]] || {}, d = failDays(x[0]);
     out.push('<b class="bad">' + x[1] + '를 아직 못 읽었습니다</b>' +
-      '<span class="dim">(' + esc(s.err || '실패') + (s.inflight ? ' · 다시 묻는 중' : '') +
+      '<span class="dim">(' + esc(s.err || '실패') + (s.inflight ? ' · 다시 묻는 중' : s.late ? ' · 늦은 답을 기다리는 중' : '') +
       (d >= 2 ? ' · ' + d + '일째' : '') + ')</span> ' +
-      '<button type="button" class="lnk" data-reread="' + x[0] + '">다시 부르기</button>');
+      (s.late ? '' : againBtn('dt:' + x[0])));
   });
   return out.join(' · ');
 }
@@ -3189,9 +3367,8 @@ document.addEventListener('click', function(e){
   const b = e.target.closest ? e.target.closest('[data-reread]') : null;
   if(!b) return;
   b.disabled = true; b.textContent = '부르는 중…';
-  const a = b.getAttribute('data-reread');
-  const go = a === 'absentees' ? dtAbsentees(true) : dtPending(true);
-  go.catch(function(){}).then(function(){ try{ renderDash(); }catch(e){} });
+  /* 되든 안 되든 다시 그린다 — 안 됐으면 새 까닭과 새 쉬는 시간이 서야 한다. */
+  askAgain(b.getAttribute('data-reread')).catch(function(){}).then(reshow);
 });
 function heroSay(parts, total, snz){
   var by = {}; parts.forEach(function(p){ by[p.label] = p.n; });
@@ -4517,7 +4694,7 @@ function renderClassTab(){
     tabs.innerHTML = ''; head.innerHTML = '';
     const c = DT_CACHE['dt:names'];
     body.innerHTML = '<div class="spin" style="padding:16px">'+
-      (c && c.err ? esc('DT 반 명단을 불러오지 못했습니다 — '+c.err)
+      (c && c.err ? esc('DT 반 명단을 불러오지 못했습니다 — '+c.err)+' '+againBtn('dt:names', 'mini')
                   : (c && c.val ? '반 명단이 비어 있습니다 — DT 의 <b>명단 관리</b> 에서 반을 만들면 여기 뜹니다.'
                                 : '반 명단을 부르는 중…'))+'</div>';
     return;
@@ -5252,7 +5429,7 @@ function renderConcept(){
     const c = DT_CACHE['dt:mistags'];
     tabs.innerHTML = ''; head.innerHTML = '';
     body.innerHTML = '<div class="spin" style="padding:16px">'+
-      (c && c.err ? esc('개념을 불러오지 못했습니다 — '+c.err) : '개념을 부르는 중…')+'</div>';
+      (c && c.err ? esc('개념을 불러오지 못했습니다 — '+c.err)+' '+againBtn('dt:mistags', 'mini') : '개념을 부르는 중…')+'</div>';
     return;
   }
   const tags = conTags(all);

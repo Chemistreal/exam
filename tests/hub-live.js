@@ -45,6 +45,10 @@ catch (e) {
 }
 
 const PORT = Number(process.env.PORT || 8931);
+/* 셸은 이제 fetch 로 먼저 묻는다(2026-12-10 점검 exam-hub-8). 그때는 콜백 이름이
+   없고, 진짜 창구는 순수 JSON 을 준다 — 이름이 있을 때만 그 이름으로 감싼다. */
+const wrapAns = (cb, body) => cb ? cb + '(' + JSON.stringify(body) + ');' : JSON.stringify(body);
+
 let fail = 0;
 const chk = (n, got, want) => {
   const ok = JSON.stringify(got) === JSON.stringify(want);
@@ -209,7 +213,7 @@ async function settled(p, label, fn, arg, ms) {
                  ] }
                : { ok: true, rows: [] };
     return route.fulfill({ status: 200, contentType: 'application/javascript',
-                           body: cb + '(' + JSON.stringify(body) + ')' });
+                           body: wrapAns(cb, body) });
   });
 
   /* ── 기록을 만든다 ── 파이널 앱이 쓰는 그대로 넣는다(형식이 바뀌면 여기서 걸린다) */
@@ -607,16 +611,19 @@ async function settled(p, label, fn, arg, ms) {
     chk('앱마다 한 칸씩 뜬다', chips.length, want);
     chk('다 정상이면 전부 ✓', chips.every(c => c.startsWith('ok')), true);
 
-    /* 여기가 이 줄의 존재 이유다. DT 가 콜백을 무시하고 순수 JSON 을 주면
-       — 실제로 한 해 내내 그랬다 — 화면에 '고장' 이라고 적혀야 한다. */
+    /* 여기가 이 줄의 존재 이유다. DT 가 기록이 아닌 것을 주면 — 실제로 한 해
+       내내 그랬다 — 화면에 '고장' 이라고 적혀야 한다.
+       (그때의 까닭은 «콜백을 무시하고 순수 JSON 을 준다» 였다. 셸이 fetch 로 묻게
+       된 뒤로 그것은 고장이 아니라 바라던 답이다 — tests/hub-batch.js 가 본다.
+       그래서 여기서는 구글이 실제로 주는 다른 고장, 오류 화면을 준다.) */
     const p2 = await ctx.newPage();
     await p2.route('**/macros/s/**', route => {
       const u = new URL(route.request().url());
       const cb = u.searchParams.get('callback'), act = u.searchParams.get('action');
-      if (u.pathname.includes(DT_EP))            // DT: 콜백을 무시한다(옛 버그 재현)
-        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, rows: [] }) });
+      if (u.pathname.includes(DT_EP))            // DT: 기록 대신 오류 화면
+        return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Error</title>ReferenceError' });
       return route.fulfill({ status: 200, contentType: 'application/javascript',
-        body: cb + '(' + JSON.stringify(act === 'all' ? { ok: true, n: 0, rows: [] } : { ok: true, students: [] }) + ')' });
+        body: wrapAns(cb, act === 'all' ? { ok: true, n: 0, rows: [] } : { ok: true, students: [] }) });
     });
     await p2.goto(`http://localhost:${PORT}/hub.html`, { waitUntil: 'domcontentloaded' });
     await p2.waitForFunction(() => typeof EXAMS !== 'undefined' && EXAMS.length, null, { timeout: 20000 });
@@ -1319,7 +1326,7 @@ async function settled(p, label, fn, arg, ms) {
       need3.delete(act);
       if (!need3.size) allIn3();
       return route.fulfill({ status: 200, contentType: 'application/javascript',
-                             body: cb + '(' + JSON.stringify(body) + ')' });
+                             body: wrapAns(cb, body) });
     });
     /* 열쇠칸은 오리진 하나에 하나뿐이라, 앞에서 넣어 둔 것이 이 창에도 남아
        있다. 잠금을 보려면 먼저 비운다(같은 오리진의 아무 화면에서나 지운다). */
@@ -1591,7 +1598,7 @@ async function settled(p, label, fn, arg, ms) {
         : act === 'absentees' ? { ok: true, absentees: { classes: [] } }
         : { ok: true, rows: [] };
       return route.fulfill({ status: 200, contentType: 'application/javascript',
-                             body: cb + '(' + JSON.stringify(body) + ')' });
+                             body: wrapAns(cb, body) });
     });
     /* 회차 칸은 DT 자료 목록에서 온다. 화학Ⅰ 세 회차짜리로 꾸민다. */
     await p6.route('**/DT/materials.json', route => route.fulfill({

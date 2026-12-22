@@ -67,6 +67,10 @@ const ROOT = path.join(__dirname, '..');
    ───────────────────────────────────────────────────────────── */
 const PAINT_MAX = 4000;
 
+/* 셸은 이제 fetch 로 먼저 묻는다(2026-12-10 점검 exam-hub-8). 그때는 콜백 이름이
+   없고, 진짜 창구는 순수 JSON 을 준다 — 이름이 있을 때만 그 이름으로 감싼다. */
+const wrapAns = (cb, body) => cb ? cb + '(' + JSON.stringify(body) + ');' : JSON.stringify(body);
+
 let fail = 0;
 const chk = (n, got, want) => {
   const ok = JSON.stringify(got) === JSON.stringify(want);
@@ -110,7 +114,7 @@ async function open(browser, { answerFonts }) {
   });
   await p.route('**://script.google.com/**', route => route.fulfill({
     status: 200, contentType: 'text/javascript',
-    body: (new URL(route.request().url()).searchParams.get('callback') || 'cb') + '({"ok":true});' }));
+    body: wrapAns(new URL(route.request().url()).searchParams.get('callback'), { ok: true }) }));
   return { ctx, p };
 }
 

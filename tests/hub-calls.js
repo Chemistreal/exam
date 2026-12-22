@@ -52,6 +52,10 @@ const ROOT = path.join(__dirname, '..');
 /* 되돌아가면 안 되는 값. 줄이면 여기 숫자도 같이 내린다. */
 const LOCK = { boot: 4, stu: 0, cls: 0, rnd: 0, con: 1, mat: 0 };
 
+/* 셸은 이제 fetch 로 먼저 묻는다(2026-12-10 점검 exam-hub-8). 그때는 콜백 이름이
+   없고, 진짜 창구는 순수 JSON 을 준다 — 이름이 있을 때만 그 이름으로 감싼다. */
+const wrapAns = (cb, body) => cb ? cb + '(' + JSON.stringify(body) + ');' : JSON.stringify(body);
+
 let fail = 0;
 const chk = (n, got, want) => {
   const ok = JSON.stringify(got) === JSON.stringify(want);
@@ -108,7 +112,7 @@ catch (e) {
     body: '<!doctype html><meta charset="utf-8">' }));
   /* 대답은 바로 준다. 늦게 주면 탭을 옮길 때 아직 안 온 것과 섞인다. */
   await p.route('**/macros/s/**', r => {
-    const u = new URL(r.request().url()), cb = u.searchParams.get('callback') || 'cb';
+    const u = new URL(r.request().url()), cb = u.searchParams.get('callback');
     const a = u.searchParams.get('action');
     const one = () => ({ ok: true, classes: [], students: [], rows: [],
       pending: { active: [] }, passed: { passed: [] }, absentees: { classes: [] },
@@ -121,7 +125,7 @@ catch (e) {
       body = { ok: true, bundle: true, parts: ps };
     } else body = one();
     return r.fulfill({ status: 200, contentType: 'text/javascript',
-      body: cb + '(' + JSON.stringify(body) + ');' });
+      body: wrapAns(cb, body) });
   });
 
   try {

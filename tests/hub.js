@@ -255,11 +255,16 @@ console.log('\n── 셸이 남의 데이터를 건드리지 않는다 ──')
        함수 밖에서는 아무도 안 부른다'** 를 지킨다. 문을 우회하는 길이 새로
        생기면 여기서 걸린다. */
   {
-    /* 문 안쪽(모으는 곳·내보내는 곳)과 문 자체를 덜어 내고 남은 자리에서 센다. */
-    const outside = [cut('askOnce'), cut('askFlush'), cut('jsonp')]
+    /* 문 안쪽(모으는 곳·내보내는 곳)과 문 자체를 덜어 내고 남은 자리에서 센다.
+       [2026-12-22] 문이 `callApi` 하나로 모였다 — fetch 로 먼저 묻고, 안 읽히는
+       창구만 JSONP 로 되묻는다(점검 exam-hub-8). 세는 것은 그대로다: 모으는 둘과
+       문 말고는 아무도 창구를 안 부른다. fetch 길이 새로 생겼으니 그것도 센다. */
+    const outside = [cut('askOnce'), cut('askFlush'), cut('callApi'), cut('jsonp'), cut('fetchJson')]
       .reduce(function (t, part) { return t.replace(part, ''); }, body);
     chk('창구를 부르는 곳은 그 문 안쪽뿐',
-        (outside.match(/jsonp\s*\(/g) || []), []);
+        (outside.match(/(jsonp|callApi|fetchJson)\s*\(/g) || []), []);
+    chk('창구 주소를 직접 fetch 하는 곳도 없다',
+        (outside.match(/fetch\s*\(\s*[^)]*\.ep\b/g) || []), []);
     chk('그 문은 readOnce 가 쓴다', /askOnce\(app, action, extra\)\.then/.test(body), true);
   }
   chk('읽기 액션만 부른다',
@@ -657,7 +662,9 @@ console.log('\n── 어느 앱이 대답하는지 보여 준다 ──');
   chk('부르는 중과 실패를 가른다',
       /inflight && !s\.val\) return chip\(c\.name, 'wait'/.test(conn) &&
       /s\.err && !s\.val\) return chip\(c\.name, 'bad'/.test(conn), true);
-  chk('왜 안 되는지 적는다', /chip\(c\.name, 'bad', s\.err\)/.test(conn), true);
+  chk('왜 안 되는지 적는다', /chip\(c\.name, 'bad', s\.err \+ rest\(s\), s, c\.key\)/.test(conn), true);
+  // 물러서는 동안에는 단추로만 묻는다 — 단추 없는 고장 칩은 15분 동안 손쓸 길이 없다
+  chk('못 읽은 칸에 다시 부르는 단추가 있다', /againBtn\(key, 'conn__go'\)/.test(conn), true);
   // 읽기가 끝나거나 엎어질 때마다 다시 그려야 실시간으로 보인다
   const once = cut('readOnce');
   chk('성공해도 실패해도 다시 그린다',
