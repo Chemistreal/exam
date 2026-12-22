@@ -79,7 +79,7 @@ def main():
                        'answer': byid[m]['answer'] + 1} for m in ids if m in byid]
     #  ★대장이 정한 범위·표준 수치·덫을 지시서에 함께 싣는다★ — 저작·검토 에이전트는 이것만 본다
     doc = {'batch': batch, 'items': rows}
-    plan = os.path.join(HERE, 'drafts', 'ledger_%s_plan.json' % theme)
+    plan = os.path.join(HERE, 'drafts', 'ledger_%s_plan.json' % theme.replace(' ', '_'))
     if os.path.exists(plan):
         p = json.load(io.open(plan, encoding='utf-8'))
         doc = {'batch': batch, 'guide': p['scope'].split('【배분】')[0].strip(), 'traps': p['traps'],
