@@ -13,6 +13,7 @@
 
    여기서 지키는 것:
    - 성적표에서 강의로 나가는 링크에 **돌아올 자리가 실린다**(?from=)
+   - 돌아올 자리를 실어도 **절(#s03 · 해설지 #q13)이 떨어지지 않는다**
    - 그 강의에서 돌아가는 단추가 **성적표를 가리킨다**('‹ 성적표로')
    - 목록에서 연 강의는 예전 그대로 목록으로 간다(선생님 쪽 흐름을 안 바꾼다)
    - **남이 심어 둔 주소로는 안 나간다** — 같은 곳의 성적표만 받는다
@@ -74,7 +75,8 @@ const chk = (n, got, want) => {
 
   /* 클릭을 가로채 주소만 본다 — 새 탭을 진짜로 열 필요가 없다. */
   const link = await page.evaluate(() => {
-    const a = [...document.querySelectorAll('a[href^="lec-"]')][0];
+    const as = [...document.querySelectorAll('a[href^="lec-"]')];
+    const a = as.find(x => /#s\d\d$/.test(x.getAttribute('href'))) || as[0];
     if (!a) return null;
     const before = a.getAttribute('href');
     a.addEventListener('click', e => e.preventDefault(), { once: true });
@@ -87,10 +89,28 @@ const chk = (n, got, want) => {
   chk('실린 것이 이 성적표다',
     decodeURIComponent((/\?from=([^&]*)/.exec(link.after) || [])[1] || '').indexOf(link.hash) > 0,
     true);
-  chk('강의 주소 자체는 그대로다', link.after.split('?')[0], link.before.split('?')[0]);
+  /* 2026-12-22 부터 강의 주소에 절(#s03)이 붙는다. `?from=` 은 절 **앞**에 끼어야 한다 —
+     뒤에 붙으면 브라우저가 그것까지 닻 이름으로 읽는다. */
+  chk('강의 주소 자체는 그대로다', link.after.split('?')[0], link.before.split('#')[0]);
+  chk('절까지 가는 링크다', /#s\d\d$/.test(link.before), true);
+  chk('돌아올 자리를 실어도 절이 남는다', link.after.split('#').pop(), link.before.split('#').pop());
+  const sol = await page.evaluate(() => {
+    const a = document.createElement('a');
+    a.href = 'sol-final-jmchc-6.html#q13';
+    document.body.appendChild(a);
+    a.addEventListener('click', e => e.preventDefault(), { once: true });
+    a.click();
+    const h = a.getAttribute('href'); a.remove(); return h;
+  });
+  chk('해설지로 가는 문도 문항 자리(#q13)를 잃지 않는다', /^sol-final-jmchc-6\.html\?from=[^#]+#q13$/.test(sol), true);
 
   console.log('\n── 그 강의에서 돌아가기 ──');
   await page.goto(BASE + link.after, { waitUntil: 'load' });
+  const top = await page.evaluate(() => {
+    const s = document.querySelector(location.hash);
+    return s ? Math.round(s.getBoundingClientRect().top) : null;
+  });
+  chk('열면 그 절이 화면 맨 위에 와 있다', top !== null && top >= 0 && top < 60, true);
   const back = await page.evaluate(() => {
     const a = document.querySelector('a.back');
     return a ? { href: a.href, text: a.textContent.trim() } : null;

@@ -6,7 +6,7 @@
      1. 고른 ③이 왜 틀렸나   ← 답지의 `misconceptions[고른번호]`
      2. 이 문항에서 흔한 실수  ← 답지의 `misconception` (누가 풀든 같은 줄)
      3. 개념 보충            ← RX 의 처방 한 줄
-     4. 그 개념 강의로 가는 문 ← lecFor(area, type)
+     4. 그 개념 강의의 **그 절**로 가는 문 ← lecHref(area, type)
 
    1번과 4번은 오래 비어 있었다. 「왜 틀렸나」는 문항마다 한 줄뿐이라 ②를 고른
    학생과 ④를 고른 학생이 **같은 문장**을 읽었고, 강의 문은 개념 클리닉 절에만
@@ -15,7 +15,8 @@
    여기서 지키는 것:
    - 답지에 선지별 오개념이 있는 문항을 틀리면 «고른 그 번호» 줄이 선다
    - 무응답이면 그 줄이 서지 않는다 (고른 번호가 없다)
-   - 강의 문이 서고, 그 주소가 **실제로 있는 강의 파일**을 가리킨다
+   - 강의 문이 서고, 그 주소가 **실제로 있는 강의 파일 · 실제로 있는 절**을 가리킨다
+   - 절을 못 고른 개념은 맨 위로 가고, 강의가 바뀌면 옛 절 번호를 버린다
    - 두 줄이 같은 말이면 아랫줄을 접는다
 
    실행 (먼저 저장소 루트에서 `python3 -m http.server 8931`):
@@ -130,7 +131,17 @@ function pickTarget() {
   chk('무응답 문항에는 그 줄이 없다', got.blankPick, false);
   chk('무응답이라고 적혀 있다', /무응답/.test(got.blankHead), true);
   chk('강의 문이 선다', !!got.lecHref, true);
-  chk('강의 주소가 실제로 있는 파일이다', LECS.has(got.lecHref), true);
+  /* 2026-12-22 부터 주소 뒤에 절(#s03)이 붙을 수 있다 — 파일과 절을 갈라 **둘 다** 본다. */
+  const secIn = {};
+  const hasSec = h => {
+    const [f, a] = String(h).split('#');
+    if (!LECS.has(f)) return false;
+    if (!a) return true;
+    if (!secIn[f]) secIn[f] = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    return new RegExp(`<div class="sec[^>]*\\sid="${a}"`).test(secIn[f]);
+  };
+  chk('강의 주소가 실제로 있는 파일이다', LECS.has(got.lecHref.split('#')[0]), true);
+  chk('절이 적혀 있으면 그 절이 강의에 실제로 있다', hasSec(got.lecHref), true);
   chk('강의 문이 강의 이름을 부른다', /강의 보기/.test(got.lecText), true);
   chk('아랫줄은 「흔한 실수」로 이름이 갈린다',
     got.why.every(t => !/^왜 틀렸나/.test(t)), true);
@@ -145,7 +156,9 @@ function pickTarget() {
   chk('고른 것과 정답이 서로 다른 보기다', got.mine !== got.key, true);
   /* ── «되풀이되는 오개념» 칸의 강의 문 (2026-12-10 점검 lec-sys-1) ──────────
      이 칸만 글자 겹침(lecForType)으로 강의를 골라, 손으로 이은 표(PAIRLEC·TYPELEC)
-     를 건너뛰었다 — 격자에너지가 보어 모형으로 열렸다. 다른 칸과 같이 lecFor. */
+     를 건너뛰었다 — 격자에너지가 보어 모형으로 열렸다. 다른 칸과 같이 lecFor.
+     2026-12-22: 링크가 절까지 가게 되어(lecHref) 견줄 것이 바뀌었다. 대신 절을 뗀
+     주소가 lecFor 와 같은지도 함께 본다 — 원래 지키던 것은 그대로 지킨다. */
   const mis = await page.evaluate(() => {
     const ex = FINAL_EXAMS.filter(e => e.type && e.area && e.nQ);
     let A = null, B = null;
@@ -165,14 +178,42 @@ function pickTarget() {
       const d = document.createElement('div'); d.innerHTML = html;
       const hrefs = [...d.querySelectorAll('a')].map(a => a.getAttribute('href'));
       out = { n: rows.length, hasArea: rows.every(r => typeof r.area === 'string'),
-              same: rows.every((r, k) => (lecFor(r.area, r.ty) || null) === (hrefs.filter(Boolean)[k] || null) || !lecFor(r.area, r.ty)),
-              want: rows.map(r => lecFor(r.area, r.ty)).filter(Boolean), got: hrefs };
+              files: rows.map(r => lecFor(r.area, r.ty)).filter(Boolean),
+              want: rows.map(r => lecHref(r.area, r.ty)).filter(Boolean), got: hrefs };
     } finally { window.curName = oc; window.histOf = oh; }
     return out;
   });
   chk('되풀이 오개념 칸이 그려진다', !!(mis && mis.n), true);
   chk('되풀이 오개념 줄이 영역을 들고 온다', !!(mis && mis.hasArea), true);
-  chk('되풀이 오개념의 강의 문 == lecFor(영역, 유형)', mis ? JSON.stringify(mis.got) : '', mis ? JSON.stringify(mis.want) : 'x');
+  chk('되풀이 오개념의 강의 문 == lecHref(영역, 유형)', mis ? JSON.stringify(mis.got) : '', mis ? JSON.stringify(mis.want) : 'x');
+  chk('절을 떼면 lecFor(영역, 유형) 과 같은 강의다',
+    mis ? JSON.stringify(mis.got.map(h => h.split('#')[0])) : '', mis ? JSON.stringify(mis.files) : 'x');
+
+  /* ── 강의 맨 위가 아니라 그 절로 ─────────────────────────────────────── */
+  const secs = await page.evaluate(() => {
+    const hrefs = {}, moved = [];
+    FINAL_EXAMS.forEach(e => { for (let i = 0; i < e.nQ; i++) {
+      const a = (e.area || [])[i] || '', t = (e.type || [])[i] || '';
+      const f = lecFor(a, t), h = lecHref(a, t);
+      if (!f) { if (h) moved.push(a + '|' + t); continue; }
+      if (h.split('#')[0] !== f) moved.push(a + '|' + t);
+      hrefs[h] = (hrefs[h] || 0) + 1;
+    } });
+    const k = Object.keys(LECSEC).find(x => x.indexOf('|') < 0 && TYPELEC[x]);
+    const keep = LECSEC[k], file = TYPELEC[k];
+    LECSEC[k] = '999#s01'; const stale = lecHref('', k); LECSEC[k] = keep;
+    return { hrefs, moved, stale, file, fresh: lecHref('', k), keep,
+             odd: ['constructor', '__proto__', 'toString'].map(t => { try { lecHref('', t); return 'ok'; } catch (e) { return e.message; } }) };
+  });
+  const all = Object.keys(secs.hrefs);
+  const nQ = f => all.filter(f).reduce((s, h) => s + secs.hrefs[h], 0);
+  chk('절을 붙여도 강의는 그대로다', secs.moved, []);
+  chk('모든 문항의 강의 주소가 실제로 있는 절을 가리킨다', all.filter(h => !hasSec(h)), []);
+  chk('문항 열에 여덟은 절까지 간다', nQ(h => h.includes('#')) / nQ(() => true) > 0.8, true);
+  chk('절을 못 고른 개념은 맨 위로 간다', nQ(h => !h.includes('#')) > 0, true);
+  chk('표대로 절이 붙는다', secs.fresh, secs.file + secs.keep.slice(3));
+  chk('강의 번호가 어긋난 칸은 버리고 맨 위로 연다', secs.stale, secs.file);
+  chk('엉뚱한 이름에도 멈추지 않는다', secs.odd, ['ok', 'ok', 'ok']);
 
   chk('JS 오류 없음', errs, []);
 
