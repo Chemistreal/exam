@@ -233,13 +233,18 @@ console.log('\n── 셸이 남의 데이터를 건드리지 않는다 ──')
                 정했으면 하나가 다른 하나를 덮어 그쪽이 막힌다. 값은 이 브라우저에만
                 있고, 지우면 한 번 다시 묻는다.
 
+       RETRY_KEY  재도전을 낸 학생 **수**(2026-12-22 · 점검 exam-student-7). 파이널이
+                시트와 맞출 때 지나가는 답에서 세어, 다음에 열 때 바로 보이게
+                둔다. 사람 수 · 건수 · 마지막 날뿐이고 이름은 없다. 지우면 다음
+                맞추기에 다시 센다.
+
      앱 자료(파이널 기록·DT 명단)를 쓰는 것은 여전히 금지다. 아래 검사들이 본다. */
-  chk('쓰는 곳은 적어 둔 일곱 칸뿐',
+  chk('쓰는 곳은 적어 둔 여덟 칸뿐',
       (CODE_ONLY.match(/localStorage\.setItem\(\s*([A-Za-z_$][\w$]*)/g) || []).sort(),
       ['localStorage.setItem(FAIL_KEY', 'localStorage.setItem(KEY', 'localStorage.setItem(KM_KEY_SLOT',
        'localStorage.setItem(LES_KEY',
        'localStorage.setItem(NDG_SEEN_KEY',
-       'localStorage.setItem(PAL_KEY', 'localStorage.setItem(VIEW_KEY']);
+       'localStorage.setItem(PAL_KEY', 'localStorage.setItem(RETRY_KEY', 'localStorage.setItem(VIEW_KEY']);
   /* 넛지 기록은 이름을 담지 않는다 — 담기 시작하면 "지워도 되는 취향" 이
      아니게 된다. 넣는 쪽이 해시를 거치는지 여기서 본다. */
   chk('넛지 기록에는 이름이 안 들어간다',

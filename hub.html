@@ -1930,6 +1930,7 @@ function mountFrame(id){
   if(!f){
     f = document.createElement('iframe');
     f.src = src.path; f.title = src.name;
+    if(id === 'exam') f.addEventListener('load', function(){ try{ tapRetry(f.contentWindow); }catch(e){} });
     pane.appendChild(f);
   }
   return f;
@@ -2615,6 +2616,7 @@ function finalWindow(){
     let n = 0;
     const tick = function(){
       let w=null; try{ w=f.contentWindow; }catch(e){ w=null; }
+      tapRetry(w);
       if(w && typeof w.hashStrFinal==='function' && typeof w.shareLinkFinal==='function'){
         FIN_W=w; res(w); return true; }
       return false;
@@ -3677,6 +3679,7 @@ function renderDash(){
     '<span class="flowline__i">누적 학생 <b id="finStuCnt">' + fin.students.length + '</b></span>' +
     '<span class="flowline__i">채점 기록 <b id="finRecCnt">' + fin.records + '</b></span>' +
     '<span class="flowline__i">기록 있는 회차 <b id="finRndCnt">' + fin.rounds + '</b></span>' +
+    retryLine() +
     sparkOf(d14) +
   '</div>';
   const box = document.getElementById('dashCards');
@@ -4658,6 +4661,54 @@ function syncSheet(){
     note('dashNote','시트와 맞추지 못했습니다 — '+e.message+'. 화면의 숫자는 이 브라우저 기록만입니다.', true);
     return null;
   });
+}
+
+/* ── 재도전 제출 (2026-12-10 점검 exam-student-7) ───────────────────────────
+   성적표에서 만든 «재도전 10제» 를 학생이 풀어 내면 시트에 줄이 남는다. 그런데
+   파이널은 정규 회차만 이 브라우저로 옮겨 담아, 재도전은 어느 화면에도 안 떴다 —
+   «다시 풀었나» 를 아무도 몰랐다.
+
+   창구를 새로 두드리지 않는다. 파이널이 시트와 맞출 때 이미 전부 받는다
+   (action=all). 그 답이 지나갈 때 재도전 줄만 **세고** 그대로 넘긴다. 파이널
+   화면이 스스로 맞추는 때에도 같이 세어진다.
+   적어 두는 것은 사람 수 · 건수 · 마지막 날뿐이다. 이름은 안 담는다. */
+const RETRY_KEY = 'chemistreal:hub:retry';
+function isRetryRow(r){
+  return /^즉[시석] 재도전/.test(String((r && r.exam) || '')) ||
+         /(^s[0-9a-z]{11}-4|-r[0-9a-z]{1,2})$/.test(String((r && r.examId) || ''));
+}
+function retryCount(rows){
+  const got = rows.filter(isRetryRow), who = new Set();
+  got.forEach(function(r){ who.add(looseKey(r.name, r.school)); });
+  return { n:who.size, rows:got.length, last:got.reduce(function(m, r){ return Math.max(m, +r.ts||0); }, 0), at:Date.now() };
+}
+function retryKnown(){
+  try{ const v = JSON.parse(localStorage.getItem(RETRY_KEY) || 'null'); return v && v.n >= 0 ? v : null; }
+  catch(e){ return null; }
+}
+function tapRetry(w){
+  if(!w || typeof w.sheetCall !== 'function' || w.sheetCall.hubTap) return;
+  const was = w.sheetCall;
+  w.sheetCall = function(params, onDone, waitMs){
+    if(!params || params.action !== 'all') return was.call(w, params, onDone, waitMs);
+    return was.call(w, params, function(res){
+      try{
+        if(res && res.ok !== false && Array.isArray(res.rows)){
+          localStorage.setItem(RETRY_KEY, JSON.stringify(retryCount(res.rows)));
+          refreshSoon();
+        }
+      }catch(e){}
+      return onDone(res);
+    }, waitMs);
+  };
+  w.sheetCall.hubTap = true;
+}
+function retryLine(){
+  const r = retryKnown();
+  const d = r && r.last ? new Date(r.last) : null;
+  return '<span class="flowline__i" title="성적표에서 만든 재도전을 풀어 낸 학생 수입니다. 시트와 맞출 때 셉니다.">재도전 제출 <span><b id="retryCnt">'+
+    (r ? r.n : '—')+'</b>'+(r ? '명' : '')+'</span>'+
+    (d ? ' <span class="dim">마지막 '+(d.getMonth()+1)+'/'+d.getDate()+'</span>' : '')+'</span>';
 }
 
 /* ── 이 브라우저 기록을 다시 읽고 화면을 맞춘다 ─────────────────────── */

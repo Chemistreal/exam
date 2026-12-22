@@ -319,6 +319,46 @@ const SHEET = {
   chk('결정 대장과 문항 메모로 가는 문이 있다',
     dc.links.some(h => /docs\//.test(h)) && dc.links.indexOf('review-notes.html') >= 0);
 
+  /* ── 재도전 제출 (2026-12-10 점검 exam-student-7) ─────────────────────────
+     파이널이 시트와 맞출 때 지나가는 답에서 센다. 창구를 더 두드리면 안 된다. */
+  console.log('\n── 재도전 제출 ──');
+  const ctx3 = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+  let allCalls = 0;
+  const at = new Date(2026, 7, 21, 10).getTime();
+  const sub = (examId, exam, name, ts) => ({ examId, exam, name, school: '가나중', grade: '2',
+                                             answers: '1234123412', ts });
+  await ctx3.route('**://script.google*.com/**', r => {
+    const u = new URL(r.request().url());
+    const cb = u.searchParams.get('callback'), act = u.searchParams.get('action') || '';
+    if (act === 'all') allCalls++;
+    const body = JSON.stringify(act === 'all' ? { ok: true, rows: [
+        sub('s0a1b2c3d4e5-4', '즉시 재도전 10제 · s0a1b2c3d4e5', '가상갑', at - 864e5),
+        sub('s0a1b2c3d4e5-r5f', '즉석 재도전 10제 · s0a1b2c3d4e5', '가상갑', at),   // 같은 학생이 두 번
+        sub('hwol-2012-r2', '즉석 재도전 10제 · hwol-2012', '가상을', at - 2 * 864e5),
+        sub('s0a1b2c3d4e5-3', '실전 30제 · s0a1b2c3d4e5', '가상병', at),            // 재도전이 아니다
+        sub('donghyung-4', '기출동형 4회 (2018)', '가상병', at) ] }                  // -4 로 끝나지만 정규 회차
+      : Object.assign({}, SHEET, { rows: [], students: [], parts: {} }));
+    return r.fulfill({ status: 200, contentType: cb ? 'text/javascript' : 'application/json',
+      body: cb ? cb + '(' + body + ');' : body });
+  });
+  const t = await ctx3.newPage();
+  t.on('pageerror', e => errs.push(String(e).slice(0, 110)));
+  await t.goto(`http://localhost:${PORT}/hub.html`, { waitUntil: 'domcontentloaded', timeout: 40000 });
+  if (await t.$('#gateIn')) { await t.fill('#gateIn', '0000'); await t.click('#gateGo'); }
+  await t.waitForFunction(() => !!document.getElementById('retryCnt'), null, { timeout: 15000 });
+  chk('맞추기 전에는 0 이라고 하지 않는다',
+    await t.evaluate(() => localStorage.getItem('chemistreal:hub:retry') ? '셌다' : document.getElementById('retryCnt').textContent) !== '0');
+  await t.waitForFunction(() => /^\d+$/.test((document.getElementById('retryCnt') || {}).textContent || ''),
+    null, { timeout: 30000 }).catch(() => {});
+  const rt = await t.evaluate(() => ({
+    line: document.getElementById('retryCnt').closest('.flowline__i').textContent.replace(/\s+/g, ' ').trim(),
+    kept: localStorage.getItem('chemistreal:hub:retry') || '' }));
+  chk('재도전을 낸 학생 수를 센다', /재도전 제출 2명/.test(rt.line), rt.line);
+  chk('마지막 날을 적는다', /마지막 8\/21/.test(rt.line), rt.line);
+  chk('창구를 더 두드리지 않는다', allCalls === 1, 'all ' + allCalls + '번');
+  chk('적어 둔 칸에 이름이 없다', !!rt.kept && !/가상|가나/.test(rt.kept), rt.kept);
+  await ctx3.close();
+
   console.log('\n' + (errs.length ? 'JS 오류: ' + errs.slice(0, 3).join(' | ') : 'JS 오류 없음'));
   if (errs.length) fail++;
 
