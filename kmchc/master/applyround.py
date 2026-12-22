@@ -10,6 +10,7 @@
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -23,6 +24,57 @@ def run(*a, cwd=HERE):
     return r.returncode, r.stdout + r.stderr
 
 
+BANK = os.path.join(HERE, 'master_bank.json')
+
+
+def stale(m):
+    """빌더로 다시 지은 배치가 ★고치기 전부터★ 은행과 다른가 — 다르면 덮어쓰기가 옛 문장을 되살린다.
+    T13 과 T14 일부는 은행만 따로 고쳐 왔다(2026-12-22 에 M02143 이 이렇게 되돌아갈 뻔했다)."""
+    code, out = run('patch_batch.py', m, '--legacy')
+    n = re.search(r'문항 (\d+)/\d+ 갈림', out)
+    return code != 0 or not n or n.group(1) != '0'
+
+
+def everywhere(o, a, b):
+    if isinstance(o, str):
+        return o.replace(a, b)
+    if isinstance(o, list):
+        return [everywhere(x, a, b) for x in o]
+    if isinstance(o, dict):
+        return {k: everywhere(v, a, b) for k, v in o.items()}
+    return o
+
+
+def direct(fix, write):
+    """은행을 바로 고친다. 선지는 문항 안의 인용까지 함께, 다른 칸은 그 칸에 하나뿐일 때만."""
+    bank = json.load(io.open(BANK, encoding='utf-8'))
+    by = {x['id']: x for x in bank}
+    miss = 0
+    for j in fix:
+        it = by[j['id']]
+        for e in j['edits']:
+            f, bf, af = e['field'], e['before'], e['after']
+            if f == 'choices':
+                bf, af = (re.sub(r'^\s*[①②③④]\s*', '', t) for t in (bf, af))
+                hit = [c for c in it['choices'] if bf in c]
+                ok = len(hit) == 1
+                if ok:
+                    it.update(everywhere({k: v for k, v in it.items() if k != 'id'}, hit[0], hit[0].replace(bf, af)))
+            else:
+                v = it.get(f) or ''
+                ok = isinstance(v, str) and (v.count(bf) == 1 or (bf not in v and af in v))
+                if ok and bf in v:
+                    it[f] = v.replace(bf, af)
+            miss += not ok
+            print('  %s [%s] %s' % (j['id'], f, '은행에 바로 붙임' if ok else '❌ 빗나감 — ' + bf[:60]))
+    if miss:
+        print('⛔ 빗나간 고침이 있다 — 은행을 손으로 고칠 것')
+        raise SystemExit(1)
+    if write:
+        with io.open(BANK, 'w', encoding='utf-8') as g:
+            json.dump(bank, g, ensure_ascii=False, indent=1)
+
+
 def main():
     rng = sys.argv[1]
     write = '--write' in sys.argv
@@ -33,7 +85,26 @@ def main():
         print('%s %s — %s' % (j['id'], j['verdict'], j['reason'][:160]))
         for e in j['edits']:
             print('    [%s] %s\n      →  %s' % (e['field'], e['before'], e['after']))
-    if '--skip-edits' not in sys.argv:
+    old = []
+    if fix and '--skip-edits' not in sys.argv:
+        sys.path.insert(0, HERE)
+        import apply_judgment as A
+        own = {j['id']: A.find_owner(j['id']) for j in fix}
+        mods = {i: os.path.basename(p)[:-3] if p else None for i, p in own.items()}
+        bad = {m for m in set(mods.values()) if m is None or stale(m)}
+        old = [j for j in fix if mods[j['id']] in bad]
+        if old:
+            print('⚠ 묵은 빌더 %s — 은행을 바로 고친다(빌더로 덮어쓰지 않는다)' % sorted(map(str, bad)))
+            direct(old, write)
+            fix = [j for j in fix if j not in old]
+    if old and not fix:
+        if not write:
+            return
+    elif '--skip-edits' not in sys.argv:
+        if old:
+            d['judge'] = [j for j in d['judge'] if j not in old]
+            f = kwork.path('judge_%s_new.json' % rng)
+            json.dump(d, io.open(f, 'w', encoding='utf-8'), ensure_ascii=False)
         code, out = run('apply_judgment.py', f)
         print(out)
         if '❌' in out or code:
