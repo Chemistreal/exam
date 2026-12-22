@@ -369,6 +369,50 @@ async function run(browser, knowsBundle) {
           chk('1분 뒤에는 나머지도 다시 묻는다', (await look()).pend, 1);
         });
     }
+
+    console.log('\n── 학습진단 명단: 열쇠를 요구하는 서버와 안 하는 서버 ──');
+    /* 새 서버는 스크립트 속성을 넣은 날부터 명단에 열쇠를 요구한다. 옛 서버는
+       그런 것을 모른다. 배포 차례가 어긋나도 둘 다 살아야 한다. */
+    const fine = (q, r) => r.fulfill(answer(q.cb, q.action === 'bundle' ? bundleOf(q.want) : partOf(q.action)));
+    const KM_ANS = { ok: true, students: [{ id: 'k1', name: '가상갑', grade: '중2', link: '', ts: 0 }] };
+    const locked = (seenTok, key) => (q, r) => { seenTok.push(q.token);
+      return r.fulfill(answer(q.cb, q.token === key ? KM_ANS
+        : { ok: false, error: '관리 열쇠가 필요합니다', needToken: true })); };
+    const kmChip = p => p.evaluate(() => {
+      const e = [].find.call(document.querySelectorAll('#connBar .conn'), x => /학습진단/.test(x.textContent));
+      return { t: e ? e.textContent.replace(/\s+/g, ' ').trim() : '', key: !!(e && e.querySelector('[data-kmkey]')) };
+    });
+    {
+      const tok = [];
+      await trouble(browser, fine, async ({ p, tick }) => {
+        await tick(3000);
+        chk('열쇠가 없으면 안 싣는다', tok, [null]);
+        chk('옛 서버는 그대로 읽힌다', /1건/.test((await kmChip(p)).t), true);
+      }, { km: (q, r) => { tok.push(q.token); return r.fulfill(answer(q.cb, KM_ANS)); } });
+    }
+    {
+      const tok = [];
+      await trouble(browser, fine, async ({ p, tick }) => {
+        await tick(3000);
+        chk('이 기기의 열쇠를 실어 보낸다', tok, ['가상열쇠']);
+        chk('잠근 서버에서도 명단이 온다', /1건/.test((await kmChip(p)).t), true);
+      }, { km: locked(tok, '가상열쇠'), store: { chemistreal_admin_token: '가상열쇠' } });
+    }
+    {
+      const tok = [];
+      await trouble(browser, fine, async ({ p, tick }) => {
+        await tick(3000);
+        const c = await kmChip(p);
+        chk('열쇠가 안 맞으면 «열쇠 넣기» 를 세운다', [/권한 없음/.test(c.t), c.key], [true, true]);
+        chk('묻기 전에는 창을 띄우지 않는다', tok.length, 1);
+        p.once('dialog', d => d.accept(' 다른열쇠 '));
+        await p.click('#connBar [data-kmkey]');
+        await tick(3000);
+        chk('넣으면 그 열쇠로 다시 읽는다', [tok[1], /1건/.test((await kmChip(p)).t)], ['다른열쇠', true]);
+        chk('파이널 열쇠는 안 건드린다',
+            await p.evaluate(() => localStorage.getItem('chemistreal_admin_token')), '가상열쇠');
+      }, { km: locked(tok, '다른열쇠'), store: { chemistreal_admin_token: '가상열쇠' } });
+    }
   } finally {
     await browser.close();
     srv.stop();

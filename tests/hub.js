@@ -227,10 +227,17 @@ console.log('\n── 셸이 남의 데이터를 건드리지 않는다 ──')
                 해시로 접어 숫자만 남기고(`ndgHash`), 90일 지난 것은 읽을 때
                 버린다. 지워도 잃는 것은 "몇 건 봤다" 한 줄뿐이다.
 
+       KM_KEY_SLOT  학습진단 서버의 관리 열쇠(2026-12-22). 그 서버가 명단 조회에
+                열쇠를 요구할 때 선생님이 손으로 넣은 것이다. 파이널 열쇠
+                (chemistreal_admin_token)와 칸을 가른다 — 두 서버에 다른 낱말을
+                정했으면 하나가 다른 하나를 덮어 그쪽이 막힌다. 값은 이 브라우저에만
+                있고, 지우면 한 번 다시 묻는다.
+
      앱 자료(파이널 기록·DT 명단)를 쓰는 것은 여전히 금지다. 아래 검사들이 본다. */
-  chk('쓰는 곳은 적어 둔 여섯 칸뿐',
+  chk('쓰는 곳은 적어 둔 일곱 칸뿐',
       (CODE_ONLY.match(/localStorage\.setItem\(\s*([A-Za-z_$][\w$]*)/g) || []).sort(),
-      ['localStorage.setItem(FAIL_KEY', 'localStorage.setItem(KEY', 'localStorage.setItem(LES_KEY',
+      ['localStorage.setItem(FAIL_KEY', 'localStorage.setItem(KEY', 'localStorage.setItem(KM_KEY_SLOT',
+       'localStorage.setItem(LES_KEY',
        'localStorage.setItem(NDG_SEEN_KEY',
        'localStorage.setItem(PAL_KEY', 'localStorage.setItem(VIEW_KEY']);
   /* 넛지 기록은 이름을 담지 않는다 — 담기 시작하면 "지워도 되는 취향" 이

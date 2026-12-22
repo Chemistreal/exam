@@ -1789,13 +1789,35 @@ function misTally(rows, days){
    이 시트에는 **학교 열이 없다.** 그래서 그대로 합치면 '홍길동' 과
    '홍길동(휘문중)' 이 두 사람이 된다 — mergeRosters 가 학교 없는 쪽을
    이름만으로 붙여 준다(같은 이름이 하나뿐일 때만). */
+/* ── 학습진단 서버의 관리 열쇠 (2026-12-22) ─────────────────────────────
+   그 서버에 스크립트 속성 ADMIN_TOKEN 을 넣으면 명단 조회가 열쇠를 요구한다.
+   안 넣었으면(또는 옛 서버면) 열쇠를 실어 보내도 그냥 흘려듣는다 — 그러니
+   파이널이 하듯 **있으면 붙이고 없으면 안 붙인다.**
+
+   먼저 이 화면에서 따로 넣은 열쇠를 쓰고, 없으면 이 기기가 이미 가진 시트
+   관리 열쇠(파이널·관리 화면이 넣어 둔 것)를 쓴다. 두 서버에 다른 낱말을
+   정했을 수 있어 칸을 가른다 — 여기서 넣은 것이 파이널 열쇠를 덮으면 그쪽이
+   막힌다.
+   ⚠ 열쇠를 이 파일에 적지 않는다. 공개 저장소라 적는 순간 열쇠가 아니다. */
+const KM_KEY_SLOT = 'chemistreal:km:key';
+function kmKey(){
+  try{ return localStorage.getItem(KM_KEY_SLOT) || localStorage.getItem('chemistreal_admin_token') || ''; }
+  catch(e){ return ''; }
+}
+function kmKeyAsk(){
+  const v = prompt('학습진단 서버의 관리 열쇠(스크립트 속성 ADMIN_TOKEN)를 넣어 주세요.\n이 브라우저에만 남습니다.');
+  if(!v || !v.trim()) return Promise.resolve(false);
+  try{ localStorage.setItem(KM_KEY_SLOT, v.trim()); }catch(e){}
+  return kmRoster(true).catch(function(){}).then(function(){ reshow(); return true; });
+}
 function kmRoster(force){
+  const k = kmKey();
   return readOnce('km', 'names', function(d){
     return (d.students||[]).map(function(s){
       return { name:s.name, school:'', grade:s.grade||'', count:1,
                kmId:s.id||'', kmLink:s.link||'', ts:s.ts||0 };
     });
-  }, force);
+  }, force, k ? { token:k } : null);
 }
 /* 이미 받아 둔 값. 없으면 null — 화면은 그때만 '…' 를 쓴다. */
 function dtCached(action){ const c=DT_CACHE['dt:'+action]; return c && c.val; }
@@ -1866,9 +1888,12 @@ function renderConn(){
   function chip(name, state, why, s, key){
     const mark = state==='ok' ? '✓' : state==='bad' ? '✗' : '…';
     const tip = s && NET_SAY[s.kind] ? NET_SAY[s.kind].why : '';
+    /* 열쇠를 묻는 창구는 다시 불러 봐야 같은 답이다. 넣을 자리를 준다. */
+    const go = !key || s.late ? '' : (key === 'km:names' && s.needKey)
+      ? '<button type="button" class="conn__go" data-kmkey="1">열쇠 넣기</button>' : againBtn(key, 'conn__go');
     return '<span class="conn '+state+'" title="'+esc(name+' · '+why+(tip ? ' — '+tip : ''))+'">'+
            mark+' '+esc(name)+'<small>'+esc(why)+'</small>'+
-           (key && !s.late ? againBtn(key, 'conn__go') : '')+'</span>';
+           go+'</span>';
   }
 }
 
@@ -3364,6 +3389,7 @@ function unknownSay(){
   return out.join(' · ');
 }
 document.addEventListener('click', function(e){
+  if(e.target.closest && e.target.closest('[data-kmkey]')){ kmKeyAsk(); return; }
   const b = e.target.closest ? e.target.closest('[data-reread]') : null;
   if(!b) return;
   b.disabled = true; b.textContent = '부르는 중…';
