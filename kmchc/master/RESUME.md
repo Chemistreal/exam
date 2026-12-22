@@ -16,7 +16,7 @@
 ##    1. ★T18 분자의 구조 164/164 마감(2026-12-22)★ — briefs/T18_마감문서.md. 순회 현황은 언제나 `python3 roundstat.py <처음> <끝>` 으로 센다.
 ##       순회 한 걸음: prep → verify_judge.js → wfsave.py → `showverdict.py <출력>` 으로 읽기 → applyround.py --write → commitfix.py
 ##    2. T20 분자의 극성 — 대장 C20(20개념 180각도) 완성. P1~P3(M03283~M03312) 지시서 drafts/t20p1~3_spec.json 까지 있고 초안을 짓는 중(author.js, scope 는 theme_meta.json). T19 혼성오비탈은 164제 모두 마감(briefs/T19_마감문서.md).
-##       초안이 drafts/t19pN_draft.json 에 있으면 `addbatch.py 19 T19PN` 만 하면 된다. 병합한 배치는 바로 순회한다(scope 는 theme_meta.json)
+##       초안이 drafts/t20pN_draft.json 에 있으면 `addbatch.py 20 T20PN` 만 하면 된다. 병합한 배치는 바로 순회한다(scope 는 theme_meta.json)
 ##    3. 순회 — 화학결합은 M02613~M02622 만 남음(이어진 0건 1) · 전자친화도 M02821~M02954(M02841~M02850 마감). 그다음 마감 기록이 장부에 없는 범위 M02791~M02820 · 탄화수소 M02627~M02790 도 roundstat 으로 확인하고 돌린다
 ##    4. 소급 부채 — audit_core --all 이 짚는 M01971~M02626 의 형식 단서 26문항
 ##    5. 마감문서 — T15 · T16 · T17 / v1 로 닫은 M02299~M02318 · M02955~M03004 를 v2 로 한 번 더 살핀다(v1 로 열두 번 돈 M02319~M02328 에서도 v2 가 다섯 문항을 고쳤다)
