@@ -5,6 +5,7 @@
 
   KMCHC_WORK/judge_<범위>.json (wfsave 가 둔 것)의 고침을 빌더에 붙이고, patch_batch 로 은행에
   옮기고, 게이트를 돌리고, 그 범위를 다시 prep 한다. ★고침이 한 곳이라도 빗나가면 아무것도 쓰지 않는다★.
+  ★빌더를 손으로 고쳤으면 patch_batch.py 로 은행에 먼저 옮긴 뒤 부른다★ — 아니면 묵은 빌더로 보고 은행만 고친다(M02160).
   손으로 마저 고친 뒤에는  python3 applyround.py <범위> --write --skip-edits  로 나머지 걸음만 밟는다.
 """
 import io
