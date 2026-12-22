@@ -15,7 +15,7 @@
 ##  ▸ ★★다음 할 일 대기열★★ (위에서부터 한 단위씩 — 끝내면 지우고 새 일을 넣는다)
 ##    1. ★T18 분자의 구조 164/164 마감(2026-12-22)★ — briefs/T18_마감문서.md. 순회 현황은 언제나 `python3 roundstat.py <처음> <끝>` 으로 센다.
 ##       순회 한 걸음: prep → verify_judge.js → wfsave.py → `showverdict.py <출력>` 으로 읽기 → applyround.py --write → commitfix.py
-##    2. T20 분자의 극성 — 대장 C20 완성. P1~P6(M03283~M03342) 병합함(P1~P3 마감, P4~P6 은 순회 중). P7~P9(M03343~M03372) 지시서 drafts/t20p7~9_spec.json 으로 초안을 짓는 중(author.js, scope 는 theme_meta.json). 다음 지시서는 P10(M03373~)부터 M03446 까지
+##    2. T20 분자의 극성 — 대장 C20 완성. P1~P6(M03283~M03342) 병합함(P1~P3 마감, P4~P6 은 순회 중). P7~P9(M03343~M03372) 지시서 drafts/t20p7~9_spec.json 으로 초안을 짓는 중(author.js, scope 는 theme_meta.json). P10~P12(M03373~M03402) 지시서도 준비됨. 다음 지시서는 P13(M03403~)부터 M03446 까지
 ##       초안이 drafts/t20pN_draft.json 에 있으면 `addbatch.py 20 T20PN` 만 하면 된다. 병합한 배치는 바로 순회한다(scope 는 theme_meta.json)
 ##    3. 순회 — 화학결합 164제 마감(briefs/T17_마감문서.md) · 전자친화도 M02821~M02954 순회 중(현황은 roundstat). 그다음 마감 기록이 장부에 없는 범위 M02791~M02820 · 탄화수소 M02627~M02790 도 roundstat 으로 확인하고 돌린다
 ##    4. 소급 부채 — audit_core --all 이 짚는 M01971~M02626 의 형식 단서 26문항
