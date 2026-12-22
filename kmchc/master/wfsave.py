@@ -47,8 +47,12 @@ def main():
     new = not os.path.exists(LEDGER)
     with io.open(LEDGER, 'a', encoding='utf-8') as L:
         if new:
-            L.write('때(UTC)\t범위\t차단\tdefender\tfact오류\tfact주의\t고침\t오탐\t판정\n')
+            L.write('때(UTC)\t범위\t차단\tdefender\tfact오류\tfact주의\t고침\t오탐\t판정\t방식\n')
         for x in r['ranges']:
+            if x['r'].startswith('M099'):               # 대조 시험 — 일부러 흠을 심은 묶음
+                json.dump(x, io.open(kwork.path('control.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+                print('대조 시험 — 지적한 문항:', {i: [f['kind'] for f in v] for i, v in x['findings'].items()})
+                continue
             if x.get('missing'):
                 print('⛔ %s — 빠진 검증자 %s · 대장에 적지 않는다' % (x['r'], x['missing']))
                 continue
@@ -62,7 +66,7 @@ def main():
                 print('‼ %s solver 답 %d ≠ 출제 정답 %d' % (a['id'], a['answer'], bank[a['id']]['answer'] + 1))
             fix = [j for j in x['judge'] if j['verdict'] == '고친다']
             L.write('\t'.join(str(v) for v in (day, x['r'], n['solver차단'], n['defender'], n['fact오류'],
-                    n['fact주의'], len(fix), len(x['judge']) - len(fix), '함' if x['judged'] else '안 됨')) + '\n')
+                    n['fact주의'], len(fix), len(x['judge']) - len(fix), '함' if x['judged'] else '안 됨', 'v%d' % r.get('v', 1))) + '\n')
             f = kwork.path('judge_%s.json' % x['r'])
             json.dump(x, io.open(f, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
             print('%s 차단%d defender%d ✗%d △%d · 고침 %s · %s' % (x['r'], n['solver차단'], n['defender'],
