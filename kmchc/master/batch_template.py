@@ -73,11 +73,25 @@ def mk(id, skill, track, dok, diff, esr, stem, choices, ans, proof, wrongs,
     return it
 
 
+def quote(it, s):
+    """오답을 인용하는 꼴을 "①은 '문면'라고 했어" 로 맞춘다 — 따옴표가 빠진 71문항, 번호가 빠진 20문항,
+    '③가' 처럼 조사가 어긋난 14문항이 나가 있었다(2026-12-22)"""
+    for i, t in enumerate(it['choices']):
+        if i != it['answer']:
+            e = re.escape(t)
+            s = re.sub("(?<!['‘])" + e + '(?=라고 했)', lambda m: "'%s'" % t, s)
+            s = re.sub("(^|[.!?] )(?='" + e + "'라고 했)",
+                       lambda m: m.group(1) + CIR[i] + '은는은는'[i] + ' ', s)
+    s = re.sub('([①③])가(?= 옳)', r'\1이', s)
+    return re.sub('([②④])이(?= 옳)', r'\1가', s)
+
+
 def sol(it, lead, cor, wmap, diag):
     """해설 생성. lead=도입 1문장, cor=정답 설명, wmap={오답텍스트: 설명}, diag=자가진단"""
     c, a = it['choices'], it['answer']
     cor = re.sub(r'^\s*(?:정답 이유)?\s*[—–-]\s*', '', cor)
     cor = cor.lstrip('—- ')                  # 이음표는 아래에서 붙인다(90문항이 '— — ' 로 나가 있었다)
+    cor = quote(it, cor)
     it['solution'] = (f"{lead}\n\n[정답] {CIR[a]} {c[a]} — {cor}\n\n"
                       + "\n".join(f"{CIR[i]} {c[i]}: {wmap[c[i]]}" for i in range(4) if i != a)
                       + f"\n\n자가진단: {diag}")
