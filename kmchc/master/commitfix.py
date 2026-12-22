@@ -9,11 +9,13 @@
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BR = 'claude/handoff-file-usage-bsdh9w'
+TWICE = re.compile(r'(?<!\S)([가-힣][^\n/→①②③④]{7,90}?)[ ,.]+\1(?=[\s.,])')
 
 
 def sh(*a, **k):
@@ -34,6 +36,12 @@ def main():
         bad.append('고쳤다고 했으나 그대로인 문항 %s' % sorted(said - real - added))
     if real - said:
         bad.append('바뀌었는데 적지 않은 문항 %s' % sorted(real - said))
+    #  ★같은 구절이 잇달아 두 번 붙은 자리★ — 고침 도구가 한 고침을 여러 칸에 겹쳐 붙인 일이 있었다(M02474 · M02803)
+    for i in sorted(real | added):
+        for k in ('stem', 'answer_proof', 'calc_check', 'device', 'solution'):
+            m = TWICE.search(new[i].get(k) or '')
+            if m:
+                bad.append('겹친 구절 %s %s — 「%s」' % (i, k, m.group(0)[:70]))
     if '전 항목 통과' not in sh('python3', 'master/master_gate.py', cwd=os.path.dirname(HERE)).stdout:
         bad.append('게이트가 막혔다')
     if bad:

@@ -18,12 +18,14 @@
   ★두 번 돌려도 되게★
     before 가 없고 after 가 이미 있으면 '이미 고쳐져 있다' 로 넘긴다(회차가 겹칠 수 있다).
 """
+import ast
 import glob
 import io
 import json
 import os
 import re
 import sys
+import tokenize
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -58,11 +60,21 @@ def smart_replace(seg, before, after):
     pairs = [(before, after)] + (list(zip(bare(before), bare(after)))
                                  if len(bare(before)) == len(bare(after)) else [])
     for bf, af in pairs:
-        if bf in seg:
-            return seg.replace(bf, af), True
-        m = fold_re(bf).search(seg)                    # 접힌 문자열
-        if m:
+        #  ★고친 말 안에 앞말이 들어 있으면(af 가 bf 를 품으면) 두 번 붙는다★ — 한 문항의 여러 칸에 같은
+        #  고침이 오면 '비활성 기체처럼 비활성 기체처럼' 이 된다(M02474 · M02803). 이미 붙은 자리는 건너뛴다.
+        done = [m.span() for m in fold_re(af).finditer(seg)] if bf in af else []
+        free = [m for m in fold_re(bf).finditer(seg)
+                if not any(x <= m.start() and m.end() <= y for x, y in done)]
+        if free and any(m.group(0) == bf for m in free):
+            for m in reversed(free):
+                if m.group(0) == bf:
+                    seg = seg[:m.start()] + af + seg[m.end():]
+            return seg, True
+        if free:                                       # 접힌 문자열
+            m = free[0]
             return seg[:m.start()] + af + seg[m.end():], True
+        if done:
+            return seg, None
     if any(af in seg for _, af in pairs[1:]):
         return seg, None                               # 선지를 고칠 때 인용도 함께 바뀌었다
     #  ★해설의 '— ' 는 T.sol 이 붙이는 이음표다★ — 빌더의 prose 는 그 뒤부터 시작한다.
@@ -107,6 +119,53 @@ def smart_replace(seg, before, after):
     return seg, False
 
 
+#  ★칸이 분명한 고침은 그 칸 안에서만 바꾼다★ — 계산 줄의 '세기가 아니라' 를 고치다가 해설의 같은 말까지
+#  바뀌어 문장이 겹쳤다(M02478). 은행의 칸 값과 글자가 똑같은 문자열 뭉치를 그 칸의 자리로 본다.
+ONE = ('stem', 'answer_proof', 'calc_check', 'device', 'scenario', 'objective')
+
+
+def groups(seg):
+    """블록 안에서 이어 붙은 문자열 뭉치의 (시작, 끝, 값) — 차례는 고침 뒤에도 그대로다."""
+    starts = [0]
+    for ln in seg.split('\n'):
+        starts.append(starts[-1] + len(ln) + 1)
+    out, cur = [], None
+    try:
+        for t in tokenize.generate_tokens(io.StringIO(seg).readline):
+            if t.type == tokenize.STRING:
+                a, b = starts[t.start[0] - 1] + t.start[1], starts[t.end[0] - 1] + t.end[1]
+                v = ast.literal_eval(t.string)
+                cur = (cur[0], b, cur[2] + v) if cur else (a, b, v)
+            elif t.type not in (tokenize.NL, tokenize.COMMENT, tokenize.NEWLINE):
+                if cur:
+                    out.append(cur)
+                cur = None
+    except (tokenize.TokenError, IndentationError, SyntaxError):
+        pass
+    return out
+
+
+def field_replace(seg, home, field, before, after):
+    """home: {칸: 뭉치 차례}. 칸을 알면 그 뭉치만, 해설이면 다른 칸의 뭉치를 뺀 나머지만 고친다."""
+    gs = groups(seg)
+    if field in home and home[field] < len(gs):
+        a, b, _ = gs[home[field]]
+        new, ok = smart_replace(seg[a:b], before, after)
+        if ok is not False:
+            return seg[:a] + new + seg[b:], ok
+    elif field == 'solution' and home:
+        keep = sorted(gs[i][:2] for i in home.values() if i < len(gs))
+        parts, p, seen = [], 0, False
+        for a, b in keep + [(len(seg), len(seg))]:
+            new, ok = smart_replace(seg[p:a], before, after)
+            seen = seen or ok is True
+            parts += [new if ok is True else seg[p:a], seg[a:b]]
+            p = b
+        if seen:
+            return ''.join(parts), True
+    return smart_replace(seg, before, after)
+
+
 def block(src, mid):
     #  ★배치마다 문항을 부르는 꼴이 다르다★ — 뒤 테마는 `q('M…'`, T15 는 `T.mk('M…'` 다.
     #  둘을 다 보지 않으면 T15 의 조치가 '빌더를 찾지 못했다' 로 조용히 빠진다(세 건이 그랬다).
@@ -145,6 +204,8 @@ def main():
     res = res.get('result', res)
     rows = [(x, 'judge') for x in res.get('judge', [])] + [(x, 'calc') for x in res.get('calc', [])]
 
+    bank = json.load(io.open(os.path.join(HERE, 'master_bank.json'), encoding='utf-8'))
+    bank = {i['id']: i for i in (bank if isinstance(bank, list) else bank['items'])}
     per_file, hit, skip, miss = {}, 0, 0, []
     for x, kind in rows:
         if x['verdict'] != '고친다' or not x['edits']:
@@ -156,11 +217,17 @@ def main():
         s = per_file.get(f) or io.open(f, encoding='utf-8').read()
         a, b = block(s, x['id'])
         seg = s[a:b]
+        it = bank.get(x['id'], {})
+        home = {}
+        for i, (_, _, v) in enumerate(groups(seg)):
+            for k in ONE:
+                if k not in home and it.get(k) == v:
+                    home[k] = i
         for e in x['edits']:
             before, after = e.get('before', ''), e.get('after', '')
             if not before or before == after:
                 continue
-            seg, ok = smart_replace(seg, before, after)
+            seg, ok = field_replace(seg, home, e.get('field'), before, after)
             if ok is True:
                 hit += 1
             elif ok is None or (after and after in seg) or (
