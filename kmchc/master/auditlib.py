@@ -100,7 +100,10 @@ def core(items, rep):
                                            and len({p[1] for p in parts}) < 4:
             x = [p[0] for p in parts]; y = [p[1] for p in parts]
             tx = Counter(x).most_common(1)[0]; ty = Counter(y).most_common(1)[0]
-            if tx[1] > 1 and ty[1] > 1 and [i for i in range(4)
+            #  두 축이 모두 동점이면(2×2 로 고른 짝) 최빈값이 하나로 서지 않아 단서가 없다 — most_common 은
+            #  동점에서 먼저 나온 것을 집을 뿐이다(M02023). 한 축이라도 홀로 최빈이면 그대로 문다.
+            tie = all(list(Counter(v).values()).count(m) > 1 for v, m in ((x, tx[1]), (y, ty[1])))
+            if not tie and tx[1] > 1 and ty[1] > 1 and [i for i in range(4)
                                             if x[i] == tx[0] and y[i] == ty[0]] == [a]:
                 rep(it, 'I', f'축별 최빈값 교차가 정답을 가리킨다 — {tx[0]} × {ty[0]}')
 
