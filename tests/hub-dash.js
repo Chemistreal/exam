@@ -288,6 +288,37 @@ const SHEET = {
   chk('«오늘 할 일» 도 «남은 것이 없습니다» 라고 하지 않는다', !/남은 것이 없습니다/.test(dead.todo), dead.todo.slice(0, 60));
   await ctx2.close();
 
+  /* ── 정하실 것 한 줄 (2026-12-10 점검 exam-inventory-5) ─────────────────────
+     수의 원천은 결정 대장 하나다. 대장과 decisions.json 이 맞는지는
+     tools/gen_decisions.py --check 가 보고, 여기서는 **화면이 그 자료를 그대로
+     말하는지** 를 본다. */
+  console.log('\n── 정하실 것 한 줄 ──');
+  const DC = JSON.parse(fs.readFileSync(path.join(ROOT, 'decisions.json'), 'utf8'));
+  await p.waitForFunction(() => !!document.querySelector('#dcSum b'), null, { timeout: 15000 });
+  const dc = await p.evaluate(async () => {
+    const n = {}; document.querySelectorAll('#dcSum b').forEach(b => { n[b.dataset.dc] = Number(b.textContent); });
+    const before = document.querySelectorAll('#dcList li').length;
+    /* 펼침이 끝났다는 신호(toggle)를 기다린다 — 시간을 짐작해 재우지 않는다. */
+    await new Promise(z => { document.getElementById('dcBox').addEventListener('toggle', z, { once: true });
+      document.getElementById('dcSum').click(); });
+    const box = document.getElementById('dcList');
+    return { n: n, before: before, ids: box.querySelectorAll('.dc__id').length, text: box.textContent,
+             links: [].map.call(box.querySelectorAll('a'), a => a.getAttribute('href')) };
+  });
+  chk('세 수가 자료와 같다', JSON.stringify(dc.n) === JSON.stringify(
+    { decide: DC.n.decide, check: DC.n.check, files: DC.n.files }), JSON.stringify(dc.n));
+  chk('누르기 전에는 목록을 안 짓는다', dc.before === 0, dc.before + '줄');
+  chk('누르면 물음이 한 줄씩 나온다', dc.ids === DC.rows.length, dc.ids + '줄');
+  chk('무엇을 고르면 되는지 적는다', /고를 것 — /.test(dc.text) && /안 정하면 — /.test(dc.text));
+  const hid = DC.hidden.decide + DC.hidden.check + DC.hidden.files;
+  chk('안 실은 것이 있으면 몇 건인지 말한다', !hid || /글을 싣지 않은 것 \d+건/.test(dc.text), hid + '건');
+  chk('수 = 실은 줄 + 안 실은 줄', DC.n.decide + DC.n.check + DC.n.files === DC.rows.length + hid);
+  /* 도구가 거르고도 새는 것이 있는지 **나온 글** 쪽에서 한 번 더 본다. */
+  chk('열쇠 이름·창구 주소·학생 코드가 화면에 없다',
+    !/TOKEN|\?action=|\bs[0-9a-z]{11}\b|실명/.test(dc.text));
+  chk('결정 대장과 문항 메모로 가는 문이 있다',
+    dc.links.some(h => /docs\//.test(h)) && dc.links.indexOf('review-notes.html') >= 0);
+
   console.log('\n' + (errs.length ? 'JS 오류: ' + errs.slice(0, 3).join(' | ') : 'JS 오류 없음'));
   if (errs.length) fail++;
 
