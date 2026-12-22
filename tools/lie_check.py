@@ -255,6 +255,32 @@ CASES.append(('store_ledger 저장 칸', store_keys, [
 ]))
 
 
+# ── lecture_quiz·lec_content: 밑줄 기호 ─────────────────────────────
+# 은행은 «K_f» 로 적고 강의 본문은 K<sub>f</sub> 로 적는다. 그릴 때 바꾸는 쪽이
+# 조사(«융해는»)까지 아래로 내리거나 태그 속성을 건드리면 화면이 깨지고,
+# 세는 쪽이 이미 바꾼 것을 또 잡으면 영영 빨간불이다.
+import lecture_quiz                                          # noqa: E402
+import lec_content                                           # noqa: E402
+
+CASES.append(('lecture_quiz 아래첨자', lecture_quiz.subs, [
+    ('기호 하나', 'ΔT_f = K_f × m', 'ΔT<sub>f</sub> = K<sub>f</sub> × m'),
+    ('조사는 위에 남긴다', 'ΔH_융해는', 'ΔH<sub>융해</sub>는'),
+    ('화학식·숫자가 붙어도', '√(M_SO₂/M_CH₄) · K_a1K_a2',
+     '√(M<sub>SO₂</sub>/M<sub>CH₄</sub>) · K<sub>a1</sub>K<sub>a2</sub>'),
+    ('지수는 밑에 안 내린다', '1/n_처음²', '1/n<sub>처음</sub>²'),
+    ('태그 속은 안 건드린다', '<p class="a_b">x_A</p>', '<p class="a_b">x<sub>A</sub></p>'),
+    ('빈칸 밑줄은 기호가 아니다', '↑ ↑ _ _', '↑ ↑ _ _'),
+]))
+
+CASES.append(('lec_content 밑줄·붙임표', lec_content.raw_marks, [
+    ('본문의 밑줄 기호를 잡는다', '<p>E_도착 − E_출발</p>', ['E_도착', 'E_출발']),
+    ('아래첨자로 쓴 것은 넘긴다', '<p>E<sub>도착</sub></p>', []),
+    ('붙임표 전극을 잡는다', '<p>((-)→(+))</p>', ['((-)→(+)']),
+    ('빼기표 전극은 넘긴다', '<p>(−)극 → (+)극</p>', []),
+    ('스크립트 속 이름은 글이 아니다', '<script>var a_b = 1;</script>', []),
+]))
+
+
 def run_tool(rel, args, text=None):
     """자를 실제로 돌려 종료 코드를 본다."""
     cmd = [sys.executable, os.path.join(ROOT, rel)] + args

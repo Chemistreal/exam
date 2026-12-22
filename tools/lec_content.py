@@ -23,6 +23,10 @@
      알 수 없는 태그로 열고 줄 끝까지 삼킨다 — 005 의 정리 문단이
      «허용 범위(l» 에서 끊겨 보였다(2026-12-10). 아는 태그가 아닌 `<글자` 는
      `&lt;` 로 써야 한다.
+     **밑줄 기호**(`K_f` · `E_도착`)와 **붙임표로 쓴 전극**(`(-)극`)도 센다. 다른
+     강의는 K<sub>f</sub> · (−) 로 적으니 학생이 다른 기호로 안다(점검 lec-a-9).
+     밑줄은 확인 문제 덩이까지 본다 — 그쪽은 tools/lecture_quiz.py 의 subs() 가
+     그릴 때 바꾸므로, 남아 있으면 그 함수가 모르는 꼴이 새로 들어온 것이다.
 
 화학 내용의 **옳고 그름 전부**를 여기서 판정하지는 못한다. 개념 설명이
 맞는지는 사람이 읽어야 한다. 여기서는 **셀 수 있는 것만** 세되, 그것은
@@ -87,6 +91,18 @@ def raw_lt(src):
         if m.group(2).lower() not in KNOWN_TAGS:
             out.append(s[max(0, m.start() - 12):m.end() + 6].replace('\n', ' '))
     return out
+
+
+def raw_marks(src):
+    """화면에 그대로 보이는 밑줄 기호와, 본문의 붙임표 전극 `(-)` 를 돌려준다."""
+    def seen(s):
+        s = re.sub(r'<(script|style)\b[^>]*>.*?</\1>', ' ', s, flags=re.S)
+        s = re.sub(r'<!--.*?-->', ' ', s, flags=re.S)
+        return re.sub(r'<[^>]+>', ' ', s)
+    out = [m.group(0) for m in
+           re.finditer(r'[A-Za-zΑ-ωūΔ°]+_[A-Za-z0-9₀-₉가-힣]{1,6}', seen(src))]
+    return out + [m.group(0).strip() for m in
+                  re.finditer(r'.{0,6}\(-\).{0,4}', seen(QUIZ.sub(' ', src)))]
 
 
 def strip_tags(s):
@@ -277,6 +293,9 @@ def main():
         # ④ 표기: 날것의 `<` — 브라우저가 태그로 읽어 뒤 글을 삼킨다
         for frag in raw_lt(src):
             bad['표기'].append(rel + ' — 날것의 < (&lt; 로): ' + frag)
+        # ④ 표기: 밑줄 기호 · 붙임표 전극
+        for frag in sorted(set(raw_marks(src))):
+            bad['표기'].append(rel + ' — 아래첨자(<sub>)나 (−) 로: ' + frag)
 
     if write:
         with open(NOTE, 'w', encoding='utf-8') as fh:

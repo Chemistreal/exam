@@ -260,6 +260,30 @@ def esc(s):
     return html.escape(str(s or ''), quote=True)
 
 
+# ── 밑줄 기호를 아래첨자로 ─────────────────────────────────────────────
+#  은행은 «K_f · ΔH_융해 · n_처음²» 처럼 밑줄로 적는다(글자만 오가는 자리라
+#  그게 맞다). 강의 본문은 K<sub>f</sub> 로 적는데 확인 문제만 K_f 로 나오면
+#  학생은 다른 기호로 안다(점검 lec-a-9). **문항은 그대로 두고 그릴 때만** 바꾼다.
+#
+#  확실한 꼴만 손댄다. 밑줄 앞이 기호(글자 · Δ · °)이고 뒤가
+#    · 영어·숫자(A · rms · a1 · eff · NH₃ · 1/2), 또는
+#    · 아래 KSUB 에 적힌 우리말(뒤에 «는·이므로» 같은 조사가 붙어도 된다)
+#  일 때만이다. 모르는 꼴은 그대로 두고 tools/lec_content.py 가 빨간불로 알린다.
+KSUB = ('아레니우스', '무촉매', '에탄올', '융해', '전이', '나중', '처음', '최종', '증발',
+        '기화', '용해', '수화', '혼합', '전체', '촉매', '전지', '저온', '고온', '낮음',
+        '높음', '사방', '단사', '광자', '도착', '출발', '용액', '용매', '용질', '외부',
+        '물', '정', '역')
+UNDER = re.compile(
+    r'(?<=[A-Za-zΑ-ωūΔ°])_(1/2|x²−y²|V,m|(?:[A-Z][a-z]?[₀-₉]*)+(?![a-z])|'
+    r'[a-z]{1,5}\d?(?![a-z])|\d(?!\d)|' + '|'.join(KSUB) + ')')
+
+
+def subs(markup):
+    """이미 이스케이프된 글에서 태그 밖의 밑줄 기호만 <sub> 로 바꾼다."""
+    return ''.join(part if part.startswith('<') else UNDER.sub(r'<sub>\1</sub>', part)
+                   for part in re.split(r'(<[^>]*>)', markup))
+
+
 def block_html(n, picks, far=None):
     """확인 문제 한 덩이. 정답은 학생이 고른 뒤에 펼친다.
 
@@ -291,20 +315,20 @@ def block_html(n, picks, far=None):
         if far[i - 1]:
             parts.append(far_html(far[i - 1]))
         parts.append(f'<div class="lq__stem"><b>{i}.</b> '
-                     + esc(q['stem']).replace('\n', '<br>') + '</div>')
+                     + subs(esc(q['stem'])).replace('\n', '<br>') + '</div>')
         parts.append(f'<ol class="lq__opts" data-ans="{int(q["answer"])}">')
         for c in q['choices']:
             parts.append('<li><button type="button" class="lq__opt">'
-                         + esc(c) + '</button></li>')
+                         + subs(esc(c)) + '</button></li>')
         parts.append('</ol>')
         why = q.get('explanationHtml') or ('<p>' + esc(q.get('explanation', '')) + '</p>')
         parts.append('<div class="lq__why" hidden>')
         parts.append('<div class="lq__ans">정답 <b>'
                      + '①②③④⑤'[int(q['answer']) - 1] + '</b></div>')
-        parts.append(why)
+        parts.append(subs(why))
         if q.get('misconception'):
             parts.append('<div class="lq__miss"><b>자주 걸리는 자리</b> '
-                         + esc(q['misconception']) + '</div>')
+                         + subs(esc(q['misconception'])) + '</div>')
         parts.append('</div></div>')
     parts.append('<p class="lq__src">기출동형 은행에서 골랐습니다 '
                  f'(검수 표시가 붙은 {POOL_N:,}문항). '
