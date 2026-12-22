@@ -51,7 +51,8 @@ const RULES = `■ 형식 규약 (기계 검사가 하나라도 어긋나면 배
 · 지시서의 prior 는 같은 개념으로 이미 지은 문항이다. 같은 물음, 같은 정답 문장, 같은 오답을 되풀이하지 않는다. 배치 안에서도 되풀이하지 않는다.`
 
 const read = b => `지시서 파일 \`${b.spec}\` 하나만 읽는다(다른 파일은 열지 않는다). items 의 원소마다 문항 하나를 짓는다:
-angle 이 이 문항이 겨눌 자리이고, stmt·values·note 는 개념 설명, answer(0부터)와 rank 는 지켜야 할 값이다.`
+angle 이 이 문항이 겨눌 자리이고, stmt·values·note 는 개념 설명, answer(0부터)와 rank 는 지켜야 할 값이다.
+guide 와 traps 가 있으면 먼저 읽는다. guide 는 이 테마의 범위·표준 수치·표기이고 traps 는 답이 갈리는 자리다. 둘을 어기는 문항은 고친다.`
 
 const batches = args.batches
 const res = await pipeline(batches,

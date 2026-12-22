@@ -77,7 +77,14 @@ def main():
         ids = sorted({m for a in c['angles'] for m in a.get('by', [])})
         r['prior'] = [{'id': m, 'stem': byid[m]['stem'], 'choices': byid[m]['choices'],
                        'answer': byid[m]['answer'] + 1} for m in ids if m in byid]
-    json.dump({'batch': batch, 'items': rows}, io.open(out, 'w', encoding='utf-8'),
+    #  ★대장이 정한 범위·표준 수치·덫을 지시서에 함께 싣는다★ — 저작·검토 에이전트는 이것만 본다
+    doc = {'batch': batch, 'items': rows}
+    plan = os.path.join(HERE, 'drafts', 'ledger_%s_plan.json' % theme)
+    if os.path.exists(plan):
+        p = json.load(io.open(plan, encoding='utf-8'))
+        doc = {'batch': batch, 'guide': p['scope'].split('【배분】')[0].strip(), 'traps': p['traps'],
+               'items': rows}
+    json.dump(doc, io.open(out, 'w', encoding='utf-8'),
               ensure_ascii=False, indent=1)
     print('✅ %s — %d제 (%s ~ %s)' % (out, count, rows[0]['id'], rows[-1]['id']))
     print('   자리 %s · 길이순위 %s' % (col, ranks))
