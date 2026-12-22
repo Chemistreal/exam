@@ -166,11 +166,14 @@ const chk = (n, got, want) => {
     return { teacherLog: Object.keys(localStorage).filter(k => k.indexOf('final:dhlog:') === 0)
                .reduce((a, k) => a + JSON.parse(localStorage.getItem(k) || '[]').filter(r => r.name === '공유풀이').length, 0),
              self: Object.keys(localStorage).filter(k => k.indexOf('final:selfsolve:') === 0).length,
+             note: [].map.call(document.querySelectorAll('.wb-self-note'), n => n.textContent),
              prog: (document.getElementById('wbProg') || {}).textContent || '' };
   });
   chk('공유 화면 풀이는 선생님 통계에 안 섞인다', sp1.teacherLog, 0);
   chk('공유 화면 풀이는 이 기기의 다른 칸에 남는다', sp1.self, 1);
   chk('진행 막대에 «동형문제 N개 중 M개 맞힘» 이 선다', /동형문제 1개 중 1개 맞힘/.test(sp1.prog), true);
+  chk('푼 자리에서 이 기기에만 남는다고 알린다', sp1.note, ['푼 기록은 이 기기에만 남습니다.']);
+  chk('진행 막대도 그렇게 적는다', /이 기기에만 남습니다/.test(sp1.prog), true);
   await sp.reload({ waitUntil: 'networkidle' });
   await sp.waitForFunction(() => document.querySelectorAll('.wb-card li.is-ok').length > 0, null, { timeout: 30000 })
     .catch(() => {});                     // 안 되살아나면 아래 검사가 그렇다고 적는다
@@ -179,7 +182,54 @@ const chk = (n, got, want) => {
     verdict: [].slice.call(document.querySelectorAll('.wb-verdict')).filter(v => !v.hidden).length,
   }));
   chk('다시 열면 고른 보기와 판정이 그대로 보인다', [sp2.ok >= 1, sp2.verdict >= 1], [true, true]);
+  /* 「같은 개념 더 풀기」 는 눌러야 받아 오는 칸이라 카드보다 늦게 선다. 푼 수는 막대에
+     세어지는데 다시 열면 그 문제가 안 보이던 자리다(동형 세트가 없는 회차는 전부 이쪽). */
+  const more = await sp.evaluate(() => {
+    const d = document.querySelector('.wb-card details.wb-more:not([open])');
+    if (d) d.querySelector('summary').click();
+    return !!d;
+  });
+  chk('「같은 개념 더 풀기」 칸이 있다', more, true);
+  await sp.waitForFunction(() => !!document.querySelector('.wb-more .wb-opts.is-live'), null, { timeout: 20000 });
+  const src = await sp.evaluate(() => {
+    const ol = document.querySelector('.wb-more .wb-opts.is-live');
+    ol.querySelector('li[data-c="' + Number(ol.dataset.ans) + '"]').click();
+    return ol.closest('.wb-dh').dataset.src;
+  });
+  await sp.reload({ waitUntil: 'networkidle' });
+  await sp.waitForFunction(() => !!document.querySelector('.wb-more li.is-ok'), null, { timeout: 20000 }).catch(() => {});
+  chk('더 풀기에서 푼 문제도 다시 열면 그 자리에 그대로 있다',
+    await sp.evaluate(() => [].map.call(document.querySelectorAll('.wb-more li.is-ok'), x => x.closest('.wb-dh').dataset.src)), [src]);
   await sp.close();
+
+  /* 저장이 막힌 브라우저 — 화면이 멈추지 않고, 열려 있는 동안은 세며, 사라진다고 말한다.
+     ⚠ setItem 만 막는 것(공간이 꽉 참)과 localStorage 를 부르는 순간 던지는 것(저장
+     차단)은 다른 길로 넘어진다. 둘 다 본다. */
+  for (const [how, block] of [
+    ['저장 공간이 꽉 참', () => { Storage.prototype.setItem = function () { throw new DOMException('full', 'QuotaExceededError'); }; }],
+    ['저장 차단', () => { Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('denied', 'SecurityError'); } }); }],
+  ]) {
+    const bc = await browser.newContext();
+    await bc.addInitScript(block);
+    const bp = await bc.newPage();
+    bp.on('pageerror', e => errs.push(how + ': ' + e.message));
+    await bp.goto(link.replace(/^https?:\/\/[^/]+\/[^#]*/, U), { waitUntil: 'networkidle' });
+    await bp.waitForFunction(() => document.querySelectorAll('.wb-card .wb-opts.is-live').length > 1, null, { timeout: 30000 });
+    const b = await bp.evaluate(() => {
+      const ols = [...document.querySelectorAll('.wb-card .wb-opts.is-live')].slice(0, 2);
+      const a = ols.map(o => Number(o.dataset.ans));
+      ols[0].querySelector('li[data-c="' + a[0] + '"]').click();
+      ols[1].querySelector('li[data-c="' + (a[1] % 4 + 1) + '"]').click();
+      return { verdict: ols.map(o => !o.nextElementSibling.hidden),
+               note: [].map.call(document.querySelectorAll('.wb-self-note'), n => n.textContent),
+               prog: document.getElementById('wbProg').textContent };
+    });
+    chk(how + ' — 판정은 그대로 뜬다', b.verdict, [true, true]);
+    chk(how + ' — 열려 있는 동안은 센다', /동형문제 2개 중 1개 맞힘/.test(b.prog), true);
+    chk(how + ' — 다시 열면 사라진다고 알린다',
+      [b.note.length, /사라집니다/.test(b.note[0] || ''), /이 기기에만/.test(b.prog)], [1, true, false]);
+    await bc.close();
+  }
 
   chk('JS 오류 없음', errs, []);
   await browser.close();

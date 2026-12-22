@@ -782,6 +782,8 @@ details.wb-day[open]>summary.wb-band span{background:transparent;border-color:tr
 .wb-verdict{margin-top:9px;font-size:13px;line-height:1.7;color:var(--ink-2)}
 .wb-verdict b.ok{color:var(--teal);margin-right:4px}
 .wb-verdict b.no{color:var(--ms);margin-right:4px}
+.wb-self-note{margin-top:6px;font-size:12px;color:var(--muted)}
+@media print{.wb-self-note{display:none}}
 .wb-verdict-why{margin-top:6px;padding:8px 11px;background:#FBECE8;border-left:3px solid #D99C88;
   border-radius:0 7px 7px 0;font-size:12.8px;color:#6B3A2B}
 .wb-verdict-why b{color:var(--ms);margin-right:4px}
@@ -6801,7 +6803,7 @@ function redoneProgress(exam){
     box.innerHTML='<div class="wb-prog__bar"><i style="width:'+Math.round(done/tot*100)+'%"></i></div>'
       +'<div class="wb-prog__t">다시 푼 문항 <b>'+done+'</b> / '+tot
       +(done>=tot?' · <b>다 돌았습니다.</b>':'')
-      +(dhn?' · 동형문제 <b>'+dhn+'</b>개 중 <b>'+dhok+'</b>개 맞힘':'')+'</div>';
+      +(dhn?' · 동형문제 <b>'+dhn+'</b>개 중 <b>'+dhok+'</b>개 맞힘'+(SELF_MEM[selfKey()]?'':' · 이 기기에만 남습니다'):'')+'</div>';
   }catch(e){}
 }
 /* 사흘로 나눈다. 오늘 몫이 어디까지인지만 보이면 된다. */
@@ -6950,34 +6952,67 @@ function pickChoice(li){
    (logAttempt — 선생님 통계와 섞이면 안 된다). 그래서 새로고침하면 고른 보기와 판정이
    사라지고, «다시 풀었나» 를 학생 자신도 셀 수 없었다. 선생님 통계와 **다른 열쇠**에
    남기고, 다시 열면 고른 보기와 판정을 그대로 보여 준다. 시트로는 안 보낸다
-   (선생님께 보이는 것은 학생이 스스로 «내는» 것뿐이라는 결정 — 오십-개-답 #19·#20). */
-var SELF_PFX='final:selfsolve:', SELF_RESTORING=false;
+   (선생님께 보이는 것은 학생이 스스로 «내는» 것뿐이라는 결정 — 오십-개-답 #19·#20).
+
+   저장이 막힌 브라우저(사생활 보호 창 · 저장 공간이 꽉 참)에서는 이 화면이 열려 있는
+   동안만 SELF_MEM 에 들고 센다. 다시 열면 사라지므로 그렇다고 그 자리에서 알린다. */
+var SELF_PFX='final:selfsolve:', SELF_RESTORING=false, SELF_MEM={};
 function selfKey(){ return SELF_PFX+(cur?cur.id:'')+'_'+(curName()||''); }
-function selfAll(){ try{ return JSON.parse(localStorage.getItem(selfKey())||'{}')||{}; }catch(e){ return {}; } }
+function selfAll(){ if(SELF_MEM[selfKey()]) return SELF_MEM[selfKey()]; try{ return JSON.parse(localStorage.getItem(selfKey())||'{}')||{}; }catch(e){ return {}; } }
 function selfSolveSave(dh,choice,ok){
   try{
     if(!cur||!(fShared||window.__sharedReport)) return;     // 선생님 화면은 logAttempt 가 맡는다
     var card=dh.closest('.wb-card'); if(!card) return;
     var m=selfAll(); m[(Number(card.dataset.q)||0)+'|'+(dh.dataset.src||'')]={c:choice, ok:!!ok, t:Date.now()};
-    localStorage.setItem(selfKey(), JSON.stringify(m));
+    try{ localStorage.setItem(selfKey(), JSON.stringify(m)); delete SELF_MEM[selfKey()]; }
+    catch(e){ SELF_MEM[selfKey()]=m; }
     redoneProgress(cur);
+    selfNote(dh);
   }catch(e){}
+}
+/* 방금 푼 문제 밑에만 한 줄. 카드마다 달면 같은 말이 수십 번 서므로 옮겨 다닌다. */
+function selfNote(dh){
+  var old=document.querySelector('.wb-self-note'); if(old) old.remove();
+  var v=dh.querySelector('.wb-verdict'); if(!v) return;
+  v.insertAdjacentHTML('beforeend','<div class="wb-self-note">'+(SELF_MEM[selfKey()]
+    ?'저장이 막힌 브라우저라, 다시 열면 푼 기록이 사라집니다.'
+    :'푼 기록은 이 기기에만 남습니다.')+'</div>');
 }
 /* 오답정리가 그려진 뒤에 부른다 — 고른 보기를 다시 눌러 놓는다(기록은 다시 안 남긴다). */
 function selfSolveRestore(){
   try{
     if(!cur||!(fShared||window.__sharedReport)) return;
-    var m=selfAll(); if(!Object.keys(m).length) return;
-    SELF_RESTORING=true;
+    if(!Object.keys(selfAll()).length) return;
     [].forEach.call(document.querySelectorAll('.wb-card'), function(card){
-      [].forEach.call(card.querySelectorAll('.wb-dh'), function(dh){
-        var r=m[(Number(card.dataset.q)||0)+'|'+(dh.dataset.src||'')]; if(!r) return;
-        var li=dh.querySelector('.wb-opts.is-live>li[data-c="'+r.c+'"]');
-        if(li) pickChoice(li);
-      });
+      selfRestoreCard(card);
+      /* 「같은 개념 더 풀기」 로 불러 푼 것은 상자를 펴야 보인다 — 펴면 loadMore 가 채운다. */
+      var own=selfPoolRefs(card); if(!own.length) return;
+      own.forEach(function(r){ _wbShown[r.file+':'+r.q]=1; });   // 다른 카드가 먼저 집어 가지 않게
+      var d=card.querySelector('details.wb-more'); if(d&&!d.open) d.open=true;
+    });
+  }catch(e){}
+}
+function selfRestoreCard(card){
+  try{
+    if(!cur||!(fShared||window.__sharedReport)) return;
+    var m=selfAll();
+    SELF_RESTORING=true;
+    [].forEach.call(card.querySelectorAll('.wb-dh'), function(dh){
+      var r=m[(Number(card.dataset.q)||0)+'|'+(dh.dataset.src||'')]; if(!r) return;
+      var li=dh.querySelector('.wb-opts.is-live>li[data-c="'+r.c+'"]');
+      if(li) pickChoice(li);
     });
   }catch(e){}
   SELF_RESTORING=false;
+}
+/* 이 카드에서 전에 푼 「같은 개념」 문제들. 개념 풀은 부를 때마다 고르는 것이 달라질 수
+   있어(다른 카드가 먼저 보여 준 것은 건너뛴다), 푼 문제는 적어 둔 이름으로 되찾는다. */
+function selfPoolRefs(card){
+  if(!card||!cur||!(fShared||window.__sharedReport)) return [];
+  var m=selfAll(), pre=(Number(card.dataset.q)||0)+'|pool:';
+  return Object.keys(m).filter(function(k){ return k.indexOf(pre)===0; })
+    .sort(function(a,b){ return (m[a].t||0)-(m[b].t||0); })
+    .map(function(k){ var b=k.slice(pre.length).split(':'); return {file:b[0],q:b[1]}; });
 }
 document.addEventListener('click',function(e){
   var li=e.target&&e.target.closest?e.target.closest('.wb-opts.is-live>li'):null;
@@ -7216,7 +7251,9 @@ async function loadMore(details){
   // 오답 카드에서는 '같은 개념 문제', 선수 개념 드릴에서는 그 영역 이름을 쓴다.
   var label=details.dataset.label||'같은 개념 문제';
   var picks=[];
-  try{ picks=await poolPick(bits[0],bits[1],(cur&&cur.id)||'',2); }catch(e){}
+  /* 이 기기에서 전에 푼 문제가 있으면 그것부터 다시 세운다(공유 성적표). */
+  var card=details.closest('.wb-card'), own=selfPoolRefs(card);
+  try{ picks=own.concat(await poolPick(bits[0],bits[1],(cur&&cur.id)||'',Math.max(0,2-own.length))); }catch(e){}
   var made=[];
   for(var i=0;i<picks.length;i++){
     var qs=await poolFile(picks[i].file), dq=qs[picks[i].q];
@@ -7238,6 +7275,7 @@ async function loadMore(details){
   }
   body.innerHTML=made.length?made.join('')
     :'<div class="wb-missing">같은 개념의 다른 문제가 아직 없습니다.</div>';
+  if(card) selfRestoreCard(card);
 }
 /* details 의 toggle 은 버블링하지 않으므로 캡처 단계에서 받는다. */
 /* open 으로 태어난 칸은 toggle 이 안 울린다 — 성적표가 선 뒤 직접 채운다. */
