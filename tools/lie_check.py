@@ -300,6 +300,19 @@ CASES.append(('lecture_link 본문·확인 문제·없음', link_state, [
     ('숙제 · 꼬리말은 본문이 아니다', ('네른스트식', '네른스트', LEC_SRC), ('없음', '')),
 ]))
 
+# 표만 옮기고 조각을 안 고치면 --absorb 가 되돌린다 — 갈린 것만 짚어야 한다.
+LINK_DOC = {'lectures': {'104': {'file': 'a.html'}, '131': {'file': 'b.html'}},
+            'map': {'네른스트식': '131'}, 'pairMap': {'전지|전위': '104', '열역학|전위': ''},
+            'unmapped': {'없는 것': '까닭'}}
+CASES.append(('lecture_link 조각과 표', lambda bits: lecture_link.torn(LINK_DOC, bits), [
+    ('같으면 조용하다', {'네른스트식': {'pick': 'b.html'}, '없는 것': {'pick': ''},
+                  '전위': {'pick': '', 'byArea': {'전지': 'a.html', '열역학': ''}}}, []),
+    ('조각이 옛 강의면 짚는다', {'네른스트식': {'pick': 'a.html'}}, ['네른스트식']),
+    ('단원별 이름을 한 강의로 보내면 짚는다', {'전위': {'pick': 'a.html'}}, ['전위']),
+    ('못 잇는다던 것에 강의를 걸면 짚는다', {'없는 것': {'pick': 'b.html'}}, ['없는 것']),
+    ('시험에 없는 이름은 묻지 않는다', {'딴 이름': {'pick': 'b.html'}}, []),
+]))
+
 
 def run_tool(rel, args, text=None):
     """자를 실제로 돌려 종료 코드를 본다."""

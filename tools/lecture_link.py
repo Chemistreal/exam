@@ -73,6 +73,7 @@
     python3 tools/lecture_link.py --emit    # 표를 final.html 의 TYPELEC·PAIRLEC 로
 """
 import collections
+import glob
 import html
 import io
 import json
@@ -199,6 +200,35 @@ def not_emitted(doc):
     return n
 
 
+def torn(doc, bits):
+    """조각과 표가 갈린 세부개념. 갈린 채 두면 다음 --absorb 가 표를 조용히 옛 강의로 되돌린다.
+
+    bits 는 {세부개념: {pick, byArea?, why}}. 시험에 없어 표에도 없는 이름은 묻지 않는다.
+    """
+    f2n = {d['file']: n for n, d in doc.get('lectures', {}).items()}
+    mp, pm, un = doc.get('map', {}), doc.get('pairMap', {}), doc.get('unmapped', {})
+    shared = {k.split(PAIRSEP, 1)[1] for k in pm if PAIRSEP in k}
+    out = []
+    for ty, v in sorted(bits.items()):
+        pick, ba = f2n.get(v.get('pick') or '', ''), v.get('byArea') or {}
+        if ty in shared:
+            same = not pick and all(pm.get(a + PAIRSEP + ty, '') == f2n.get(f, '') for a, f in ba.items())
+        elif ty in mp:
+            same = pick == mp[ty] and not ba
+        else:
+            same = ty not in un or (not pick and not ba)
+        if not same:
+            out.append(ty)
+    return out
+
+
+def bits_of():
+    out = {}
+    for p in sorted(glob.glob(os.path.join(ROOT, 'tools', '_lecwip', '*.json'))):
+        out.update(json.load(io.open(p, encoding='utf-8')))
+    return out
+
+
 def absorb():
     """집필해 둔 배선 조각(tools/_lecwip/*.json)을 표로 옮긴다.
 
@@ -207,7 +237,6 @@ def absorb():
     · byArea 가 있으면        pairMap['영역|세부개념'] = 강의번호
     · 둘 다 없으면            unmapped[세부개념] = why  (조용히 빠지는 길을 안 남긴다)
     """
-    import glob
     f2n, doc = by_file()
     mp = doc.setdefault('map', {})
     pm = doc.setdefault('pairMap', {})
@@ -232,6 +261,10 @@ def absorb():
                 mp[ty] = n
                 added += 1
             for ar, f in ba.items():
+                if not f:            # 빈칸은 «이 단원에는 맞는 강의가 없다» 는 판정이다
+                    pm[ar + PAIRSEP + ty] = ''
+                    paired += 1
+                    continue
                 n = f2n.get(f)
                 if not n:
                     ghosted += 1
@@ -421,6 +454,11 @@ def main():
              for t in sorted(ws) if live.get((t, no), NONE) == NONE]
 
     bad = False
+    split = torn(doc, bits_of())
+    if split:
+        bad = True
+        print('\n조각(tools/_lecwip)과 표가 갈린 세부개념 %d개: %s' % (len(split), ', '.join(split[:10])))
+        print('  → 표에서 옮겼으면 조각의 pick · byArea · why 도 같이 고친다. 안 그러면 다음 --absorb 가 되돌린다.')
     if loose:
         bad = True
         print('\n본문말이 강의에 없거나 연결이 옮겨 간 칸 %d개: %s' % (len(loose), ', '.join(loose[:10])))
