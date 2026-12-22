@@ -11,7 +11,7 @@
 ------------------
   · 0 으로 시작하는 세 자리(001~099)로, 이 저장소에 그 강의가 있는 것
     — 본문에서 «045» 처럼 쓴 세 자리는 강의 번호뿐이다(값은 45 로 쓴다)
-  · 100~128 은 값과 헷갈린다(100 mL · 100°C · 120°). 그래서 강의 번호로 쓰는 꼴만:
+  · 100~149 는 값과 헷갈린다(100 mL · 100°C · 120°). 그래서 강의 번호로 쓰는 꼴만:
     괄호·가운뎃점·물결 안(«(104)», «(110·111)», «107~112») 이거나
     바로 뒤에 «에서·의·강·부터·까지» 가 붙은 것
   · 자기 자신은 링크하지 않는다
@@ -42,7 +42,7 @@ SKIP_TAGS = ('a', 'svg', 'script', 'style', 'title', 'h1')
 TOKEN = re.compile(r'<!--.*?-->|<[^>]+>|[^<]+', re.S)
 
 SMALL = re.compile(r'(?<![0-9A-Za-z.,×^/₀-₉⁰-⁹])(0\d\d)(?![0-9.,%°])')
-BIG = re.compile(r'(?<![0-9A-Za-z.,×^/₀-₉⁰-⁹])(1[0-2]\d)(?![0-9.,%°])')
+BIG = re.compile(r'(?<![0-9A-Za-z.,×^/₀-₉⁰-⁹])(1[0-4]\d)(?![0-9.,%°])')
 UNIT_AFTER = re.compile(r'^\s*(?:°|%|배|도\b|도 |m[LlgM]|g\b|kg|k[JP]|J\b|K\b|L\b|M\b|mmHg|atm|nm|pm|Pa|명|개|번|회|년|원|일|초|분|시간|×)')
 BIG_AFTER = re.compile(r'^(?:\s?(?:에서|의 |의«|강|부터|까지|에 ))')
 
@@ -84,6 +84,9 @@ def refs_in_text(text, me, lecs):
             continue
         before = text[:m.start(1)].rstrip(' ')
         after = text[m.end():]
+        # 130~149 는 결합 길이(이중 결합 134 pm)와 겹친다 — «강» 이 붙은 것만(2026-12-22)
+        if n >= '130' and not after.startswith('강'):
+            continue
         in_list = before[-1:] in ('(', '·', '~') or (after[:1] in (')', '·', '~') and before[-1:] in ('(', '·', '~', ','))
         paren_word = before[-1:] == '(' and re.match(r'^ [가-힣]', after)
         if in_list or paren_word or BIG_AFTER.match(after) or re.match(r'^[)·~]', after) and '(' in before[-3:]:

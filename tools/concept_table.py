@@ -16,6 +16,9 @@
   ① 스물넷이 모두 같은 코드를 다 들고 있는가 (126강부터는 docs/새-강의-126-128.md)
   ② 같은 코드의 **이름과 영역이 화면마다 같은가**
   ③ 강의 파일(f)이 실제로 있는가 — 눌러 보고 나서야 아는 자리다
+  ④ 영역 이름이 그 화면의 영역 차례(ORD)에 있는가. 2026-12-22 에 새 강의를
+     «분자간 인력»(바른 이름은 «분자 간 인력») 으로 적었더니 스물다섯 장이 다 같은
+     말을 해서 ② 는 통과하고, learning-path.html 은 열리자마자 멈췄다
 
 이름을 한 장에서만 고치면 나머지 스물셋이 옛 이름을 든 채로 남는다.
 학생은 같은 개념을 화면마다 다른 이름으로 만난다.
@@ -32,6 +35,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HEAD = "const N={'001':{"
+ORD = re.compile(r'\bORD=(\[[^\]]*\])')
 ITEM = re.compile(r"'(\d{3})':\{((?:[a-z]+:'(?:[^'\\]|\\.)*',?)+)\}")
 FIELD = re.compile(r"([a-z]+):'((?:[^'\\]|\\.)*)'")
 
@@ -103,6 +107,12 @@ def main():
                 if tbl[c].get('f') and not os.path.exists(os.path.join(ROOT, tbl[c]['f']))]
         for c, f in gone:
             bad.append('%s: %s 가 가리키는 강의 %s 가 없다' % (name, c, f))
+        m = ORD.search(src)
+        if m:
+            order = re.findall(r'"([^"]+)"', m.group(1)) or re.findall(r"'([^']+)'", m.group(1))
+            for c in sorted(tbl):
+                if tbl[c].get('a') and tbl[c]['a'] not in order:
+                    bad.append("%s: '%s' 의 영역 '%s' 가 그 화면의 영역 차례에 없다" % (name, c, tbl[c]['a']))
         if fix and off:
             seg = src[a:b]
             for c, f, got, want in off:
