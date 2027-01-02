@@ -45,6 +45,14 @@ TARGET = 0.12     # 동상 이상이 되는 비율의 목표(지금 컷의 전 �
 K = 30            # 기록이 이만큼 쌓이면 필요한 양의 절반을 준다
 CAP_RATIO = 0.08  # 아무리 어려워도 문항 수의 8% 까지
 MIN_N = 8         # 이보다 적으면 흔들려서 안 건드린다
+
+# 선생님이 정한 늦춤(2027-01-02 · 결정 대장 A9 «다른 성적들을 종합적으로 고려해서 컷을 일부 조정»).
+#   기계 셈(위 ②)은 그 회차 기록만 본다. 여기서는 **같은 학생이 다른 회차에서 받은 점수**와 견줬다.
+#   jmchc-11  다른 회차의 동상 커트라인 42점이 이 회차에서는 가운데값으로 34점쯤이고(31~37점),
+#             여러 회차를 본 학생들도 이 회차에서 자기 평균보다 6~11점 낮았다. 곧 8문항쯤 어려웠다.
+#             그 전부를 주지 않고 상한(문항의 8% = 5문항)까지만 늦춘다.
+#   기계 셈이 이보다 커지면 큰 쪽을 쓴다. 상한은 여기서도 넘지 않는다.
+TEACHER = {'jmchc-11': 5}
 SLACK = 0.01      # 목표에 이미 닿은 회차가 경계에서 흔들리지 않게 두는 여유
 
 
@@ -87,7 +95,7 @@ def compute():
                         need += 1
                     w = n / (n + K)
                     cap = round(nQ * CAP_RATIO)
-                    adj = max(0, min(cap, round(need * w)))
+                    adj = max(0, min(cap, max(round(need * w), TEACHER.get(eid, 0))))
                     detail = (n, now, need, cap, rate_at(vals, nQ, low + adj))
         out[eid] = (adj, detail)
     return rounds, out
@@ -128,10 +136,9 @@ def main():
                 ex['cutAdj'] = adj
             else:
                 ex.pop('cutAdj', None)
-        # 한 줄에 한 회차 — 이 파일이 지켜 온 꼴이다.
-        body = ',\n'.join(json.dumps(e, ensure_ascii=False, separators=(',', ':'))
-                          for e in rs)
-        open(EXAMS, 'w', encoding='utf-8').write('[\n' + body + '\n]\n')
+        # 지금 파일의 들여쓰기를 그대로 지킨다 — 값 하나를 바꾸면서 만이천 줄이 바뀌어 보이지 않게.
+        ind = next((i for i in (1, 2) if json.dumps(json.loads(s), ensure_ascii=False, indent=i) == s.rstrip('\n')), 1)
+        open(EXAMS, 'w', encoding='utf-8').write(json.dumps(data, ensure_ascii=False, indent=ind) + '\n')
         print('\nexams.json 에 적었다 (%d개 회차 변경)' % drift)
         return 0
 
